@@ -1,1 +1,10 @@
-.DS_Store  
+.DS_Store
+node_modules/
+dist/
+.vite-ssg-temp/
+coverage/
+*.log
+.env*.local
+test-results/
+playwright-report/
+.verify/

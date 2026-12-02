@@ -1,0 +1,83 @@
+/* =========================================================================
+   Design tokens — the ONLY place colours, fonts, sizes and timings are defined.
+   See docs/DESIGN.md §2.
+   ========================================================================= */
+:root {
+  /* Colour */
+  --leather: #3b1f17;
+  --leather-deep: #1f100b;
+  --leather-light: #5a3022;
+  --paper: #f6eedd;
+  --paper-bright: #fbf6ea;
+  --paper-shade: #eadcbf;
+  --paper-edge: #dccaa4;
+  --ink: #1d1611;
+  --ink-soft: #4b3e33;
+  --ink-muted: #5f5041;
+  --rubric: #9a2620;
+  --rubric-deep: #7a1c17;
+  --gilt: #a87a24;
+  --gilt-light: #d8b25c;
+  --ribbon: #7d1d1a;
+  --ribbon-light: #a3302b;
+  --focus: #7d5a14;
+  --rule: color-mix(in oklab, var(--ink) 18%, transparent);
+  --rule-strong: color-mix(in oklab, var(--ink) 35%, transparent);
+
+  /* Type families */
+  --font-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', 'EB Garamond Variable', Garamond, 'Times New Roman', serif;
+  --font-body: 'EB Garamond Variable', 'EB Garamond', Garamond, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
+  --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Fluid type scale (≈ minor third, 360px → 1280px) */
+  --step--2: clamp(0.69rem, 0.67rem + 0.08vw, 0.74rem);
+  --step--1: clamp(0.83rem, 0.8rem + 0.13vw, 0.9rem);
+  --step-0: clamp(1.08rem, 1.03rem + 0.22vw, 1.22rem);
+  --step-1: clamp(1.25rem, 1.17rem + 0.36vw, 1.5rem);
+  --step-2: clamp(1.5rem, 1.36rem + 0.6vw, 1.9rem);
+  --step-3: clamp(1.85rem, 1.6rem + 1.1vw, 2.6rem);
+  --step-4: clamp(2.3rem, 1.9rem + 1.8vw, 3.5rem);
+  --step-5: clamp(2.9rem, 2.2rem + 3vw, 5rem);
+  --step-6: clamp(3.6rem, 2.5rem + 5vw, 7rem);
+
+  /* Space */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: 2.25rem;
+  --space-xl: 3.25rem;
+  --space-2xl: 5rem;
+  --page-pad-inline: clamp(1.25rem, 6vw, 5.5rem);
+  --page-pad-block: clamp(1.25rem, 4vw, 3.5rem);
+
+  /* Layout */
+  --sheet-max: 62rem;
+  --measure: 66ch;
+  --radius-sheet: 3px;
+
+  /* Motion */
+  --ease-turn: cubic-bezier(0.45, 0.05, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --turn-duration: 900ms;
+  --cover-hold: 450ms;
+  --cover-duration: 1100ms;
+
+  /* Depth */
+  --shadow-sheet:
+    0 1px 0 var(--paper-edge),
+    1px 2px 0 -0.5px var(--paper-shade), 2px 4px 0 -1px var(--paper-edge),
+    3px 6px 0 -1.5px var(--paper-shade), 4px 8px 0 -2px var(--paper-edge),
+    0 30px 60px -20px rgb(0 0 0 / 0.65), 0 12px 24px -12px rgb(0 0 0 / 0.5);
+
+  /* Textures (inline SVG noise — no network requests) */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --leather-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='l'%3E%3CfeTurbulence type='turbulence' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 640px) {
+  :root {
+    --turn-duration: 700ms;
+  }
+}

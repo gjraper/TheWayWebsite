@@ -1,0 +1,88 @@
+/* =========================================================================
+   Page turning — View Transitions on the root snapshot.
+   Spec: docs/DESIGN.md §4. Driven by src/composables/usePageTurn.ts which sets
+   html[data-turn] and --sheet-left / --sheet-right (px insets of the sheet).
+   ========================================================================= */
+
+@view-transition { navigation: none; }
+
+/* Elements that must stay still while the page turns */
+.ribbon-nav { view-transition-name: ribbon; }
+::view-transition-group(ribbon) { animation-duration: 0s; }
+::view-transition-old(ribbon) { display: none; }
+::view-transition-new(ribbon) { animation: none; }
+
+/* Defaults off — we choreograph explicitly */
+::view-transition-group(root) { animation: none; }
+::view-transition-image-pair(root) { isolation: isolate; perspective: 2200px; }
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+  backface-visibility: hidden;
+}
+
+/* ---------- Forward: the current page lifts from its fore-edge and turns away to the left ---------- */
+html[data-turn='forward']::view-transition-old(root) {
+  z-index: 2;
+  transform-origin: var(--sheet-left, 0px) 50%;
+  clip-path: inset(0 var(--sheet-right, 0px) 0 var(--sheet-left, 0px));
+  animation: turn-away var(--turn-duration) var(--ease-turn) both;
+}
+html[data-turn='forward']::view-transition-new(root) {
+  z-index: 1;
+  animation: revealed var(--turn-duration) var(--ease-out) both;
+}
+
+/* ---------- Back: the previous page swings back in from the left ---------- */
+html[data-turn='back']::view-transition-new(root) {
+  z-index: 2;
+  transform-origin: var(--sheet-left, 0px) 50%;
+  clip-path: inset(0 var(--sheet-right, 0px) 0 var(--sheet-left, 0px));
+  animation: turn-in var(--turn-duration) var(--ease-turn) both;
+}
+html[data-turn='back']::view-transition-old(root) {
+  z-index: 1;
+  animation: covered var(--turn-duration) var(--ease-out) both;
+}
+
+/* ---------- Neutral (e.g. 404 ↔ page): soft fade ---------- */
+html[data-turn='fade']::view-transition-old(root) { animation: fade-out 220ms ease both; }
+html[data-turn='fade']::view-transition-new(root) { animation: fade-in 260ms ease both; }
+
+@keyframes turn-away {
+  0%   { transform: rotateY(0deg); filter: brightness(1); }
+  20%  { transform: rotateY(-14deg) skewY(-0.6deg); filter: brightness(0.97); }
+  100% { transform: rotateY(-90deg) skewY(-1.2deg); filter: brightness(0.62); }
+}
+@keyframes turn-in {
+  0%   { transform: rotateY(-90deg) skewY(-1.2deg); filter: brightness(0.62); }
+  80%  { transform: rotateY(-10deg) skewY(-0.4deg); filter: brightness(0.97); }
+  100% { transform: rotateY(0deg); filter: brightness(1); }
+}
+@keyframes revealed {
+  0%   { filter: brightness(0.8) saturate(0.9); }
+  100% { filter: brightness(1) saturate(1); }
+}
+@keyframes covered {
+  0%   { filter: brightness(1); }
+  100% { filter: brightness(0.78); }
+}
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ---------- Reduced motion: a quiet cross-fade ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-turn]::view-transition-old(root),
+  html[data-turn]::view-transition-new(root) {
+    clip-path: none;
+    transform: none;
+    filter: none;
+    animation-duration: 180ms !important;
+    animation-name: fade-out !important;
+  }
+  html[data-turn]::view-transition-new(root) { animation-name: fade-in !important; }
+}
+
+/* ---------- No View Transitions support: settle the new page's ink ---------- */
+html.no-vt .sheet__body.is-entering { animation: ink-in 320ms var(--ease-out) both; }
