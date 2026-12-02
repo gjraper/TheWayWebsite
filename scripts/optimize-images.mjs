@@ -10,6 +10,9 @@
  *           WebP is dropped for a photo when it is not smaller than the JPEG.
  * Logo    → transparent "ink" and "gilt" PNGs (palette PNG beats WebP here)
  * Icons   → favicon set + PWA manifest icons, palette-compressed PNG
+ * Textures→ tiny pre-rendered paper/leather grain tiles. (Never use live SVG
+ *           feTurbulence filters in CSS: they are re-rasterised constantly and
+ *           made scrolling janky.)
  *
  * Outputs are committed so Vercel doesn't need to run sharp at build time.
  * The manifest written to src/content/images.generated.json tells the
@@ -100,7 +103,27 @@ async function icons() {
   await copyFile(path.join(SRC, 'icon/favicon.ico'), path.join(ROOT, 'public/favicon.ico'))
 }
 
+/** Deterministic noise so re-running the script doesn't churn the files. */
+function noiseTile(size, seed, rgb, maxAlpha) {
+  let s = seed >>> 0
+  const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296)
+  const buf = Buffer.alloc(size * size * 4)
+  for (let i = 0; i < size * size; i++) {
+    buf[i * 4] = rgb[0]; buf[i * 4 + 1] = rgb[1]; buf[i * 4 + 2] = rgb[2]
+    buf[i * 4 + 3] = Math.round(rand() ** 2.2 * maxAlpha)
+  }
+  return sharp(buf, { raw: { width: size, height: size, channels: 4 } })
+}
+
+async function textures() {
+  const out = path.join(OUT, 'textures')
+  await ensure(out)
+  await noiseTile(160, 7, [92, 64, 28], 26).webp({ quality: 50, alphaQuality: 40 }).toFile(path.join(out, 'paper-grain.webp'))
+  await noiseTile(160, 11, [0, 0, 0], 80).webp({ quality: 50, alphaQuality: 40 }).toFile(path.join(out, 'leather-grain.webp'))
+}
+
 const manifest = await scenes()
+await textures()
 await logo()
 await icons()
 await writeFile(path.join(ROOT, 'src/content/images.generated.json'), JSON.stringify(manifest, null, 2) + '\n')

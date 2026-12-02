@@ -97,6 +97,15 @@ the owning agent (from `docs/AGENTS.md`) who should fix it.
 - none (screenshots in .verify/)
 ## Verification run
 <the table above>
+
+## Scroll-performance check (required for any CSS/visual change)
+
+Serve `dist/`, open `/about` in Playwright/Chromium, set CPU throttling via CDP
+(`Emulation.setCPUThrottlingRate` ×4 at 1440×900 DPR 2, ×6 at 390×844 DPR 3), scroll the full
+page down and up in 60-px steps (one step per animation frame) while recording
+`requestAnimationFrame` deltas. **Pass:** median ≤ 17 ms and no frame > 33 ms. Report the
+numbers in the results table. A fail blocks shipping — see ARCHITECTURE §6 for the usual causes.
+
 ## Open questions
 - failures routed to: <agent> — <issue>
 ```

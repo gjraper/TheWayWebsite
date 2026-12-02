@@ -54,6 +54,7 @@ useBookNavigation(sheet)
     radial-gradient(130% 90% at 50% 40%, transparent 60%, rgb(120 85 30 / 0.12) 100%),
     var(--grain),
     var(--paper);
+  background-size: auto, auto, 160px 160px, auto;
   border-radius: var(--radius-sheet);
   box-shadow: var(--shadow-sheet);
 }

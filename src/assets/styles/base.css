@@ -18,12 +18,25 @@ body {
   font-kerning: normal;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  /* The desk: leather with a pool of lamp light */
+  /* no background here: html provides the base colour and body::before the desk */
+}
+
+/* The desk: leather with a pool of lamp light.
+   PERFORMANCE: painted once on its own GPU layer (fixed + translateZ) instead of
+   `background-attachment: fixed`, which forces a full-screen repaint on every
+   scroll frame. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     var(--leather-grain),
     radial-gradient(120% 70% at 50% 0%, var(--leather-light) 0%, transparent 60%),
     radial-gradient(140% 120% at 50% 40%, var(--leather) 0%, var(--leather-deep) 100%);
-  background-attachment: fixed;
+  background-size: 160px 160px, auto, auto;
+  transform: translateZ(0);
 }
 
 img, picture, svg { display: block; max-width: 100%; }

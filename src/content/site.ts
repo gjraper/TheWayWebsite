@@ -29,7 +29,7 @@ export const site = {
     timeWords: 'Sundays · nine o’clock in the morning',
     /** Small label above the service cards. */
     shortLabel: 'Sundays · 9am',
-    /** Used for the add-to-calendar file. ASSUMED 90 min — confirm with the church. */
+    /** Service length (9:00–10:30, confirmed). Keep public/the-way-sunday-service.ics in sync. */
     durationMinutes: 90,
     online: {
       platform: 'Facebook Live',

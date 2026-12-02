@@ -96,7 +96,8 @@ Copy is kept **verbatim** from the old site.
 
 ## Open questions for Greg
 
-1. **Production domain** — what is the canonical URL? Needed for canonical links, Open Graph
-   tags, sitemap and `robots.txt`.
+1. **Production domain** — not obtained yet (Greg will provide it). When it arrives: set `site.url`
+   in `src/content/site.ts` (or `VITE_SITE_URL` on Vercel), add a sitemap + `Sitemap:` line in
+   `robots.txt`, and re-verify the Open Graph tags.
 2. **Contact form** — do you want one? If yes, which provider (e.g. Formspree,
    Basin or a Google Forms embed) and who receives the messages?

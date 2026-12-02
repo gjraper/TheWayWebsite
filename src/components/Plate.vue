@@ -36,9 +36,6 @@ defineProps<{
   outline-offset: 3px;
   background: var(--paper-bright);
 }
-.plate__frame :deep(img) {
-  filter: sepia(0.12) saturate(0.92) contrast(1.02);
-}
 .plate__caption {
   display: flex;
   flex-wrap: wrap;

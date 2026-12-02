@@ -94,4 +94,5 @@ Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
 - ✅ Keep red-letter for genuinely key statements (max ~3 per page).
 - ❌ No stock "card grids" with drop shadows, no gradients on text, no emoji, no carousels.
 - ❌ Never put the page-turn on anything other than route changes.
+- ❌ Never use `background-attachment: fixed`, SVG noise filters or CSS `filter`s on scrolling content — they made scrolling drop to ~20 fps. Use the pre-rendered texture tiles (see ARCHITECTURE §6).
 - ❌ Never add a colour, font or size outside `tokens.css`.
