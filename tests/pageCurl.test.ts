@@ -27,10 +27,11 @@ describe('page curl geometry', () => {
       expect(Math.abs(a.z - b.z)).toBeLessThan(0.01)
     }
   })
-  it('eases from 0 to 1 smoothly', () => {
+  it('eases from 0 to 1, moving immediately (no laggy ease-in)', () => {
     expect(easeTurn(0)).toBe(0)
     expect(easeTurn(1)).toBe(1)
-    expect(easeTurn(0.5)).toBeCloseTo(0.5)
+    expect(easeTurn(0.1)).toBeGreaterThan(0.15)
+    for (let i = 0; i < 20; i++) expect(easeTurn((i + 1) / 20)).toBeGreaterThan(easeTurn(i / 20))
   })
 })
 

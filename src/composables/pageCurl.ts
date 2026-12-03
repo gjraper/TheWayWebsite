@@ -44,9 +44,12 @@ export function curlPose(x: number, fold: number, r: number): StripPose {
   return { dx: fold - (d - arc) - x, z: 2 * r, theta: Math.PI }
 }
 
-/** Smooth start and finish: the page lifts gently, sweeps, then settles. */
+/**
+ * Like flicking a page: it moves the instant you touch it, then slows as it
+ * settles. (An ease-in curve felt laggy — the page barely moved for ~250 ms.)
+ */
 export function easeTurn(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+  return 1 - Math.pow(1 - t, 2.4)
 }
 
 /* ------------------------------------------------------------------ */
@@ -108,6 +111,8 @@ function el(cls: string, parent?: HTMLElement): HTMLElement {
 }
 
 export interface PreparedTurn {
+  /** Where the old page's top edge was on screen (px; negative when scrolled into the page). */
+  sheetTop: number
   /** Start the motion; resolves when the page has settled. */
   play(): Promise<void>
   /** Jump to the end and remove everything (used when interrupted). */
@@ -206,7 +211,8 @@ function buildCurl(sheet: HTMLElement, rect: Rect, reverse: boolean) {
 
   for (let k = 0; k <= KEYFRAMES; k++) {
     const t = k / KEYFRAMES
-    const e = easeTurn(reverse ? 1 - t : t)
+    // Reverse keeps the same responsive feel: fast at the start, settling at the end.
+    const e = reverse ? 1 - easeTurn(t) : easeTurn(t)
     const fold = foldStart + (foldEnd - foldStart) * e
     const visibleFlat = Math.max(0, Math.min(W, fold))
 
@@ -261,6 +267,7 @@ function cleanup(nodes: (HTMLElement | null)[], anims: Animation[]) {
  * Phase 2 — call `play()` AFTER the new page is rendered and scrolled to top.
  */
 export function prepareTurn(direction: CurlDirection): PreparedTurn | null {
+  performance.mark('curl:prepare')
   const sheet = document.querySelector<HTMLElement>('.sheet')
   if (!sheet) return null
   const rect = visibleSheetRect(sheet)
@@ -277,12 +284,12 @@ export function prepareTurn(direction: CurlDirection): PreparedTurn | null {
     cleanup(nodes, anims)
   }
 
-  const animate = async (tracks: { node: HTMLElement; frames: Keyframe[] }[], duration: number) => {
-    // Start the clock only after the overlay has been painted, so the first
-    // part of the turn is never lost to a rasterisation hitch.
-    await nextFrame()
-    await nextFrame()
+  const animate = async (tracks: { node: HTMLElement; frames: Keyframe[] }[], duration: number, waitFrames = 1) => {
+    // Start the clock once the overlay has been painted, so the first part of
+    // the turn is never lost to a rasterisation hitch.
+    for (let i = 0; i < waitFrames; i++) await nextFrame()
     if (done) return
+    performance.mark('curl:start')
     anims = tracks.map(({ node, frames }) =>
       node.animate(frames, { duration, easing: 'linear', fill: 'both' }),
     )
@@ -297,6 +304,7 @@ export function prepareTurn(direction: CurlDirection): PreparedTurn | null {
     // Paint the starting pose immediately so nothing flickers.
     tracks.forEach(({ node, frames }) => applyFrame(node, frames[0]!))
     return {
+      sheetTop: rect.sheetTop,
       finish,
       play: async () => {
         if (done) return
@@ -316,11 +324,12 @@ export function prepareTurn(direction: CurlDirection): PreparedTurn | null {
   nodes.push(still)
 
   return {
+    sheetTop: rect.sheetTop,
     finish,
     play: async () => {
       if (done) return
       if (direction === 'fade') {
-        await animate([{ node: still, frames: [{ opacity: 1 }, { opacity: 0 }] }], 220)
+        await animate([{ node: still, frames: [{ opacity: 1 }, { opacity: 0 }] }], 220, 0)
         finish()
         return
       }
@@ -335,11 +344,10 @@ export function prepareTurn(direction: CurlDirection): PreparedTurn | null {
       document.body.appendChild(layer)
       nodes.push(layer)
       await nextFrame()
-      await nextFrame()
       if (done) return
       tracks.forEach(({ node, frames }) => applyFrame(node, frames[0]!))
       layer.style.zIndex = '46'
-      await animate(tracks, durationMs())
+      await animate(tracks, durationMs(), 0) // already painted under the still
       finish()
     },
   }

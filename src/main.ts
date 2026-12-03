@@ -13,11 +13,11 @@ export const createApp = ViteSSG(
   App,
   {
     routes,
-    // A book opens every page at the top (the page-turn also resets scroll).
-    scrollBehavior(to, from) {
+    // Scrolling on page changes is owned by usePageTurn (it lines the new page
+    // up with the page being turned). The router only handles #anchor links.
+    scrollBehavior(to) {
       if (to.hash) return { el: to.hash, top: 24 }
-      if (to.path !== from.path) return { top: 0 }
-      return undefined
+      return false
     },
   },
   ({ router, isClient }) => {

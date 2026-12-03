@@ -77,7 +77,7 @@ Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
 
 **Mechanism**
 1. `router.beforeResolve` → `prepareTurn(direction)` freezes the current page on screen: the visible part of `.sheet` is cloned (off-screen blocks replaced by spacers) into a fixed overlay.
-2. The router swaps the real page underneath; scroll resets to the top.
+2. The router swaps the real page underneath. Scroll is owned by `usePageTurn` (the router's `scrollBehavior` only handles #anchors): the new page opens **lined up with the page being turned** — if the reader was scrolled into the old page, the new page's top edge is placed at the top of the screen, so no desk margin "jumps" into view behind the curl.
 3. `afterEach` → `play()`:
    - **forward:** the old page curls away to the left, revealing the new page.
    - **back:** the new page is pre-painted *under* a frozen copy of the old page, then curls back in from the left over it.
@@ -88,13 +88,13 @@ Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
    - **turned-over part**: one plain paper sheet lying on top, growing leftwards;
    - plus a cast shadow and a soft dim on the page beneath.
    About 7 page copies and ~17 animated layers; only transform/opacity animate (compositor-only).
-5. The clock starts only after the overlay has painted (2 frames), so no part of the turn is lost to a rasterisation hitch.
-6. Duration `--turn-duration`: **1300 ms** desktop, **1050 ms** < 640 px; easing = cubic in-out (`easeTurn`). Read with `cssTimeMs()` (the minifier rewrites `1300ms` as `1.3s`).
+5. The clock starts one frame after the overlay is painted (back turns are pre-painted under the frozen page and start immediately), so no part of the turn is lost to a rasterisation hitch.
+6. Duration `--turn-duration`: **1000 ms** desktop, **850 ms** < 640 px. Easing `easeTurn(t) = 1 − (1 − t)^2.4`: the page moves the instant it is touched, then settles (an ease-in curve felt laggy). Read durations with `cssTimeMs()` (the minifier rewrites `1000ms` as `1s`). **Responsiveness budget:** motion starts ≤ 50 ms after the click on a normal machine (≤ 150 ms at 4× CPU throttling), measured with the `curl:prepare` / `curl:start` performance marks.
 7. Inputs that turn pages: links, Contents, turn corners, **←/→** (ignored in form fields, with modifiers, on key-repeat, or while pinch-zoomed), **horizontal swipe** (≥ 60 px, mostly horizontal, not while zoomed). A new turn during a turn snaps the current one to its end. OS-animated back gestures (`hasUAVisualTransition`) are not animated twice.
 8. After a turn focus moves to the page `<h1>` (`tabindex="-1"`), which announces the page to screen readers.
 
 **Performance rules for the curl** (verified: 60 fps during the turn at 4× desktop / 6× mobile CPU throttling)
-- Clones use grain + spine shadow only — **no page-tall radial gradients** inside strips (re-rasterising one per strip delayed the start by ~0.5 s).
+- Page copies never carry the page-tall radial vignette; only the big flat copy keeps the paper grain — roll slices and the paper underside are plain (each cut measurably shortened the start-up delay).
 - Keep roll slices ≤ 12 and keyframes ≤ ~40; never animate layout properties or filters; never slice the flat part of the page.
 
 **First load ("opening the book"):** `BookCover` is server-rendered over Home and opened by a pure-CSS animation (0.45 s hold, 1.1 s swing on the left hinge), so it works before JS hydrates. An inline script in `index.html` adds `html.cover-seen` when `sessionStorage['tw-cover']` is set, which hides the cover instantly on repeat visits. Click or Esc skips it; it is only shown on arrival (never after an in-app page turn). Hidden for reduced motion.

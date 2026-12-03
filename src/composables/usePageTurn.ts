@@ -65,14 +65,19 @@ export function installPageTurn(router: Router): void {
 
     hasNavigated.value = true
     await nextTick()
-    if (!to.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-
-    if (turn) {
-      // Let the new page lay out/paint once under the overlay, then turn.
-      requestAnimationFrame(() => {
-        turn.play().finally(() => { if (current === turn) current = null })
-      })
+    if (!to.hash) {
+      // Open the new page lined up with the page being turned: if the reader
+      // was scrolled into the old page, its top edge was at (or above) the top
+      // of the screen, so put the new page's top edge there too — otherwise
+      // the desk margin above the new page shows through as a "jump".
+      const sheet = document.querySelector<HTMLElement>('.sheet')
+      const oldTop = turn?.sheetTop ?? Number.POSITIVE_INFINITY
+      const sheetDocTop = sheet ? sheet.getBoundingClientRect().top + window.scrollY : 0
+      const y = Number.isFinite(oldTop) ? Math.max(0, sheetDocTop - Math.max(0, oldTop)) : 0
+      window.scrollTo({ top: y, left: 0, behavior: 'instant' })
     }
+
+    if (turn) turn.play().finally(() => { if (current === turn) current = null })
 
     // Accessibility: moving focus to the new page's title announces it.
     await nextTick()

@@ -52,9 +52,8 @@
 }
 .curl__slice--back,
 .curl__over {
-  /* the underside of the paper */
-  background: var(--grain), var(--paper-bright);
-  background-size: 160px 160px, auto;
+  /* the underside of the paper (no grain: invisible at this size, costly to draw) */
+  background: var(--paper-bright);
 }
 
 /* Paper that has turned all the way over, lying on top left of the fold */
@@ -69,9 +68,17 @@
 .curl .sheet { box-shadow: none; border-radius: 0; }
 .curl .sheet::after { display: none; }
 
-/* PERFORMANCE: page copies use the grain + spine shadow but NOT the sheet's
-   page-tall radial vignette (re-rasterising it per copy delayed the turn). */
+/* PERFORMANCE: page copies never use the sheet's page-tall radial vignette,
+   and only the big flat copy (and the frozen still) keep the paper grain;
+   the thin roll slices use plain paper. Each removal measurably shortened
+   the delay before the turn starts. */
 .curl .sheet {
+  background:
+    linear-gradient(90deg, rgb(60 35 10 / 0.16), rgb(60 35 10 / 0.04) 2.5%, transparent 6%),
+    var(--paper);
+}
+.curl__flat .sheet,
+.curl--still .sheet {
   background:
     linear-gradient(90deg, rgb(60 35 10 / 0.16), rgb(60 35 10 / 0.04) 2.5%, transparent 6%),
     var(--grain),

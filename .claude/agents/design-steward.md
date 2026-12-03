@@ -57,7 +57,7 @@ RedLetter, Plate, CrossRef, `.columns`, RibbonNav, ContentsPanel, TurnCorner, Co
    new one. A genuinely new token or device must be added to DESIGN.md in the same change.
 4. Contrast: every text/background pair must meet WCAG 2.2 AA (4.5:1 body, 3:1 large text and UI).
    Compute ratios for any new colour and record them in the DESIGN.md table.
-5. Motion: page curl per DESIGN.md §4 — the page must visibly *bend* (never a rigid rectangle); `--turn-duration` 1300 ms desktop / 1050 ms < 640 px,
+5. Motion: page curl per DESIGN.md §4 — the page must visibly *bend* (never a rigid rectangle); `--turn-duration` 1000 ms desktop / 850 ms < 640 px, responsive ease-out (moves immediately),
    easing `cubic-bezier(.45,.05,.2,1)`, reduced-motion = 180 ms cross-fade, no-API = 320 ms ink-in fade.
    Animate only `transform`, `opacity`, `filter`, `clip-path`. Never animate layout properties.
 6. Check the result at 390×844 and 1440×900 (ask `qa-verifier` for screenshots via the

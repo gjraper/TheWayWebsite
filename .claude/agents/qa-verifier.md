@@ -57,8 +57,10 @@ impossible; mark them "blocked").
    - Page curl: after pressing → wait for `.curl__strip` animations, pause them at 25/40/55/70 % and
      screenshot — the page must visibly bend (no rigid rectangle, no seams). Record rAF frame
      times between the animation's `startTime` and `startTime + duration` with CPU throttling
-     (×4 desktop, ×6 mobile): pass = median ≤ 17 ms, no frame > 50 ms. Also report the setup delay
-     (click → animation start).
+     (×4 desktop, ×6 mobile): pass = median ≤ 17 ms, no frame > 50 ms. Report the start-up delay
+     from the `curl:prepare` → `curl:start` performance marks: pass ≤ 50 ms normal, ≤ 150 ms at ×4.
+   - Header alignment: scroll 600 px into a page, turn, and check the new `.sheet` top is at 0
+     (no desk margin showing above it).
    - Emulate `reducedMotion: 'reduce'`: no curl (cross-fade only), BookCover hidden.
 7. **Budget** (ARCHITECTURE §6): gzip size of JS and CSS per page; largest image fetched at 390 px
    640-px AVIF ≤ 80 KB; Home's first plate `fetchpriority="high"`, others `loading="lazy"`; all images

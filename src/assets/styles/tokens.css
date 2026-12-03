@@ -60,7 +60,7 @@
   /* Motion */
   --ease-turn: cubic-bezier(0.45, 0.05, 0.2, 1);
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --turn-duration: 1300ms;
+  --turn-duration: 1000ms;
   --cover-hold: 450ms;
   --cover-duration: 1100ms;
 
@@ -79,6 +79,6 @@
 
 @media (max-width: 640px) {
   :root {
-    --turn-duration: 1050ms;
+    --turn-duration: 850ms;
   }
 }
