@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { cssTimeMs, curlPose, easeTurn } from '@/composables/pageCurl'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cssTimeMs, curlPose, easeTurn, prepareTurn } from '@/composables/pageCurl'
 
 describe('page curl geometry', () => {
   const R = 100
@@ -40,5 +40,48 @@ describe('cssTimeMs', () => {
     expect(cssTimeMs('1300ms', 0)).toBe(1300)
     expect(cssTimeMs(' 1.3s', 0)).toBe(1300)
     expect(cssTimeMs('nonsense', 900)).toBe(900)
+  })
+})
+
+describe('turning-page copy (cloneVisible)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    document.body.innerHTML = ''
+  })
+
+  it('prunes the off-screen rows of a table that runs off the screen, keeping the visible ones', () => {
+    const vh = window.innerHeight
+    // Rows: one above the screen, two on it, two below it. Each row 100 px tall.
+    const tops = [-200, 0, 100, vh + 10, vh + 110]
+    document.body.innerHTML = `<div class="sheet"><table class="grid"><tbody>${tops
+      .map((t, i) => `<tr data-top="${t}"><td>row ${i}</td><td>x</td></tr>`)
+      .join('')}</tbody></table></div>`
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const tr = this.closest('tr')
+      if (tr) {
+        const top = Number(tr.getAttribute('data-top'))
+        return new DOMRect(0, top, 800, 100)
+      }
+      // .sheet and the table span every row
+      return new DOMRect(0, -200, 800, vh + 310)
+    })
+
+    const turn = prepareTurn('fade')!
+    const copy = document.querySelector('.curl--still .grid') as HTMLTableElement
+    expect(copy).not.toBeNull()
+    const rows = Array.from(copy.rows)
+    // Rows wholly below the screen are dropped.
+    expect(rows).toHaveLength(3)
+    // The row above keeps its cells (column widths, borders) but not their contents, at its height.
+    expect(rows[0]!.cells).toHaveLength(2)
+    expect(rows[0]!.textContent).toBe('')
+    expect(rows[0]!.style.height).toBe('100px')
+    // Visible rows are untouched.
+    expect(rows[1]!.textContent).toBe('row 1x')
+    expect(rows[2]!.textContent).toBe('row 2x')
+    // The real page is never modified.
+    expect(document.querySelectorAll('.sheet:not([aria-hidden]) tr')).toHaveLength(5)
+    turn.finish()
+    expect(document.querySelector('.curl')).toBeNull()
   })
 })

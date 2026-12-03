@@ -26,6 +26,8 @@ Greg's words: *"add #5, #3 but only if it can be done locally (I don't want to p
 Suggested order: A → B → C → D → E → F (each its own commit; run `/verify` before each).
 
 ### A. New chapters (#5 Plan Your Visit, #8 Calendar, #6 Watch)
+> **Done 2026-12-02** (see `docs/PLAN.md`). Shipped differently from the notes below: CalendarPage is lazy-loaded with idle prefetch (ARCHITECTURE §6), date basics live in `src/lib/dates.ts`, unconfirmed events carry `draft: true` (shown on the page, kept out of .ics and JSON-LD), and the Sunday .ics lives at `/calendar/sunday-worship.ics`.
+
 Proposed reading order (update `src/content/chapters.ts`, extend the `Chapter['id']` union, map components in `src/router/routes.ts`; prev/next, Contents, colophon and turn direction all follow automatically):
 
 | # | id / path | Title |

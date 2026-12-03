@@ -1,6 +1,6 @@
 import { ViteSSG } from 'vite-ssg'
 import App from './App.vue'
-import { routes } from './router/routes'
+import { prefetchLazyPages, routes } from './router/routes'
 import { installPageTurn } from './composables/usePageTurn'
 
 import './assets/styles/fonts.css' // self-hosted variable fonts, latin subset only
@@ -21,6 +21,13 @@ export const createApp = ViteSSG(
     },
   },
   ({ router, isClient }) => {
-    if (isClient) installPageTurn(router)
+    if (!isClient) return
+    installPageTurn(router)
+    // Warm up lazy-loaded pages (the Calendar) once the first page is ready and the browser is
+    // idle, so turning to them is as instant as to any other page. See router/routes.ts.
+    router.isReady().then(() => {
+      const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500))
+      idle(() => { void prefetchLazyPages() }, { timeout: 4000 })
+    }, () => {})
   },
 )

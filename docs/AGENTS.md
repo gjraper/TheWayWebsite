@@ -34,7 +34,7 @@ flowchart TD
 | Agent | Mission | Owns | Tools |
 |---|---|---|---|
 | [orchestrator](../.claude/agents/orchestrator.md) | Understand, plan, delegate, integrate, verify, summarise | `CLAUDE.md` (except routing table), `docs/PLAN.md`, `docs/ARCHITECTURE.md`, `docs/decisions/` | all (inherits) |
-| [content-editor](../.claude/agents/content-editor.md) | Church words and facts, in the church's voice | `src/content/**` (except generated/`images.ts`), `public/the-way-sunday-service.ics`, `docs/CONTENT.md` | Read, Grep, Glob, Edit, Write, Bash |
+| [content-editor](../.claude/agents/content-editor.md) | Church words and facts, in the church's voice | `src/content/**` (except generated/`images.ts`; incl. `events.ts`, which generates `/calendar/*.ics`), `docs/CONTENT.md` | Read, Grep, Glob, Edit, Write, Bash |
 | [frontend-engineer](../.claude/agents/frontend-engineer.md) | Vue app: pages, components, composables, routing, SEO, SSR-safety, a11y, tests | `src/main.ts`, `src/App.vue`, `src/router/**`, `src/pages/**`, `src/components/**`, `src/composables/**`, `src/content/images.ts`, `tests/**`, `scripts/**` | Read, Grep, Glob, Bash, Edit, Write |
 | [design-steward](../.claude/agents/design-steward.md) | Guard the Book of The Way language; tokens and page-turn motion; visual review | `docs/DESIGN.md`, `src/assets/styles/**` | Read, Grep, Glob, Bash, Edit, Write |
 | [asset-optimizer](../.claude/agents/asset-optimizer.md) | Images, icons, fonts, performance budget | `assets-src/**`, `public/images/**`, `public/favicon.ico`, `src/content/images.generated.json` (via `npm run images`) | Read, Grep, Glob, Bash, Edit, Write |

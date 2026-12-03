@@ -71,7 +71,8 @@ usePageMeta(chapter)
           <ExternalLink :href="site.service.online.url"><IconFacebook /> {{ site.service.online.platform }}</ExternalLink>
         </CrossRef>
       </div>
-      <p class="gather__calendar">
+      <p class="gather__links">
+        <RouterLink :to="home.gather.visitLink.to" class="text-link">{{ home.gather.visitLink.label }} <IconArrow /></RouterLink>
         <a :href="site.calendarFile" class="text-link"><IconCalendar /> {{ home.gather.calendarLabel }}</a>
       </p>
     </section>
@@ -131,5 +132,11 @@ usePageMeta(chapter)
 
 .gather__intro { font-style: italic; color: var(--ink-soft); margin-block: calc(var(--space-s) * -1) var(--space-l); }
 .gather__grid { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-.gather__calendar { margin-block-start: var(--space-l); text-align: center; }
+.gather__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-s) var(--space-l);
+  margin-block-start: var(--space-l);
+}
 </style>

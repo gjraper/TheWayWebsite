@@ -51,7 +51,7 @@ Copy is kept **verbatim** from the old site.
 - [x] About (Plate II, Our Beliefs + Five Truths, Our Story, pastor, Join CTA)
 - [x] Sister Churches (Plate III with credit, Growing Together, Extended Community)
 - [x] 404 "A Blank Page"
-- [x] Add-to-calendar file `public/the-way-sunday-service.ics`
+- [x] Add-to-calendar file (now generated from `src/content/events.ts` → `/calendar/*.ics`)
 - [x] Side-by-side copy diff against the old site — no text lost or altered
 
 ## Phase 5 — Production assets
@@ -86,7 +86,8 @@ Copy is kept **verbatim** from the old site.
 
 ## In progress (see docs/HANDOFF.md §2)
 
-- [ ] A. New chapters: Plan Your Visit, Calendar (events + .ics feed), Watch & Listen — placeholder copy marked `TODO(content)`
+- [x] A. New chapters: Plan Your Visit, Calendar (events + .ics feed), Watch & Listen — placeholder copy marked `TODO(content)`; unconfirmed events `draft: true`
+  - [ ] Greg / pastor: replace the `TODO(content)` placeholders (`grep -rn 'TODO(content)' src/content`) and remove `draft: true` from confirmed events
 - [ ] B. Content-Security-Policy
 - [ ] C. Local pre-push checks (no paid CI) + optional local Lighthouse
 - [ ] D. Drag to turn
@@ -96,11 +97,14 @@ Copy is kept **verbatim** from the old site.
 ## Backlog / ideas
 
 - Sermon archive chapter fed from the church's YouTube/Facebook videos (likely needs an agent via `/new-agent`)
-- Events chapter (upcoming services, special gatherings) with `.ics` links per event
 - Contact / prayer-request form via a hosted form service (no backend)
 - Spanish translation of the Sister Churches page (one sister congregation worships in Spanish)
 - Pre-rendered Open Graph images per chapter (title page style)
-- Structured data (`Church` / `Event` JSON-LD) for service time and address
+- Structured data: `Church` JSON-LD for service time and address (`Event` JSON-LD done on /calendar)
+- Home facts-first on phones: address and Facebook Live link are ~1,400 px down at 390×844 (DESIGN §1.3) — needs a layout decision
+- Home's first page turn shows 2 frames > 50 ms at 4× CPU (pre-existing); check on a real phone
+- Page-curl copy sits 24 px high below a scrolled-past chapter opening (spacer in `cloneVisible` ignores a child's collapsing bottom margin) — small jump at turn start
+- Check the About ↔ Calendar/Home turns on real hardware (headless showed one GPU-bound 133–150 ms frame)
 - Privacy-friendly analytics (only if Greg wants it)
 
 ## Open questions for Greg

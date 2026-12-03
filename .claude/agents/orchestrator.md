@@ -51,7 +51,7 @@ Map it onto one or more request types:
 
 | Type | Specialist | Typical files |
 |---|---|---|
-| Copy / facts | `content-editor` | `src/content/**`, `public/the-way-sunday-service.ics` |
+| Copy / facts | `content-editor` | `src/content/**` (incl. `events.ts` → generated `/calendar/*.ics`) |
 | App code: page, component, composable, route, bug | `frontend-engineer` | `src/pages`, `src/components`, `src/composables`, `src/router`, `src/main.ts`, `src/App.vue`, `tests/` |
 | Visual design, tokens, motion | `design-steward` | `src/assets/styles/**`, `docs/DESIGN.md` |
 | Images, icons, fonts, performance | `asset-optimizer` | `assets-src/**`, `public/images/**`, `src/content/images.generated.json` |
@@ -104,9 +104,9 @@ Adapt these; keep briefs specific — specialists start with no memory of this c
 ```
 Goal: Change the Sunday service time from 9am to 10am everywhere it appears.
 Context: Greg confirmed 10am starts Sunday 4 Jan. site.service holds time/timeLabel/timeWords,
-and "9am" is repeated in prose (site.description, chapter descriptions, home.gather). Update
-public/the-way-sunday-service.ics too. See docs/CONTENT.md "I want to change…".
-Scope: src/content/** and public/the-way-sunday-service.ics only.
+and "9am" is repeated in prose (site.description, chapter descriptions, home.gather). Check the
+sunday-worship event in src/content/events.ts too. See docs/CONTENT.md "I want to change…".
+Scope: src/content/** only.
 Acceptance: no "9am"/"9:00" left in src/content; timeLabel reads naturally; tone unchanged.
 Return: hand-off contract (Summary / Files changed / Verification run / Open questions).
 ```

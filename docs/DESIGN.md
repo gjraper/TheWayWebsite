@@ -5,9 +5,9 @@
 ## 1. Principles
 
 1. **Reverent, warm, legible.** The site is the church's front door. Typography and whitespace do the work; ornament is restrained (thin rules, a few fleurons, gilt and rubric red used sparingly).
-2. **The book metaphor is structural, not decorative.** Navigation is a *Contents* page. Pages have running heads, chapter numerals, verse numbers, folios (page numbers) and "turn the page" corners. Reading order is meaningful: Home → About → Sister Churches.
+2. **The book metaphor is structural, not decorative.** Navigation is a *Contents* page. Pages have running heads, chapter numerals, verse numbers, folios (page numbers) and "turn the page" corners. Reading order is meaningful: The Way → Plan Your Visit → About Us → Calendar → Watch & Listen → Sister Churches (`src/content/chapters.ts`).
 3. **Facts first.** Service time, address and how to watch online must be findable within one screen on every device.
-4. **Motion with meaning, never in the way.** Page turns are ~0.9 s (0.7 s on phones), interruptible, and fully disabled under `prefers-reduced-motion`.
+4. **Motion with meaning, never in the way.** Page turns are ~1 s (0.85 s on phones), interruptible, and fully disabled under `prefers-reduced-motion`.
 5. **Accessible by default.** WCAG 2.2 AA contrast, real headings, keyboard support for everything, focus moves to the new page's `<h1>` after a turn, and route changes are announced.
 
 ## 2. Visual language
@@ -21,9 +21,9 @@
 | `--paper-shade` | `#eadcbf` | Gutter shadow, cards |
 | `--ink` | `#1d1611` | Body text (contrast 15:1 on paper) |
 | `--ink-soft` | `#4b3e33` | Secondary text (8.9:1) |
-| `--ink-muted` | `#6e5e4d` | Captions, labels (5.4:1) |
-| `--rubric` | `#9a2620` | "Red-letter" text: key truths, verse numbers, chapter numerals (6.6:1) |
-| `--gilt` / `--gilt-light` | `#a87a24` / `#d8b25c` | Gilt edges, rules, ribbon fittings, focus rings on leather |
+| `--ink-muted` | `#5f5041` | Captions, labels (6.7:1 on paper, 5.7:1 on paper-shade) |
+| `--rubric` | `#9a2620` | "Red-letter" text: key truths, verse numbers, chapter numerals, red-letter days in the Calendar (6.8:1 on paper, 6.2:1 on the today cell) |
+| `--gilt` / `--gilt-light` | `#a87a24` / `#d8b25c` | Gilt edges, rules, ribbon fittings, focus rings on leather. Never for text on paper (3.3:1) |
 | `--ribbon` | `#7d1d1a` | Silk bookmark ribbon |
 
 ### Typography
@@ -34,7 +34,9 @@
 | Body / verses | **EB Garamond** (variable) | 1.15–1.25 rem, line-height 1.65, `font-variant-numeric: oldstyle-nums`, hyphenation on |
 | Labels, running heads, buttons | **Inter** (variable) | Uppercase small caps style, `letter-spacing: .14em`, 0.72–0.8 rem |
 
-Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
+Fluid sizes are defined with `clamp()` in tokens (`--step--2` … `--step-6`).
+
+Layout widths for the margin columns of list devices are tokens too: `--col-date` (13rem, date column of Upcoming / Recent Messages), `--col-time` (6.5rem, 4.5rem ≤ 480 px; timeline time column), `--col-note` (20rem, min width of a CrossRef in a grid, so at most two per row on the sheet), `--embed-facebook-max` (500px, Facebook's plugin limit). Small em ratios inside a device (e.g. the 1.9em day-number circle) are fine.
 
 ### Bible devices (components)
 
@@ -52,6 +54,11 @@ Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
 | Turn corner | `TurnCorner` | Bottom corners show "← previous chapter" / "next chapter →" with a dog-ear that lifts on hover |
 | Colophon | `Colophon` | The footer, set as a book imprint: location, contents, Facebook, © |
 | Cover | `BookCover` | On a reader's first visit to Home (per session) a leather cover with the gilt logo opens to reveal the title page |
+| Order of service | `.timeline` in `VisitPage` | "Your First Sunday": an `<ol>`; times in a rubric Inter-label margin column (`--col-time`), a 1px gilt rule with a small rubric bullet per step, display-face h3 titles, ink-soft text |
+| Questions | `.faq` in `VisitPage` | Native `<details>` between hairline `--rule`s; display-face question, rubric `+`/`−` marker, answer in ink-soft italic behind a 1px gilt hairline (not the rubric bar — that belongs to RedLetter) |
+| Almanac month | `MonthGrid` | A real `<table>`, Sunday first, always 6 weeks; weekday labels over a gilt rule; **red-letter days** — Sundays and special services print their day number in rubric (the original meaning of "rubric"), special titles in rubric italic; today ringed in rubric on a paper-shade wash. < 640 px: titles become a dot per event (titles kept for screen readers); the Upcoming list is the primary view |
+| Dated list | `.upcoming` / `.messages` | Hairline-ruled `<ol>`: Inter date label in a margin column (`--col-date`; rubric for red-letter days and for sermon dates), display h3 title, ink-muted meta, a text-link at the end. Stacks below 640 px |
+| Facebook facade | `FacebookEmbed` | Click-to-load: a paper-bright panel with the double gilt hairline of a Plate, rubric Facebook mark, italic privacy note and a ghost button; nothing loads from Facebook until pressed. No-JS: plain link only |
 
 ### Layout
 
@@ -64,9 +71,12 @@ Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
 
 | # | Route | Chapter title | Sections |
 |---|---|---|---|
-| I | `/` | *The Way* (title page) | Title page → Plate I (stage) → "The Heart of Our Community" → "Gather With Us" (in-person + online cross-refs, add-to-calendar) → "Join Us This Sunday" |
-| II | `/about` | *About Us* | Plate II (turf) → "Our Beliefs" (intro verses, the Five Truths in red letter, denominational note) → "Our Story" (pastor) → Join CTA |
-| III | `/sister-churches` | *Sister Churches* | Plate III (sister church, with attribution) → "Growing Together" → "Our Extended Community" (church entries) |
+| I | `/` | *The Way* (title page) | Title page → Plate I (stage) → "The Heart of Our Community" → "Gather With Us" (in-person + online cross-refs; links to Plan Your Visit and add-to-calendar) → "Join Us This Sunday" (directions + visit link) |
+| II | `/visit` | *Plan Your Visit* | Intro verse → "When & Where" (verses, directions button, add-to-calendar) → "Your First Sunday" (order-of-service timeline) → four practical CrossRefs (wear, parking, kids, accessibility; 2 × 2) → "Online Instead?" → "Questions You May Have" (details FAQ) |
+| III | `/about` | *About Us* | Plate II (turf) → "Our Beliefs" (intro verses, the Five Truths in red letter, denominational note) → "Our Story" (pastor) → Join CTA |
+| IV | `/calendar` | *Calendar* | Intro verse → almanac month (MonthGrid with prev/next/today) → "Upcoming" (dated list, add-to-calendar per item) → "Subscribe to the calendar" (webcal + .ics) |
+| V | `/watch` | *Watch & Listen* | "Join Us Live" (RedLetter + verses in `.columns`, Facebook button) → "From Our Facebook Page" (Facebook facade) → "Recent Messages" (dated list) |
+| VI | `/sister-churches` | *Sister Churches* | Plate III (sister church, with attribution) → "Growing Together" → "Our Extended Community" (church entries) |
 | — | `/:pathMatch(.*)*` | *A Blank Page* | 404 with link back to Contents |
 
 ## 4. Page-turn motion spec
@@ -102,7 +112,8 @@ Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
 ## 5. Do / Don't
 
 - ✅ Add new sections with the existing devices (Verse, RedLetter, Plate, CrossRef).
-- ✅ Keep red-letter for genuinely key statements (max ~3 per page).
+- ✅ Keep red-letter for genuinely key statements (max ~3 per page). Exception: red-letter *days* in the Calendar (Sundays, special services) and dates in dated lists are rubric by convention — they are numerals, not prose.
+- ✅ Lay out groups of CrossRefs so no row is left with a lone orphan (use `--col-note`).
 - ❌ No stock "card grids" with drop shadows, no gradients on text, no emoji, no carousels.
 - ❌ Never put the page-turn on anything other than route changes.
 - ❌ Never use `background-attachment: fixed`, SVG noise filters or CSS `filter`s on scrolling content — they made scrolling drop to ~20 fps. Use the pre-rendered texture tiles (see ARCHITECTURE §6).

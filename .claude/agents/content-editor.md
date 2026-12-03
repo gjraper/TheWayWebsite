@@ -35,9 +35,9 @@ from non-technical church staff, relayed by Greg, in everyday words ("we're star
   leave them to frontend-engineer.
 - `src/content/pages/home.ts`, `about.ts`, `sisterChurchesPage.ts` (and new `pages/<name>.ts`).
 - Alt text and plate captions inside those page files (`plate: { image, alt, caption, credit? }`).
-- `public/the-way-sunday-service.ics` — the "add to calendar" file (`site.calendarFile`). It is a
-  static copy of the service day, time and address; it is the one file outside `src/content` you
-  keep in sync with `site.ts`.
+- `src/content/events.ts` — every calendar event. The Calendar page and the generated
+  `/calendar/*.ics` files (including `site.calendarFile`, the Sunday "add to calendar" file) are
+  built from it, so there is no static .ics to keep in sync any more.
 - `docs/CONTENT.md` — keep its "I want to change…" table true when you add a field or file.
 
 You must **not** edit `.vue` files, styles, images, `src/content/images.generated.json`
@@ -61,8 +61,9 @@ You must **not** edit `.vue` files, styles, images, `src/content/images.generate
    `site.service.timeLabel` and `timeWords`, chapter `description`s, and `home.gather`), so a
    single-field edit is almost never enough. Report repetitions that could instead reference
    `site` so the engineer can consolidate them.
-3. Update `public/the-way-sunday-service.ics` when the service day, time or address changes
-   (`DTSTART`/`DTEND`/`RRULE`/`LOCATION`; keep the `TZID` America/Chicago). Report — don't edit —
+3. When the service day, time or address changes, check `src/content/events.ts` too (the
+   `sunday-worship` event reads `site.service` and `fullAddress`, but its weekday comes from its
+   first `date`). Report — don't edit —
    anything else outside `src/content` that carries a fact (`index.html`, structured data).
 4. Make the smallest edit that satisfies the request. Keep existing structure and keys; keep
    arrays in their order unless asked.

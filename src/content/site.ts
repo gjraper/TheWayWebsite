@@ -29,7 +29,14 @@ export const site = {
     timeWords: 'Sundays · nine o’clock in the morning',
     /** Small label above the service cards. */
     shortLabel: 'Sundays · 9am',
-    /** Service length (9:00–10:30, confirmed). Keep public/the-way-sunday-service.ics in sync. */
+    /**
+     * Service start/end in 24-hour time (9:00–10:30, confirmed), used by the calendar.
+     * The "add to calendar" file is generated from src/content/events.ts (`sunday-worship`),
+     * which reads these two values — keep them, durationMinutes and the words above in sync.
+     */
+    start24h: '09:00',
+    end24h: '10:30',
+    /** Service length in minutes (9:00–10:30, confirmed). */
     durationMinutes: 90,
     online: {
       platform: 'Facebook Live',
@@ -38,8 +45,11 @@ export const site = {
   },
   social: {
     facebook: 'https://www.facebook.com/thewaypraise/',
+    /** All past livestreams and videos (Watch & Listen page). */
+    facebookVideos: 'https://www.facebook.com/thewaypraise/videos',
   },
-  calendarFile: '/the-way-sunday-service.ics',
+  /** "Add Sunday worship to your calendar" file — generated at build time from events.ts. */
+  calendarFile: '/calendar/sunday-worship.ics',
   copyrightHolder: 'The Way Praise and Worship',
 } as const
 

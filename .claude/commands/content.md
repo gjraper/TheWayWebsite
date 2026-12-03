@@ -10,7 +10,7 @@ Content change requested: **$ARGUMENTS**
 2. If not already on a working branch, create `content/<slug>` off `develop` (via `release-manager`
    or `git switch -c` yourself).
 3. Delegate to `content-editor` with the Agent tool. Include the exact change, that facts are
-   repeated in prose (grep all of `src/content` and `public/the-way-sunday-service.ics`), and the
+   repeated in prose (grep all of `src/content`, including `events.ts`), and the
    theology guard: any change to beliefs, the Five Truths, Scripture or the denominational note must
    come back marked NEEDS GREG'S CONFIRMATION with before/after text.
 4. If the change also implies a photo or layout change, brief `asset-optimizer` / `frontend-engineer`

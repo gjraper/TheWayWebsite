@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import ExternalLink from './ExternalLink.vue'
 import IconPin from './icons/IconPin.vue'
 import { joinUs } from '@/content/pages/home'
@@ -13,6 +14,7 @@ import { site } from '@/content/site'
     <ExternalLink :href="site.address.mapsUrl" class="button">
       <IconPin /> {{ joinUs.cta }}
     </ExternalLink>
+    <RouterLink :to="joinUs.visitLink.to" class="text-link join-us__visit">{{ joinUs.visitLink.label }}</RouterLink>
   </section>
 </template>
 
@@ -37,4 +39,5 @@ import { site } from '@/content/site'
   font-style: italic;
   margin-block-end: var(--space-xs);
 }
+.join-us__visit { margin-block-start: var(--space-2xs); }
 </style>

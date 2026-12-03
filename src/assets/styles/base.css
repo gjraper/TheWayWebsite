@@ -83,11 +83,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .skip-link:focus { top: var(--space-s); }
 
+/* 1ms, not the usual 0.01ms: the minifier turns 0.01ms into `1e-5s`, which the critical-CSS
+   inliner (beasties) then mangles into `NaNs` — an invalid value that silently disables this rule. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
 }

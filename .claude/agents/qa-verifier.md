@@ -41,8 +41,20 @@ impossible; mark them "blocked").
 2. **Pre-render**: for each chapter path, confirm `dist/` contains its HTML with the real `<h1>`
    text, a `<title>` and `<meta name="description">` that match `chapters.ts`.
 3. **Serve**: `npm run preview &` (serves on http://localhost:4173; wait until it answers; kill it at the end).
-4. **Screenshots + console** with Playwright (use `npx playwright` if installed; if not, report
-   "Playwright unavailable" and skip steps 4–6 rather than installing dependencies without asking).
+4. **Screenshots + console** with Playwright (use `npx playwright` if installed). If it isn't,
+   do **not** install it: drive the system Chrome over the DevTools protocol instead — launch
+   `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless=new
+   --remote-debugging-port=<port> --user-data-dir=<scratchpad dir>`, read the WebSocket URL from
+   `http://127.0.0.1:<port>/json/version` and talk CDP with Node's built-in `WebSocket` (Node ≥ 22):
+   `Target.createTarget`/`attachToTarget` (flatten), `Page.navigate`, `Runtime.evaluate`,
+   `Input.dispatchKeyEvent`, `Emulation.setDeviceMetricsOverride` / `setCPUThrottlingRate` /
+   `setEmulatedMedia`, `Page.captureScreenshot`, `Profiler.*` and `Tracing.*` for profiling.
+   Keep such scripts in the session scratchpad, never in the repo. Only if neither is available,
+   report "browser unavailable" and skip steps 4–6.
+   Headless Chrome on macOS sometimes shows one long *GPU* frame (`CALayerTreeCoordinator::
+   ApplyBackpressure` in a trace, no main-thread long task, not affected by CPU throttling) on
+   turns involving About — on HEAD too; report it, but compare against HEAD before calling it a
+   regression.
    Serve `dist/` with a static server that honours `cleanUrls` and `404.html` like Vercel (e.g. `npx serve dist`; `vite preview` falls back to index.html and is NOT representative for 404s). For each route (chapters + `/this-page-does-not-exist`, which must show "A Blank Page") at **390×844** and **1440×900**:
    - full-page screenshot to `.verify/<route>-<w>x<h>.png`
    - collect `console` errors/warnings and failed requests (status ≥ 400)
@@ -52,9 +64,9 @@ impossible; mark them "blocked").
    accessible names; `<html lang>` set; Tab reaches the ribbon/Contents and focus is visible.
    Use `@axe-core/playwright` only if already installed.
 6. **Navigation & motion**:
-   - Click "next chapter" on Home → URL `/about`, focus on the `<h1>` (`document.activeElement.id === "page-title"`).
+   - Click "next chapter" on Home → URL `/visit` (the next chapter in `chapters.ts`), focus on the `<h1>` (`document.activeElement.id === "page-title"`).
    - ArrowRight / ArrowLeft turn pages; Contents opens and Esc closes it.
-   - Page curl: after pressing → wait for `.curl__strip` animations, pause them at 25/40/55/70 % and
+   - Page curl: after pressing → (dispatch the key on `document.body`, not `window`) wait for `.curl__flat` animations, pause them at 25/40/55/70 % and
      screenshot — the page must visibly bend (no rigid rectangle, no seams). Record rAF frame
      times between the animation's `startTime` and `startTime + duration` with CPU throttling
      (×4 desktop, ×6 mobile): pass = median ≤ 17 ms, no frame > 50 ms. Report the start-up delay
@@ -62,10 +74,13 @@ impossible; mark them "blocked").
    - Header alignment: scroll 600 px into a page, turn, and check the new `.sheet` top is at 0
      (no desk margin showing above it).
    - Emulate `reducedMotion: 'reduce'`: no curl (cross-fade only), BookCover hidden.
+   - Include the turns into and out of `/calendar` (About → Calendar, Calendar → Watch): it has the
+     heaviest above-the-fold DOM (the month table), which the curl copies ×7.
 7. **Budget** (ARCHITECTURE §6): gzip size of JS and CSS per page; largest image fetched at 390 px
    640-px AVIF ≤ 80 KB; Home's first plate `fetchpriority="high"`, others `loading="lazy"`; all images
    have dimensions or aspect-ratio.
-8. **Content sanity**: grep built HTML for `undefined`, `[object Object]`, `TODO`, `lorem`.
+8. **Content sanity**: grep built HTML for `undefined`, `[object Object]`, `TODO`, `lorem`, `NaN`
+   (e.g. a CSS value the critical-CSS inliner mangled).
 9. Stop the preview server.
 
 ## Report format

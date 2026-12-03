@@ -24,6 +24,8 @@ export const home = {
     inPerson: { title: 'In-Person', text: 'Join us on Sundays at 9am' },
     online: { title: 'Church Online', text: 'Watch and chat with our online community Sundays at 9am' },
     calendarLabel: 'Add Sunday worship to your calendar',
+    /** Text link to the Plan Your Visit chapter. */
+    visitLink: { label: 'Planning your first visit?', to: '/visit' },
   },
 } as const
 
@@ -31,4 +33,6 @@ export const joinUs = {
   heading: 'Join Us This Sunday',
   text: 'We would love to have you join our community. Whether in-person or online, your presence is welcome here.',
   cta: 'Get Directions',
+  /** Secondary text link under the button, to the Plan Your Visit chapter. */
+  visitLink: { label: 'Plan your first visit', to: '/visit' },
 } as const

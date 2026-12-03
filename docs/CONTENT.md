@@ -11,6 +11,10 @@
 - **Words on a page** → `src/content/pages/<page>.ts`.
 - **Page titles, order and search descriptions** → `src/content/chapters.ts`.
 - **Sister churches** → `src/content/sisterChurches.ts`.
+- **Calendar events** → `src/content/events.ts`. **Recent messages (sermons)** → `src/content/sermons.ts`.
+- **Placeholders:** lines marked `// TODO(content): …` are pencilled-in copy or facts waiting
+  for the church to confirm. Search for them with `grep -rn 'TODO(content)' src/content`;
+  replace the text (or delete the entry) and remove the marker.
 - Never put text in `.vue` files; never edit `src/content/images.generated.json` (it's generated).
 
 Facts also appear **inside sentences** (for example "Sundays at 9am" is written out in several
@@ -24,15 +28,21 @@ places). When a fact changes, search the whole `src/content` folder for the old 
 | The church's name | `src/content/site.ts` | `site.name`, `site.shortName` (running heads), `site.copyrightHolder` |
 | The tagline under the name | `src/content/site.ts` | `site.tagline` |
 | The description Google shows for the site | `src/content/site.ts` | `site.description` |
-| The street address | `src/content/site.ts` | `site.address.street`, `.city`, `.region`, `.postalCode` + also `public/the-way-sunday-service.ics` (`LOCATION`) |
+| The street address | `src/content/site.ts` | `site.address.street`, `.city`, `.region`, `.postalCode` (the calendar files are generated from it via `events.ts`) |
 | The "Get Directions" map link | `src/content/site.ts` | `site.address.mapsUrl` |
-| The service day or time | `src/content/site.ts` | `site.service.day`, `.time` (e.g. `'9:00 AM'`), `.timeLabel` (`'Sundays at 9am'`), `.timeWords` (title page) — then grep for the old time (it is repeated in `site.description`, `chapters.ts` descriptions and `pages/home.ts` → `gather`) and update `public/the-way-sunday-service.ics` |
+| The service day or time | `src/content/site.ts` | `site.service.day`, `.time` (e.g. `'9:00 AM'`), `.timeLabel` (`'Sundays at 9am'`), `.timeWords` (title page), `.shortLabel`, `.start24h`/`.end24h` (`'09:00'`/`'10:30'`, used by the calendar), `.durationMinutes` — then grep for the old time (it is repeated in `site.description`, `chapters.ts` descriptions, `pages/home.ts` → `gather`, and `pages/visit.ts` → `firstSunday`, `faq`). If the **day** changes, also check the `sunday-worship` entry's `date` in `events.ts` |
 | Where we stream online | `src/content/site.ts` | `site.service.online.platform`, `.online.url` |
-| The Facebook page link | `src/content/site.ts` | `site.social.facebook` |
+| The Facebook page link | `src/content/site.ts` | `site.social.facebook`, `.facebookVideos` (all videos) |
 | The title page words (kicker, place, welcome) | `src/content/pages/home.ts` | `home.titlePage` |
 | "The Heart of Our Community" | `src/content/pages/home.ts` | `home.heart` (`heading`, `verses[]`, `quote`, `link`) |
 | "Attend in-person or join us online" | `src/content/pages/home.ts` | `home.gather` (`intro`, `inPerson`, `online`, `calendarLabel`) |
-| "Join Us This Sunday" box | `src/content/pages/home.ts` | `joinUs` (`heading`, `text`, `cta`) |
+| "Planning your first visit?" link on Home | `src/content/pages/home.ts` | `home.gather.visitLink` |
+| "Join Us This Sunday" box | `src/content/pages/home.ts` | `joinUs` (`heading`, `text`, `cta`, `visitLink`) |
+| Plan Your Visit page (when & where, first Sunday, what to wear, parking, kids, accessibility, online, FAQ) | `src/content/pages/visit.ts` | `visit.intro`, `.whenWhere`, `.firstSunday.steps[]`, `.wear`, `.parking`, `.kids`, `.accessibility`, `.online`, `.faq.items[]` (`q`, `a`) |
+| An event on the calendar (add, change, cancel one date) | `src/content/events.ts` | the event's entry: `id` (never rename), `title`, `date`, `start`/`end` (24-hour), `allDay?`, `location?`, `description?`, `category?`, `repeat?`, `until?`, `exceptions?` (dates to skip), `draft?` (`true` = not yet confirmed: shown on the Calendar page but left out of the .ics files and search-engine data — remove it once Greg confirms) |
+| Calendar page words (intro, "Upcoming", subscribe text, weekday names) | `src/content/pages/calendar.ts` | `calendarPage` |
+| Watch & Listen page words (live line, Facebook box, "Recent Messages") | `src/content/pages/watch.ts` | `watch.live`, `.facebook`, `.messages` |
+| The list of recent messages | `src/content/sermons.ts` | each entry: `title`, `date`, `speaker`, `scripture?`, `url` (newest first) |
 | Our Beliefs intro / closing note | `src/content/pages/about.ts` | `about.beliefs.verses[]`, `.closing` ⚑ |
 | The Five Truths | `src/content/pages/about.ts` | `about.beliefs.truthsIntro`, `.truths[]` ⚑ |
 | Our Story / the pastor | `src/content/pages/about.ts` | `about.story` (`opening`, `quote`, `pastorHeading`, `pastor[]`) |

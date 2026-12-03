@@ -75,6 +75,8 @@ function visibleSheetRect(sheet: HTMLElement): Rect {
 function cloneVisible(sheet: HTMLElement): HTMLElement {
   const vh = window.innerHeight
   const clone = sheet.cloneNode(true) as HTMLElement
+  const offscreen = (r: DOMRect) => r.bottom < -50 || r.top > vh + 50
+
   // Walk original + clone in parallel at block level and prune off-screen blocks.
   const prune = (orig: Element, copy: Element, depth: number) => {
     const oKids = Array.from(orig.children)
@@ -83,16 +85,54 @@ function cloneVisible(sheet: HTMLElement): HTMLElement {
       const c = cKids[i]
       if (!c) return
       const r = o.getBoundingClientRect()
-      if (r.bottom < -50 || r.top > vh + 50) {
+      if (offscreen(r)) {
         const spacer = document.createElement('div')
         const cs = getComputedStyle(o)
-        spacer.style.cssText = `height:${r.height}px;margin:${cs.margin};`
+        // A child's margin can collapse out through the block's top/bottom edge (e.g. the
+        // chapter opening's last child). The empty spacer has no children, so read the
+        // block's *effective* margins from the gaps to its neighbours: a gap wider than the
+        // neighbour's own margin can only come from this block's (collapsed) margin.
+        const px = (v: string) => parseFloat(v) || 0
+        const prev = oKids[i - 1]
+        const next = oKids[i + 1]
+        let mt = px(cs.marginTop)
+        let mb = px(cs.marginBottom)
+        if (prev) {
+          const gap = r.top - prev.getBoundingClientRect().bottom
+          if (gap > px(getComputedStyle(prev).marginBottom) + 0.5) mt = Math.max(mt, gap)
+        }
+        if (next) {
+          const gap = next.getBoundingClientRect().top - r.bottom
+          if (gap > px(getComputedStyle(next).marginTop) + 0.5) mb = Math.max(mb, gap)
+        }
+        spacer.style.cssText = `height:${r.height}px;margin:${mt}px ${cs.marginRight} ${mb}px ${cs.marginLeft};`
         c.replaceWith(spacer)
-      } else if (depth < 4 && r.height > vh) {
+      } else if (depth < 4 && r.height > vh && o.tagName !== 'TABLE') {
+        // (Tables are pruned row by row below: a <div> spacer inside one would break it.)
         prune(o, c, depth + 1)
       }
     })
   }
+  /*
+   * Tables (e.g. the Calendar's month grid) are costly to lay out and every copy of the page
+   * is laid out again (×7 per turn), so off-screen rows are pruned first, while the clone
+   * still mirrors the original element for element. Rows wholly below the
+   * screen are dropped (the turning page is clipped at the bottom of the screen, so nothing
+   * there can show). Rows above it still position what follows: a row can't be swapped for a
+   * <div> spacer without breaking the table, so it keeps its cells (column widths and borders
+   * stay put), loses their contents, and is pinned to its measured height.
+   */
+  const cRows = clone.querySelectorAll('tr')
+  sheet.querySelectorAll('tr').forEach((o, i) => {
+    const c = cRows[i]!
+    const r = o.getBoundingClientRect()
+    if (r.top >= vh) {
+      c.remove()
+    } else if (r.bottom < -50) {
+      c.style.height = `${r.height}px`
+      for (const cell of Array.from(c.cells)) cell.replaceChildren()
+    }
+  })
   prune(sheet, clone, 0)
   clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'))
   clone.querySelectorAll('a, button, [tabindex]').forEach(el => el.setAttribute('tabindex', '-1'))
