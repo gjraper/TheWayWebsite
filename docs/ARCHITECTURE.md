@@ -43,7 +43,7 @@
 │   ├── App.vue               # Desk + Book shell, page-turn host, ribbon nav
 │   ├── router/routes.ts      # Ordered "chapters" — order drives turn direction & prev/next
 │   ├── content/              # ALL copy & facts (site.ts, chapters.ts, pages/*.ts) — no copy in components
-│   ├── composables/          # usePageTurn (page turns), usePageMeta (head/SEO), useBookNavigation (← → keys, swipe)
+│   ├── composables/          # pageCurl (curl engine), usePageTurn (router wiring), usePageMeta (head/SEO), useBookNavigation (← → keys, swipe)
 │   ├── components/           # Building blocks (RunningHead, ChapterOpening, Verse, RedLetter, Plate, CrossRef, RibbonNav, TurnCorners, Colophon, BookCover, ...)
 │   │   └── icons/
 │   ├── pages/                # One SFC per route (HomePage, AboutPage, SisterChurchesPage, NotFoundPage)
@@ -63,11 +63,10 @@
 
 ## 4. Page turning (summary — full spec in DESIGN.md §4)
 
-- Implemented with the **View Transitions API** (`document.startViewTransition`) wired into vue-router in `usePageTurn()`.
-- The **root** snapshot (exactly the viewport the reader saw) is clipped to the sheet's bounds and rotated, so the leather desk stays still; the ribbon has its own `view-transition-name: ribbon`.
-- Direction = compare chapter index of `from`/`to`: forward → old sheet turns away to the left; backward → new sheet turns in from the left.
-- Fallbacks: no API → instant swap with a short CSS fade on the sheet; `prefers-reduced-motion` → cross-fade only.
-- Scroll is reset to top inside the transition callback so the snapshot is what the reader saw.
+- A custom **page-curl engine** (`src/composables/pageCurl.ts`), wired to vue-router in `usePageTurn.ts`. No View Transitions dependency, so it behaves the same in every modern browser.
+- The visible page is frozen as a clone; only the rolling edge is sliced into ~12 thin 3-D slices on a moving cylinder, while the flat part is one copy behind a sliding mask and the turned-over part is one paper sheet. Everything runs on pre-computed Web Animations tracks (transform + opacity only), so the turn is compositor-driven at 60 fps.
+- Direction from chapter order: forward → current page curls away; back → previous page curls in from the left; 404/reduced motion → short cross-fade.
+- Geometry (`curlPose`, `easeTurn`, `cssTimeMs`) is pure and unit-tested in `tests/pageCurl.test.ts`.
 
 ## 5. Build & deploy
 

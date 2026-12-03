@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { site } from '@/content/site'
+import { cssTimeMs } from '@/composables/pageCurl'
 
 /**
  * "Opening the book": server-rendered over the title page and opened by pure CSS,
@@ -25,7 +26,8 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => {
   remember()
   window.addEventListener('keydown', onKey)
-  const total = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cover-duration')) || 1100
+  const css = getComputedStyle(document.documentElement)
+  const total = cssTimeMs(css.getPropertyValue('--cover-hold'), 450) + cssTimeMs(css.getPropertyValue('--cover-duration'), 1100)
   window.setTimeout(() => {
     window.removeEventListener('keydown', onKey)
     document.documentElement.classList.add('cover-seen')

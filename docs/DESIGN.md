@@ -71,20 +71,31 @@ Fluid sizes are defined with `clamp()` in tokens (`--step--1` … `--step-6`).
 
 ## 4. Page-turn motion spec
 
-**Where:** `src/composables/usePageTurn.ts` + `src/assets/styles/page-turn.css`.
+**Where:** `src/composables/pageCurl.ts` (engine), `src/composables/usePageTurn.ts` (router wiring), `src/assets/styles/page-turn.css`. Decision record: [ADR 0006](decisions/0006-page-curl-engine.md).
 
-**Mechanism:** View Transitions API on the root snapshot, because the root snapshot is exactly the viewport the reader was looking at (no scroll jumps, works for pages of any height).
+**Look:** the page *bends*. The right edge lifts toward the reader, rolls over a moving fold (a cylinder) and sweeps left past the spine, showing the paper's plain underside, while the next page is revealed beneath with a soft cast shadow. Never a rigid rotating rectangle.
 
-1. `router.beforeResolve` computes direction from chapter order (`forward` | `back` | `fade`) and the sheet's horizontal bounds; it writes `data-turn="forward|back"` and CSS vars `--sheet-left`, `--sheet-right` on `<html>`.
-2. It calls `document.startViewTransition(update)`, where `update` resolves after vue-router commits the route and Vue flushes the DOM; scroll is reset to top inside `update`.
-3. CSS:
-   - **forward**: `::view-transition-old(root)` is clipped to the sheet (`clip-path: inset(0 var(--sheet-right) 0 var(--sheet-left))`), `transform-origin: var(--sheet-left) 50%`, animates `rotateY(0 → -90deg)` with `perspective(2200px)` and darkening, sitting above the new page. `::view-transition-new(root)` is beneath, brightening from 0.82 → 1 (the shadow of the lifting page leaving it).
-   - **back**: `::view-transition-new(root)` clipped to the sheet swings in `rotateY(-90deg → 0)` above the old page, which darkens slightly.
-   - Easing `cubic-bezier(.45,.05,.2,1)`, duration `--turn-duration` (900 ms desktop, 700 ms < 640 px).
-   - The ribbon has its own `view-transition-name: ribbon` so it stays still while the page turns beneath it.
-4. **Reduced motion:** 180 ms cross-fade. **No View Transitions support:** instant navigation + 320 ms `ink-in` fade of the sheet content. Back/forward gestures the OS already animates (`hasUAVisualTransition`) are not animated again; a second click mid-turn skips the first turn to its end.
-5. Inputs that turn pages: links, Contents, turn corners, **←/→ arrow keys** (ignored in form fields / with modifiers), **horizontal swipe** on touch (≥ 60 px, mostly horizontal).
-6. After a turn: focus moves to the page `<h1>` (`tabindex="-1"`), which announces the new page to screen readers (no separate live region, to avoid double announcements). Keys/swipes are ignored while the page is pinch-zoomed and for key-repeat.
+**Mechanism**
+1. `router.beforeResolve` → `prepareTurn(direction)` freezes the current page on screen: the visible part of `.sheet` is cloned (off-screen blocks replaced by spacers) into a fixed overlay.
+2. The router swaps the real page underneath; scroll resets to the top.
+3. `afterEach` → `play()`:
+   - **forward:** the old page curls away to the left, revealing the new page.
+   - **back:** the new page is pre-painted *under* a frozen copy of the old page, then curls back in from the left over it.
+   - **fade** (404 / reduced motion): 220 ms cross-fade.
+4. The turning page is modelled the way paper turns, and only the bending part is sliced:
+   - **flat part** (left of the fold): one page copy, uncovered by a sliding mask (outer/inner counter-translation);
+   - **roll**: 12 thin 3-D slices around a cylinder (8 on low-power devices); the half facing the reader shows the page (each slice's copy slides so the page rolls over), the half facing away is plain paper; static shading per slice;
+   - **turned-over part**: one plain paper sheet lying on top, growing leftwards;
+   - plus a cast shadow and a soft dim on the page beneath.
+   About 7 page copies and ~17 animated layers; only transform/opacity animate (compositor-only).
+5. The clock starts only after the overlay has painted (2 frames), so no part of the turn is lost to a rasterisation hitch.
+6. Duration `--turn-duration`: **1300 ms** desktop, **1050 ms** < 640 px; easing = cubic in-out (`easeTurn`). Read with `cssTimeMs()` (the minifier rewrites `1300ms` as `1.3s`).
+7. Inputs that turn pages: links, Contents, turn corners, **←/→** (ignored in form fields, with modifiers, on key-repeat, or while pinch-zoomed), **horizontal swipe** (≥ 60 px, mostly horizontal, not while zoomed). A new turn during a turn snaps the current one to its end. OS-animated back gestures (`hasUAVisualTransition`) are not animated twice.
+8. After a turn focus moves to the page `<h1>` (`tabindex="-1"`), which announces the page to screen readers.
+
+**Performance rules for the curl** (verified: 60 fps during the turn at 4× desktop / 6× mobile CPU throttling)
+- Clones use grain + spine shadow only — **no page-tall radial gradients** inside strips (re-rasterising one per strip delayed the start by ~0.5 s).
+- Keep roll slices ≤ 12 and keyframes ≤ ~40; never animate layout properties or filters; never slice the flat part of the page.
 
 **First load ("opening the book"):** `BookCover` is server-rendered over Home and opened by a pure-CSS animation (0.45 s hold, 1.1 s swing on the left hinge), so it works before JS hydrates. An inline script in `index.html` adds `html.cover-seen` when `sessionStorage['tw-cover']` is set, which hides the cover instantly on repeat visits. Click or Esc skips it; it is only shown on arrival (never after an in-app page turn). Hidden for reduced motion.
 

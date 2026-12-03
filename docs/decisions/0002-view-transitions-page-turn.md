@@ -1,5 +1,7 @@
 # 0002 — Page turns with the View Transitions API
 
+> **Status: Superseded by [ADR 0006](0006-page-curl-engine.md)** (2026-12-02) — the rigid snapshot rotation read as a "blocky rectangle" and was barely visible in some browsers.
+
 - **Status:** Accepted
 - **Date:** 2026-12
 

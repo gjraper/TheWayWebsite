@@ -37,9 +37,9 @@
 - [x] Bible devices: RunningHead, ChapterOpening, Verse, RedLetter, Plate, CrossRef, `.columns`, Colophon
 - [x] RibbonNav + ContentsPanel (keyboard, Esc, focus return)
 - [x] TurnCorner prev/next links
-- [x] `usePageTurn` + `page-turn.css` (View Transitions, direction, ribbon still, scroll reset)
+- [x] Page-curl engine (`pageCurl.ts`, ADR 0006): bending 3-D strips, paper underside, cast shadow, 60 fps (replaced the View Transitions version)
 - [x] Arrow keys, swipe, focus to `<h1>`, focus announces the page
-- [x] Reduced-motion cross-fade; no-API fallback fade
+- [x] Reduced-motion cross-fade
 - [x] BookCover first-visit opening (CSS-only, `sessionStorage` skip, reduced-motion hidden)
 
 ## Phase 4 — Pages and content migration

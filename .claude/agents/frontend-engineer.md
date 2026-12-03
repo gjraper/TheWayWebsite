@@ -64,11 +64,13 @@ Greg; config changes only on an explicit orchestrator brief). If a task needs a 
      `typeof window !== 'undefined'` / `import.meta.env.SSR`.
    - No randomness or `Date.now()` in render output (hydration mismatch).
    - Router guards that touch the DOM (`usePageTurn`) must no-op on the server.
-5. **Page turn**: follow DESIGN.md §4 exactly — direction from chapter index, `data-turn` and
-   `--sheet-left/right` on `<html>`, `document.startViewTransition` only for route changes, scroll
-   reset inside the update, reduced-motion cross-fade, no-API fallback, arrow keys ignored in form
-   fields and with modifiers, swipe ≥ 60 px mostly horizontal, focus to `<h1>`, polite live
-   region "Page II: About Us".
+5. **Page turn**: follow DESIGN.md §4 and ADR 0006 exactly — the curl engine lives in
+   `src/composables/pageCurl.ts` (pure geometry `curlPose`/`easeTurn`/`cssTimeMs` is unit-tested;
+   keep it that way), wired to the router in `usePageTurn.ts` (prepare in `beforeResolve`, play in
+   `afterEach` after scroll reset). Only transform/opacity may animate (never slice the flat part of the page; ≤ 12 roll slices); no page-tall
+   gradients inside `.curl .sheet`; read CSS times with `cssTimeMs` (the minifier turns `ms` into
+   `s`). Arrow keys ignored in form fields, with modifiers, on repeat or while zoomed; swipe ≥ 60 px
+   mostly horizontal; focus to `<h1>` after the turn.
 6. **Styling**: scoped `<style>` using `var(--token)` only. Need a new token? Ask design-steward via
    the orchestrator. No utility frameworks.
 7. **Accessibility**: semantic landmarks, real buttons/links, visible focus, `aria-expanded` on
