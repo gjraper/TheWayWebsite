@@ -96,4 +96,5 @@ npm run check      # typecheck + test + build (what /verify runs first)
 - [docs/CONTENT.md](docs/CONTENT.md) — where every piece of copy and every fact lives; tone of voice
 - [docs/AGENTS.md](docs/AGENTS.md) — the agent factory: roster, routing, hand-off contract
 - [docs/PLAN.md](docs/PLAN.md) — redesign phases, status, backlog, open questions
+- [docs/HANDOFF.md](docs/HANDOFF.md) — **read first if it exists**: in-progress work handed over from a previous session
 - [docs/decisions/](docs/decisions/) — ADRs; add one for any decision that is costly to reverse

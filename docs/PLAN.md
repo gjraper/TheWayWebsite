@@ -84,6 +84,15 @@ Copy is kept **verbatim** from the old site.
 - [ ] PR `develop` → `main` (Greg's explicit OK) → production deploy
 - [ ] Post-release smoke test on the production URL
 
+## In progress (see docs/HANDOFF.md §2)
+
+- [ ] A. New chapters: Plan Your Visit, Calendar (events + .ics feed), Watch & Listen — placeholder copy marked `TODO(content)`
+- [ ] B. Content-Security-Policy
+- [ ] C. Local pre-push checks (no paid CI) + optional local Lighthouse
+- [ ] D. Drag to turn
+- [ ] E. Prayer form (#7) / giving (#9) — waiting on Greg's choice
+- [ ] F. Git-based CMS (#12) — after launch
+
 ## Backlog / ideas
 
 - Sermon archive chapter fed from the church's YouTube/Facebook videos (likely needs an agent via `/new-agent`)
