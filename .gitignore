@@ -8,3 +8,6 @@ coverage/
 test-results/
 playwright-report/
 .verify/
+# Scratch folders and Greg's screenshots — never commit
+_to_delete/
+Claude outputs/

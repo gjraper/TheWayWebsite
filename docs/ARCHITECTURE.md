@@ -37,7 +37,7 @@
 │   └── decisions/            # ADRs (architecture decision records)
 ├── assets-src/images/        # High-res ORIGINAL images (input to the image pipeline)
 ├── public/                   # Served as-is (generated images, favicons, robots, manifest)
-├── scripts/optimize-images.mjs
+├── scripts/                  # optimize-images.mjs (image pipeline), postbuild.mjs, check-dist.mjs (post-build checks), serve-csp.mjs (local server with vercel.json headers), lib/
 ├── src/
 │   ├── main.ts               # ViteSSG entry (+ idle prefetch of lazy pages)
 │   ├── App.vue               # Desk + Book shell, page-turn host, ribbon nav
@@ -77,14 +77,33 @@
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server (http://localhost:5173) |
-| `npm run build` | `vue-tsc --noEmit && vite-ssg build` → `dist/` with one pre-rendered HTML file per route, hashed & minified JS/CSS, critical CSS inlined |
+| `npm run build` | `vue-tsc --noEmit && vite-ssg build` → `dist/` with one pre-rendered HTML file per route, hashed & minified JS/CSS, critical CSS inlined; then `postbuild.mjs` and `check-dist.mjs` — so a CSP hash mismatch also fails the Vercel build instead of deploying a page whose inline script is blocked |
 | `npm run preview` | Serve `dist/` locally on http://localhost:4173 |
 | `npm run typecheck` | `vue-tsc --noEmit` |
 | `npm run test` | Vitest unit tests |
 | `npm run images` | Regenerate `public/images` from `assets-src/images` (run after adding/replacing any photo) |
-| `npm run check` | typecheck + tests + build (what `/verify` runs) |
+| `npm run check` | typecheck + tests + build + `check:dist` (what `/verify` runs) |
+| `npm run check:dist` | `scripts/check-dist.mjs` — post-build checks on `dist/*.html` (see "Content-Security-Policy" below) |
+| `npm run preview:csp` | Build, then serve `dist/` on http://localhost:4180 with **every header from `vercel.json`** (CSP included), `cleanUrls` and `404.html` → use it to test the security policy locally |
 
-**Vercel**: framework preset "Vite", build `npm run build`, output `dist`. `vercel.json` sets `cleanUrls`, immutable caching for `/assets/*` (Vite-hashed) and `/images/scenes/*` (content-hashed by the image pipeline), 7-day caching for logo/icons, `text/calendar` for `*.ics` (the `/(.*).ics` rule also matches the generated `/calendar/*.ics`), and security headers. `scripts/postbuild.mjs` removes `dist/.vite` so build manifests are never deployed. Set the production origin in `site.url` (or `VITE_SITE_URL` on Vercel) to emit canonical + Open Graph URLs. Node ≥ 22.
+**Vercel**: framework preset "Vite", build `npm run build`, output `dist`. `vercel.json` sets `cleanUrls`, immutable caching for `/assets/*` (Vite-hashed) and `/images/scenes/*` (content-hashed by the image pipeline), 7-day caching for logo/icons, `text/calendar` for `*.ics` (the `/(.*).ics` rule also matches the generated `/calendar/*.ics`), and security headers (CSP, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) on `/(.*)`. `scripts/postbuild.mjs` removes `dist/.vite` so build manifests are never deployed. Set the production origin in `site.url` (or `VITE_SITE_URL` on Vercel) to emit canonical + Open Graph URLs. Node ≥ 22.
+
+### Content-Security-Policy
+
+Set in `vercel.json` on the `/(.*)` rule:
+
+```
+default-src 'self'; script-src 'self' 'sha256-…'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
+font-src 'self'; connect-src 'self'; frame-src https://www.facebook.com; form-action 'self';
+base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests
+```
+
+- **Scripts:** only our own files plus **one hashed inline script** — the `cover-seen` snippet in `index.html`. vite-ssg minifies the HTML, so the hash is of the snippet **as it appears in `dist/*.html`**, not as written in `index.html`. vite-ssg emits no `window.__INITIAL_STATE__` script (we don't use SSR state); JSON-LD (`type="application/ld+json"`, the Calendar's events) is data, not script, and needs no hash.
+- **Styles:** `'unsafe-inline'` is required for beasties' inlined critical CSS and Vue `:style` bindings. beasties runs with its default `preload` mode (`<link rel=preload as=style>` in `<head>`, the real stylesheet `<link>` at the end of `<body>`); never use `'swap'`, `'media'`, `'js'` or `'js-lazy'` — they add `onload=` handlers or inline scripts that the CSP blocks.
+- **Frames:** only `https://www.facebook.com` (the click-to-load Page Plugin in `FacebookEmbed.vue`; it serves `/plugins/page.php` directly, no redirect to `web.`/`m.facebook.com`). What Facebook loads *inside* its iframe is governed by Facebook's own policy. `frame-ancestors 'self'` matches `X-Frame-Options: SAMEORIGIN`.
+- **No third-party connections:** fonts, images and the lazy Calendar chunk are all same-origin. `.ics` and `webcal://` links are navigations, not fetches. If a form service is added (#7), add its endpoint to `form-action` / `connect-src`.
+- **`npm run check:dist`** (`scripts/check-dist.mjs`, a list of named checks) fails the check if any inline `<script>` in `dist/*.html` (no `src`, not JSON) has a hash missing from the CSP — it prints the `'sha256-…'` to add — and on any `on*=` attribute or `NaN` in the HTML. It warns about hashes in the CSP that no longer match anything.
+- **When you change the inline snippet in `index.html`:** run `npm run check`; copy the `'sha256-…'` that `check:dist` prints into `script-src` in `vercel.json`, replacing the old hash (the build never rewrites `vercel.json` — Vercel reads it from the repo); run `npm run check` again, then `npm run preview:csp` and confirm the browser console shows no CSP errors.
 
 ## 6. Performance budget (enforced by the `qa-verifier` agent)
 

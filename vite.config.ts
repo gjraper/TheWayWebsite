@@ -45,8 +45,12 @@ export default defineConfig({
     // about.html, sister-churches.html, 404.html (Vercel cleanUrls serves them at /about etc.)
     dirStyle: 'flat',
     includedRoutes: paths => [...paths.filter(p => !p.includes(':')), '/404'],
-    // Inline critical CSS; don't preload every font face (font-display: swap handles it)
-    beastiesOptions: { preload: 'swap', reduceInlineStyles: false, preloadFonts: false, inlineFonts: false },
+    // Inline critical CSS; don't preload every font face (font-display: swap handles it).
+    // `preload` is left unset on purpose: beasties' default puts a <link rel=preload as=style>
+    // in <head> and the real stylesheet <link> at the end of <body> — no inline JS and no
+    // onload= handlers, so it works under our Content-Security-Policy (see vercel.json).
+    // 'swap'/'media'/'js'/'js-lazy' all inject inline handlers or scripts that CSP blocks.
+    beastiesOptions: { reduceInlineStyles: false, preloadFonts: false, inlineFonts: false },
   },
   test: {
     environment: 'happy-dom',

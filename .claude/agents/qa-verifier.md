@@ -1,6 +1,6 @@
 ---
 name: qa-verifier
-description: Read-mostly verification for The Way website. Use after any change and before every commit/PR/ship — runs npm run check (typecheck + tests + build), serves dist/, takes Playwright screenshots of every route at 390×844 and 1440×900, checks console errors, accessibility basics, the ARCHITECTURE §6 performance budget and prefers-reduced-motion behaviour, then reports a pass/fail table. Never fixes anything itself.
+description: Read-mostly verification for The Way website. Use after any change and before every commit/PR/ship — runs npm run check (typecheck + tests + build + check:dist), serves dist/ with the vercel.json headers, takes Playwright screenshots of every route at 390×844 and 1440×900, checks console errors, accessibility basics, the ARCHITECTURE §6 performance budget and prefers-reduced-motion behaviour, then reports a pass/fail table. Never fixes anything itself.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -37,10 +37,10 @@ content, styles, docs, config or git state.
 Run every step even if an earlier one fails (unless the build fails — then screenshots are
 impossible; mark them "blocked").
 
-1. **Static checks**: `npm run check` (typecheck + test + build). Capture the tail of any failure.
+1. **Static checks**: `npm run check` (typecheck + test + build + `check:dist`: CSP hashes of inline scripts, no `on*=` attributes, no `NaN` — it prints the `'sha256-…'` to put in `vercel.json` if the inline snippet changed). Capture the tail of any failure.
 2. **Pre-render**: for each chapter path, confirm `dist/` contains its HTML with the real `<h1>`
    text, a `<title>` and `<meta name="description">` that match `chapters.ts`.
-3. **Serve**: `npm run preview &` (serves on http://localhost:4173; wait until it answers; kill it at the end).
+3. **Serve**: `node scripts/serve-csp.mjs &` (serves `dist/` on http://localhost:4180 with every `vercel.json` header incl. the Content-Security-Policy, `cleanUrls` and a real 404; wait until it answers; kill it at the end). Any CSP violation in the console ("violates the following Content Security Policy directive") is a failure.
 4. **Screenshots + console** with Playwright (use `npx playwright` if installed). If it isn't,
    do **not** install it: drive the system Chrome over the DevTools protocol instead — launch
    `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless=new

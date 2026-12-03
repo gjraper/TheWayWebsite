@@ -63,7 +63,7 @@ Copy is kept **verbatim** from the old site.
 - [x] Hashed, minified JS/CSS bundles
 - [x] Critical CSS inlined via beasties
 - [x] `vercel.json`: immutable cache headers for `/assets/*` and `/images/scenes/*`
-- [ ] `vercel.json`: security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, frame-ancestors)
+- [x] `vercel.json`: security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, frame-ancestors) — CSP with a hashed inline script, checked by `npm run check:dist` (ARCHITECTURE §5)
 - [ ] `robots.txt`, sitemap, web manifest
 
 ## Phase 6 — Verify
@@ -88,7 +88,7 @@ Copy is kept **verbatim** from the old site.
 
 - [x] A. New chapters: Plan Your Visit, Calendar (events + .ics feed), Watch & Listen — placeholder copy marked `TODO(content)`; unconfirmed events `draft: true`
   - [ ] Greg / pastor: replace the `TODO(content)` placeholders (`grep -rn 'TODO(content)' src/content`) and remove `draft: true` from confirmed events
-- [ ] B. Content-Security-Policy
+- [x] B. Content-Security-Policy — `vercel.json`; beasties switched to its default (CSP-safe) preload mode; `check:dist` hash check; `npm run preview:csp` serves dist with the real headers
 - [ ] C. Local pre-push checks (no paid CI) + optional local Lighthouse
 - [ ] D. Drag to turn
 - [ ] E. Prayer form (#7) / giving (#9) — waiting on Greg's choice
