@@ -16,6 +16,35 @@ export function turnDirection(fromPath: string, toPath: string): TurnDirection {
 /** True once the reader has turned at least one page (used to show the cover only on arrival). */
 export const hasNavigated = ref(false)
 
+type PageHook = () => void
+const leaveHooks = new Set<PageHook>()
+const settledHooks = new Set<PageHook>()
+let turning = false
+
+/** A hook must never break navigation, so errors are swallowed. */
+function emit(hooks: Set<PageHook>): void {
+  hooks.forEach((cb) => { try { cb() } catch { /* a hook must not stop the page turn */ } })
+}
+
+/**
+ * Hooks for the lazy motion layer (src/motion). `onPageLeave` runs just before the current page
+ * is frozen for a turn (so it can put the page back exactly as rendered); `onPageSettled` runs
+ * when that navigation's turn has finished playing — or right away when there is no turn — and
+ * not at all if another navigation started meanwhile. Both return an unsubscribe function.
+ */
+export function onPageLeave(cb: PageHook): () => void {
+  leaveHooks.add(cb)
+  return () => { leaveHooks.delete(cb) }
+}
+export function onPageSettled(cb: PageHook): () => void {
+  settledHooks.add(cb)
+  return () => { settledHooks.delete(cb) }
+}
+/** True from the moment a page starts leaving until its navigation has settled. */
+export function isPageTurning(): boolean {
+  return turning
+}
+
 function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
@@ -43,11 +72,16 @@ export function installPageTurn(router: Router): void {
 
   let current: PreparedTurn | null = null
   let pendingFor: string | null = null
+  /** Counts navigations that left a page, so a superseded one never reports "settled". */
+  let nav = 0
 
   router.beforeResolve((to, from) => {
     const skip = uaAnimated
     uaAnimated = false
     if (!ready || to.path === from.path) return
+    nav++
+    turning = true
+    emit(leaveHooks)
     // A turn still in motion? Snap it to the end before starting the next.
     current?.finish()
     current = null
@@ -60,7 +94,13 @@ export function installPageTurn(router: Router): void {
 
   router.afterEach(async (to, from, failure) => {
     const turn = pendingFor === to.fullPath ? current : null
-    if (failure) { current?.finish(); current = null; return }
+    const id = nav
+    const settle = () => {
+      if (!turning || id !== nav) return
+      turning = false
+      emit(settledHooks)
+    }
+    if (failure) { current?.finish(); current = null; settle(); return }
     if (!ready || to.path === from.path) return
 
     hasNavigated.value = true
@@ -77,10 +117,11 @@ export function installPageTurn(router: Router): void {
       window.scrollTo({ top: y, left: 0, behavior: 'instant' })
     }
 
-    if (turn) turn.play().finally(() => { if (current === turn) current = null })
+    if (turn) turn.play().finally(() => { if (current === turn) current = null; settle() })
 
     // Accessibility: moving focus to the new page's title announces it.
     await nextTick()
     document.getElementById('page-title')?.focus({ preventScroll: true })
+    if (!turn) settle()
   })
 }

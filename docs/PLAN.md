@@ -94,6 +94,12 @@ Copy is kept **verbatim** from the old site.
 - [ ] E. Prayer form (#7) / giving (#9) — waiting on Greg's choice
 - [ ] F. Git-based CMS (#12) — after launch
 
+## Scroll motion (anime.js) — branch `feature/animejs-animations`
+
+- [x] Vendored anime.js agent skill (`.agents/skills/animejs`, `skills-lock.json`)
+- [x] Lazy motion layer `src/motion/` (ARCHITECTURE §4a): order of service unfolds, red letters written in, red-letter days ripple, fleurons bloom
+- [ ] Check the effects in Firefox and Safari and on a real phone (built and tested in Chrome only)
+
 ## Backlog / ideas
 
 - Sermon archive chapter fed from the church's YouTube/Facebook videos (likely needs an agent via `/new-agent`)

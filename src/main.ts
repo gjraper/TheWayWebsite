@@ -2,6 +2,7 @@ import { ViteSSG } from 'vite-ssg'
 import App from './App.vue'
 import { prefetchLazyPages, routes } from './router/routes'
 import { installPageTurn } from './composables/usePageTurn'
+import { installMotion } from './motion/install'
 
 import './assets/styles/fonts.css' // self-hosted variable fonts, latin subset only
 import './assets/styles/tokens.css'
@@ -28,6 +29,9 @@ export const createApp = ViteSSG(
     router.isReady().then(() => {
       const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500))
       idle(() => { void prefetchLazyPages() }, { timeout: 4000 })
+      // The motion layer (anime.js scroll effects) is a lazy chunk too; never fetched for
+      // readers who prefer reduced motion. See src/motion/install.ts.
+      installMotion(cb => idle(cb, { timeout: 4000 }))
     }, () => {})
   },
 )

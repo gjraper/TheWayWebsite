@@ -7,6 +7,8 @@ import { monthGrid, occurrences, type ChurchEvent, type Occurrence } from '@/lib
  * height never jumps), Sundays and special days printed in red, today ringed.
  * Desktop: event titles in the cells. Phones (< 640 px): a compact grid with a dot per event
  * (the titles stay in the cell for screen readers).
+ * `data-motion="month"` is a hook for the lazy motion layer (src/motion), which finds the days
+ * that have events by structure (a <td> with a <ul>); it changes nothing by itself.
  */
 const props = defineProps<{
   year: number
@@ -39,7 +41,7 @@ const isRedLetter = (date: string, weekday: number) =>
 </script>
 
 <template>
-  <table class="month-grid" :aria-labelledby="labelledby">
+  <table class="month-grid" :aria-labelledby="labelledby" data-motion="month">
     <thead>
       <tr>
         <th v-for="(name, i) in weekdays.short" :key="i" scope="col" class="month-grid__weekday" :class="{ 'is-red': i === 0 }">

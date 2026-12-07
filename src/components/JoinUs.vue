@@ -8,7 +8,7 @@ import { site } from '@/content/site'
 
 <template>
   <section class="join-us" aria-labelledby="join-us-heading">
-    <span class="fleuron" aria-hidden="true">✠</span>
+    <span class="fleuron" data-motion="still" aria-hidden="true">✠</span>
     <h2 id="join-us-heading" class="join-us__heading">{{ joinUs.heading }}</h2>
     <p class="join-us__text">{{ joinUs.text }}</p>
     <ExternalLink :href="site.address.mapsUrl" class="button">

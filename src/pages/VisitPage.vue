@@ -43,12 +43,13 @@ const practical = [visit.wear, visit.parking, visit.kids, visit.accessibility]
     <section id="first-sunday" class="section" aria-labelledby="first-sunday-heading">
       <h2 id="first-sunday-heading" class="section-heading">{{ visit.firstSunday.heading }}</h2>
       <p class="visit__lead">{{ visit.firstSunday.intro }}</p>
-      <ol class="timeline">
-        <li v-for="(step, i) in visit.firstSunday.steps" :key="i" class="timeline__step">
-          <span class="timeline__time">{{ 'time' in step ? step.time : '' }}</span>
-          <div class="timeline__body">
-            <h3 class="timeline__title">{{ step.title }}</h3>
-            <p class="timeline__text">{{ step.text }}</p>
+      <!-- data-motion*: hooks for the lazy motion layer (src/motion); they change nothing by themselves -->
+      <ol class="timeline" data-motion="timeline">
+        <li v-for="(step, i) in visit.firstSunday.steps" :key="i" class="timeline__step" data-motion-part="step">
+          <span class="timeline__time" data-motion-part="time">{{ 'time' in step ? step.time : '' }}</span>
+          <div class="timeline__body" data-motion-part="body">
+            <h3 class="timeline__title" data-motion-part="title">{{ step.title }}</h3>
+            <p class="timeline__text" data-motion-part="text">{{ step.text }}</p>
           </div>
         </li>
       </ol>
@@ -121,20 +122,38 @@ const practical = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 }
 .timeline__body {
   position: relative;
-  padding-inline-start: var(--space-m);
+  /* + 1px: the gilt rule, drawn by ::after below instead of a border */
+  padding-inline-start: calc(var(--space-m) + 1px);
   padding-block-end: var(--space-m);
-  border-inline-start: 1px solid var(--gilt);
 }
 .timeline__step:last-child .timeline__body { padding-block-end: 0; }
+/* The gilt rule and the rubric bullet are pseudo-elements so the motion layer can draw them
+   with transforms alone (it tweens --tl-rule / --tl-dot on the body; both rest at 1). */
+.timeline__body::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  background: var(--gilt);
+  transform: scaleY(var(--tl-rule, 1));
+  transform-origin: top;
+}
 .timeline__body::before {
   content: '';
   position: absolute;
-  inset-inline-start: calc(var(--space-2xs) / -2 - 0.5px);
+  z-index: 1;
+  inset-inline-start: calc(var(--space-2xs) / -2 + 0.5px);
   inset-block-start: 0.55em;
   width: var(--space-2xs);
   height: var(--space-2xs);
   border-radius: 50%;
   background: var(--rubric);
+  transform: scale(var(--tl-dot, 1));
+}
+/* Backgrounds are dropped in forced-colours mode (the rule used to be a border). */
+@media (forced-colors: active) {
+  .timeline__body::after, .timeline__body::before { background: CanvasText; }
 }
 .timeline__title {
   font-family: var(--font-display);

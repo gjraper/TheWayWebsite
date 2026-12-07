@@ -25,10 +25,11 @@ usePageMeta(chapter)
         <Verse>{{ about.beliefs.truthsIntro }}</Verse>
       </div>
 
-      <ol class="truths" aria-label="Five core truths">
-        <li v-for="(t, i) in about.beliefs.truths" :key="i" class="truths__item">
-          <span class="truths__n" aria-hidden="true">{{ i + 1 }}</span>
-          <span class="truths__text">{{ t }}</span>
+      <!-- data-motion*: hooks for the lazy motion layer (src/motion); they change nothing by themselves -->
+      <ol class="truths" aria-label="Five core truths" data-motion="truths">
+        <li v-for="(t, i) in about.beliefs.truths" :key="i" class="truths__item" data-motion-part="item">
+          <span class="truths__n" aria-hidden="true" data-motion-part="numeral">{{ i + 1 }}</span>
+          <span class="truths__text" data-motion-part="text">{{ t }}</span>
         </li>
       </ol>
 
