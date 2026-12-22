@@ -8,11 +8,12 @@
  * Scenes  → {name}-{width}.{hash}.{avif,webp,jpg} at 640/960/1280/1600 px (never upscaled).
  *           The content hash makes the URLs immutable (safe to cache for a year);
  *           WebP is dropped for a photo when it is not smaller than the JPEG.
- * Logo    → transparent "ink" and "gilt" PNGs (palette PNG beats WebP here)
+ * Logo    → the-way.svg (ink) and the-way-light.svg, from the traced lettering
+ *           assets-src/images/logo/the-way.svg (traced once from TheWayLogo.jpg)
+ * Art     → the brush textures, painted in code by scripts/brush-art.mjs. (Never use live
+ *           SVG feTurbulence filters in CSS: they are re-rasterised constantly and
+ *           make scrolling janky.)
  * Icons   → favicon set + PWA manifest icons, palette-compressed PNG
- * Textures→ tiny pre-rendered paper/leather grain tiles. (Never use live SVG
- *           feTurbulence filters in CSS: they are re-rasterised constantly and
- *           made scrolling janky.)
  *
  * Outputs are committed so Vercel doesn't need to run sharp at build time.
  * The manifest written to src/content/images.generated.json tells the
@@ -22,13 +23,16 @@ import { mkdir, readdir, copyFile, writeFile, readFile, rm, stat } from 'node:fs
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import sharp from 'sharp'
+import { brushArt } from './brush-art.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = path.join(ROOT, 'assets-src/images')
 const OUT = path.join(ROOT, 'public/images')
 const WIDTHS = [640, 960, 1280, 1600]
+/** --light in src/assets/styles/tokens.css: the logo on the night sky. */
+const LIGHT = '#f3f7f6'
 
 async function ensure(dir) { if (!existsSync(dir)) await mkdir(dir, { recursive: true }) }
 
@@ -69,25 +73,14 @@ async function scenes() {
   return manifest
 }
 
-async function logo() {
-  const out = path.join(OUT, 'logo')
+/** The lettering in ink (as drawn) and in light. `out` can be changed for a dry run. */
+export async function logo(out = path.join(OUT, 'logo')) {
   await ensure(out)
-  // Turn the white background into transparency: alpha = inverted luminance.
-  // Trim the white margin around the lettering, then pad slightly.
-  const trimmed = await sharp(path.join(SRC, 'logo/TheWayLogo.jpg')).trim({ background: '#ffffff', threshold: 40 }).toBuffer()
-  const src = sharp(trimmed).resize({ width: 640 }).extend({ top: 16, bottom: 16, left: 16, right: 16, background: '#ffffff' }).greyscale()
-  const alpha = await src.clone().negate().linear(1.6, -40).raw().toBuffer({ resolveWithObject: true })
-  const { width, height } = alpha.info
-  const ink = sharp({ create: { width, height, channels: 3, background: '#1b1410' } })
-    .joinChannel(alpha.data, { raw: { width, height, channels: 1 } })
-  await ink.clone().png({ palette: true, quality: 80, compressionLevel: 9 }).toFile(path.join(out, 'the-way-ink.png'))
-  // light variant for dark (leather) surfaces
-  const light = sharp({ create: { width, height, channels: 3, background: '#f3e7cf' } })
-    .joinChannel(alpha.data, { raw: { width, height, channels: 1 } })
-  await light.clone().png({ palette: true, quality: 80, compressionLevel: 9 }).toFile(path.join(out, 'the-way-gilt.png'))
-  // social share card source
-  await sharp(path.join(SRC, 'logo/TheWayLogo.jpg')).resize(480).jpeg({ quality: 78, mozjpeg: true })
-    .toFile(path.join(out, 'the-way-480.jpg'))
+  const svg = await readFile(path.join(SRC, 'logo/the-way.svg'), 'utf8')
+  const parts = svg.split('<path ')
+  if (parts.length !== 2 || /\sfill="/.test(svg)) throw new Error('logo/the-way.svg: expected a single <path> without a fill')
+  await writeFile(path.join(out, 'the-way.svg'), svg)
+  await writeFile(path.join(out, 'the-way-light.svg'), parts.join(`<path fill="${LIGHT}" `))
 }
 
 async function icons() {
@@ -97,34 +90,18 @@ async function icons() {
   const sizes = { 'favicon-32.png': 32, 'favicon-96.png': 96, 'apple-touch-icon.png': 180, 'icon-192.png': 192, 'icon-512.png': 512 }
   for (const [file, size] of Object.entries(sizes)) {
     let p = sharp(src).resize(size, size)
-    if (file === 'apple-touch-icon.png') p = p.flatten({ background: '#f6eedd' }) // iOS ignores alpha
+    if (file === 'apple-touch-icon.png') p = p.flatten({ background: '#ffffff' }) // iOS ignores alpha
     await p.png({ palette: true, quality: 85, compressionLevel: 9 }).toFile(path.join(out, file))
   }
   await copyFile(path.join(SRC, 'icon/favicon.ico'), path.join(ROOT, 'public/favicon.ico'))
 }
 
-/** Deterministic noise so re-running the script doesn't churn the files. */
-function noiseTile(size, seed, rgb, maxAlpha) {
-  let s = seed >>> 0
-  const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296)
-  const buf = Buffer.alloc(size * size * 4)
-  for (let i = 0; i < size * size; i++) {
-    buf[i * 4] = rgb[0]; buf[i * 4 + 1] = rgb[1]; buf[i * 4 + 2] = rgb[2]
-    buf[i * 4 + 3] = Math.round(rand() ** 2.2 * maxAlpha)
-  }
-  return sharp(buf, { raw: { width: size, height: size, channels: 4 } })
+/** Only when run as a script, so the steps can be imported and tried on their own. */
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const manifest = await scenes()
+  await logo()
+  await brushArt()
+  await icons()
+  await writeFile(path.join(ROOT, 'src/content/images.generated.json'), JSON.stringify(manifest, null, 2) + '\n')
+  console.log('✓ images optimised →', path.relative(ROOT, OUT))
 }
-
-async function textures() {
-  const out = path.join(OUT, 'textures')
-  await ensure(out)
-  await noiseTile(160, 7, [92, 64, 28], 26).webp({ quality: 50, alphaQuality: 40 }).toFile(path.join(out, 'paper-grain.webp'))
-  await noiseTile(160, 11, [0, 0, 0], 80).webp({ quality: 50, alphaQuality: 40 }).toFile(path.join(out, 'leather-grain.webp'))
-}
-
-const manifest = await scenes()
-await textures()
-await logo()
-await icons()
-await writeFile(path.join(ROOT, 'src/content/images.generated.json'), JSON.stringify(manifest, null, 2) + '\n')
-console.log('✓ images optimised →', path.relative(ROOT, OUT))
