@@ -2,6 +2,7 @@ import { useHead } from '@unhead/vue'
 import { site } from '@/content/site'
 import { imageUrl, images } from '@/content/images'
 import type { Chapter } from '@/content/chapters'
+import { blogPage } from '@/content/pages/blog'
 import { home } from '@/content/pages/home'
 
 /** Production origin: VITE_SITE_URL (Vercel env) wins, else site.url. Empty = omit absolute URLs. */
@@ -44,6 +45,7 @@ export function usePageMeta(chapter: Pick<Chapter, 'title' | 'description' | 'pa
     ],
     link: [
       ...(url && !chapter.noindex ? [{ rel: 'canonical' as const, href: url }] : []),
+      ...(__BLOG__ ? [{ rel: 'alternate' as const, type: 'application/atom+xml', title: `${site.name}: ${blogPage.title}`, href: '/blog/feed.xml' }] : []),
     ],
   })
 }

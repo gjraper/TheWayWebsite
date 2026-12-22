@@ -9,8 +9,10 @@ import sisterChurches from './src/content/data/sister-churches.json'
 import visit from './src/content/data/visit.json'
 import watch from './src/content/data/watch.json'
 import { events } from './src/content/events'
+import { blogPage } from './src/content/pages/blog'
 import { site } from './src/content/site'
 import { ui } from './src/content/ui'
+import { blogPlugin, readPosts } from './vite/blogPlugin'
 import { calendarPlugin } from './vite/calendarPlugin'
 import { checkWords } from './vite/checkWords'
 
@@ -20,6 +22,10 @@ checkWords()
 const BUILD_DATE = todayIn(TIMEZONE)
 /** Production origin (Vercel env wins), used for the URL property in the .ics files. */
 const SITE_URL = (process.env.VITE_SITE_URL || site.url || '').replace(/\/+$/, '')
+
+/** Blog posts that are due. BLOG_DIR points a trial build at other posts (tests/fixtures/blog). */
+const BLOG_DIR = process.env.BLOG_DIR || 'src/content/blog'
+const posts = readPosts(BLOG_DIR, BUILD_DATE)
 
 /** What the menu needs of every page; the rest of its words stay in its own chunk (content/chapters.ts). */
 const PAGES = { visit: visit.page, about: about.page, calendar: calendar.page, watch: watch.page, 'sister-churches': sisterChurches.page }
@@ -40,11 +46,13 @@ export default defineConfig({
       cancelledLabel: ui.cancelled,
       url: SITE_URL ? `${SITE_URL}/calendar` : undefined,
     }),
+    blogPlugin({ posts, dir: BLOG_DIR, title: `${site.name}: ${blogPage.title}`, origin: SITE_URL }),
   ],
   define: {
     __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
     __BUILD_DATE__: JSON.stringify(BUILD_DATE),
     __PAGES__: JSON.stringify(PAGES),
+    __BLOG__: JSON.stringify(posts.length > 0),
     __SUNDAYS_OFF__: JSON.stringify(SUNDAYS_OFF),
   },
   resolve: {
@@ -61,7 +69,7 @@ export default defineConfig({
     formatting: 'minify',
     // about.html, sister-churches.html, 404.html (Vercel cleanUrls serves them at /about etc.)
     dirStyle: 'flat',
-    includedRoutes: paths => [...paths.filter(p => !p.includes(':')), '/404'],
+    includedRoutes: paths => [...paths.filter(p => !p.includes(':')), ...posts.map(p => `/blog/${p.slug}`), '/404'],
     // Inline critical CSS; don't preload every font face (font-display: swap handles it).
     // `preload` is left unset on purpose: beasties' default puts a <link rel=preload as=style>
     // in <head> and the real stylesheet <link> at the end of <body> — no inline JS and no

@@ -4,13 +4,14 @@
  *
  * Title, opening line and search description of a page come from its file in data/ (the `page`
  * group). vite.config.ts picks just those out (__PAGES__), so the rest of a page's words can stay in
- * that page's own chunk. Home's description is in data/home.json.
+ * that page's own chunk. Home's description is in data/home.json, the blog's words in pages/blog.ts.
  */
 import { fill } from './fill'
+import { blogPage } from './pages/blog'
 import { home } from './pages/home'
 
 export interface Chapter {
-  id: 'home' | 'visit' | 'about' | 'calendar' | 'watch' | 'sister-churches'
+  id: 'home' | 'visit' | 'about' | 'calendar' | 'watch' | 'blog' | 'sister-churches'
   path: string
   numeral: string
   title: string
@@ -31,12 +32,15 @@ export const chapters: Chapter[] = [
   { id: 'about' as const, path: '/about', ...say(pages.about!) },
   { id: 'calendar' as const, path: '/calendar', ...say(pages.calendar!) },
   { id: 'watch' as const, path: '/watch', ...say(pages.watch!) },
+  // Only once there is a post to read (__BLOG__, vite.config.ts).
+  ...(__BLOG__ ? [{ id: 'blog' as const, path: '/blog', ...say(blogPage) }] : []),
   { id: 'sister-churches' as const, path: '/sister-churches', ...say(pages['sister-churches']!) },
-].map((c, i) => ({ ...c, numeral: ['I', 'II', 'III', 'IV', 'V', 'VI'][i]! }))
+].map((c, i) => ({ ...c, numeral: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][i]! }))
 
+/** The chapter a path belongs to; a blog post belongs to the blog. */
 export function chapterIndex(path: string): number {
   const clean = path.replace(/\/+$/, '') || '/'
-  return chapters.findIndex(c => c.path === clean)
+  return chapters.findIndex(c => c.path === clean || (c.id === 'blog' && clean.startsWith('/blog/')))
 }
 
 export function neighbours(path: string): { prev?: Chapter; next?: Chapter } {

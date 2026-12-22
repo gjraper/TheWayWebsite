@@ -1,0 +1,13 @@
+{
+  "title": "Every kind of text",
+  "date": "2026-12-14",
+  "author": "Test Editor",
+  "summary": "A test post that uses everything a post can hold, with a wide photograph at the top.",
+  "image": {
+    "src": "/images/blog/test-lawn.webp",
+    "width": 1400,
+    "height": 930,
+    "alt": "A wide green lawn under a clear blue sky."
+  },
+  "body": "This is a test post. It has **bold words**, *words in italics*, and words that are ***both***.\n\nThis paragraph is only here to fill the page, so that the length of a line and the space between two paragraphs can be judged. It says nothing about the church, and nobody should ever read it on the website.\n\n## A heading\n\nHere is [a link to another page](/visit), [a link to another website](https://example.org/page) and [a link that writes an e-mail](mailto:editor@example.com).\nThis is a new line in the same paragraph.\n\n> This is a quotation. It stands in red, as a Bible prints the words of Jesus.\n\nThis paragraph is only here to fill the page, so that the length of a line and the space between two paragraphs can be judged. It says nothing about the church, and nobody should ever read it on the website.\n\n### A smaller heading\n\n- The first thing in a list\n- The second thing, which is long enough to need a second line on every screen but the very widest one\n- The third thing\n\n1. One\n2. Two\n\n---\n\nThis paragraph is only here to fill the page, so that the length of a line and the space between two paragraphs can be judged. It says nothing about the church, and nobody should ever read it on the website.\n\nHTML is printed as it was typed: <b>not bold</b>. \"Straight quotes\" stay straight."
+}

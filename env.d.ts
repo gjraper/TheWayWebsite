@@ -7,9 +7,18 @@ declare const __BUILD_YEAR__: number
 declare const __BUILD_DATE__: string
 /** Title, line and description of the pages, picked out of src/content/data by vite.config.ts. */
 declare const __PAGES__: unknown
+/** Is there a blog post to read? Without one there is no blog at all. */
+declare const __BLOG__: boolean
 
 /** Sundays (YYYY-MM-DD) without a service, from the build date on, picked out of the events by vite.config.ts. */
 declare const __SUNDAYS_OFF__: string[]
+
+/** Written by vite/blogPlugin.ts. */
+declare module 'virtual:blog' {
+  type PostFacts = Omit<import('./src/content/schema').Post, 'body'> & { slug: string }
+  export const posts: PostFacts[]
+  export const texts: Record<string, () => Promise<{ default: string }>>
+}
 
 interface ImportMetaEnv {
   /** Production origin, e.g. https://www.example.org — used for canonical + Open Graph URLs. */
