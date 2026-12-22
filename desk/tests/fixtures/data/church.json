@@ -1,0 +1,17 @@
+{
+  "service": {
+    "start": "09:00",
+    "end": "10:30"
+  },
+  "address": {
+    "street": "11010 Georgian Dr",
+    "city": "Austin",
+    "region": "TX",
+    "postalCode": "78753",
+    "mapsUrl": "https://maps.app.goo.gl/FmkVEZk5YENj8SJJ7"
+  },
+  "links": {
+    "facebook": "https://www.facebook.com/thewaypraise/",
+    "facebookVideos": "https://www.facebook.com/thewaypraise/videos"
+  }
+}

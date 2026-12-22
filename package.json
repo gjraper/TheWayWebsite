@@ -17,6 +17,8 @@
     "images": "node scripts/optimize-images.mjs",
     "preview:csp": "npm run build && node scripts/serve-csp.mjs",
     "check:dist": "node scripts/check-dist.mjs",
+    "desk": "npm --prefix desk run dev -- --port 5299 --strictPort",
+    "desk:test": "npm --prefix desk run typecheck && npm --prefix desk test && npm --prefix desk run test:e2e",
     "check": "npm run typecheck && npm run test && vite-ssg build && node scripts/postbuild.mjs && npm run check:dist"
   },
   "dependencies": {
