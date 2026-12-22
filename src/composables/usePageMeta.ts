@@ -5,9 +5,9 @@ import type { Chapter } from '@/content/chapters'
 import { home } from '@/content/pages/home'
 
 /** Production origin: VITE_SITE_URL (Vercel env) wins, else site.url. Empty = omit absolute URLs. */
-const SITE_URL = (import.meta.env.VITE_SITE_URL || site.url || '').replace(/\/+$/, '')
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || site.url || '').replace(/\/+$/, '')
 
-/** Social-share image: the largest JPEG of the home page plate. */
+/** Social-share image: the largest JPEG of the photograph on Home. */
 const shareImage = (() => {
   const name = home.plate.image
   const e = images[name]
@@ -42,6 +42,8 @@ export function usePageMeta(chapter: Pick<Chapter, 'title' | 'description' | 'pa
         : [{ name: 'twitter:card', content: 'summary' }]),
       ...(chapter.noindex ? [{ name: 'robots', content: 'noindex' }] : []),
     ],
-    link: url && !chapter.noindex ? [{ rel: 'canonical', href: url }] : [],
+    link: [
+      ...(url && !chapter.noindex ? [{ rel: 'canonical' as const, href: url }] : []),
+    ],
   })
 }

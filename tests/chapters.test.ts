@@ -48,7 +48,7 @@ describe('chapters (reading order)', () => {
 })
 
 describe('page-turn direction', () => {
-  it('turns forward when reading on and back when returning', () => {
+  it('strokes travel forward when reading on and back when returning', () => {
     expect(turnDirection('/', '/visit')).toBe('forward')
     expect(turnDirection('/visit', '/about')).toBe('forward')
     expect(turnDirection('/watch', '/calendar')).toBe('back')
@@ -58,7 +58,7 @@ describe('page-turn direction', () => {
 })
 
 describe('content ↔ images', () => {
-  it('every plate refers to an optimised image', () => {
+  it('every photograph refers to an optimised image', () => {
     for (const name of [home.plate.image, about.plate.image, sisterChurchesPage.plate.image]) {
       expect(images[name]?.widths.length).toBeGreaterThan(0)
     }

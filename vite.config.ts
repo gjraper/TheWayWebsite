@@ -3,32 +3,49 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 // Relative imports only below: the `@/` alias doesn't exist while the config itself is loaded.
 import { TIMEZONE, todayIn } from './src/lib/calendar'
-import { chapters } from './src/content/chapters'
+import about from './src/content/data/about.json'
+import calendar from './src/content/data/calendar.json'
+import sisterChurches from './src/content/data/sister-churches.json'
+import visit from './src/content/data/visit.json'
+import watch from './src/content/data/watch.json'
 import { events } from './src/content/events'
 import { site } from './src/content/site'
+import { ui } from './src/content/ui'
 import { calendarPlugin } from './vite/calendarPlugin'
+import { checkWords } from './vite/checkWords'
+
+checkWords()
 
 /** Build date in the church's timezone (YYYY-MM-DD): SSR month of the Calendar + ICS DTSTAMP. */
 const BUILD_DATE = todayIn(TIMEZONE)
 /** Production origin (Vercel env wins), used for the URL property in the .ics files. */
 const SITE_URL = (process.env.VITE_SITE_URL || site.url || '').replace(/\/+$/, '')
-const CALENDAR_PATH = chapters.find(c => c.id === 'calendar')?.path
+
+/** What the menu needs of every page; the rest of its words stay in its own chunk (content/chapters.ts). */
+const PAGES = { visit: visit.page, about: about.page, calendar: calendar.page, watch: watch.page, 'sister-churches': sisterChurches.page }
+
+/** Sundays still to come that are called off. "Next service" is on every page and needs only these, not all the events. */
+const SUNDAYS_OFF = (events.find(e => e.id === 'sunday-worship')?.exceptions ?? []).filter(d => d >= BUILD_DATE)
 
 export default defineConfig({
   plugins: [
-    vue(),
+    // Every component is <script setup>, so Vue's Options API code can be left out (≈ 2 KB gzip).
+    vue({ features: { optionsAPI: false } }),
     // /calendar/all.ics + /calendar/<id>.ics from src/content/events.ts (see vite/calendarPlugin.ts)
     calendarPlugin({
       events,
       feedName: site.name,
       dtstamp: BUILD_DATE,
       refresh: 'PT12H',
-      url: SITE_URL && CALENDAR_PATH ? `${SITE_URL}${CALENDAR_PATH}` : undefined,
+      cancelledLabel: ui.cancelled,
+      url: SITE_URL ? `${SITE_URL}/calendar` : undefined,
     }),
   ],
   define: {
     __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
     __BUILD_DATE__: JSON.stringify(BUILD_DATE),
+    __PAGES__: JSON.stringify(PAGES),
+    __SUNDAYS_OFF__: JSON.stringify(SUNDAYS_OFF),
   },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

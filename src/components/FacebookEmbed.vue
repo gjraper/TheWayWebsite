@@ -62,48 +62,47 @@ async function load() {
       allow="encrypted-media"
     />
     <div v-else class="fb-embed__facade">
-      <IconFacebook class="fb-embed__icon" />
       <p class="fb-embed__note">{{ note }}</p>
-      <button v-if="ready" type="button" class="button button--ghost" @click="load">{{ button }}</button>
+      <button v-if="ready" type="button" class="button fb-embed__button" @click="load"><IconFacebook /> {{ button }}</button>
     </div>
     <p class="fb-embed__fallback">
-      <ExternalLink :href="pageUrl" class="text-link">{{ fallbackLabel }}</ExternalLink>
+      <ExternalLink :href="pageUrl" class="link">{{ fallbackLabel }}</ExternalLink>
     </p>
   </div>
 </template>
 
 <style scoped>
+/* A second screen, still switched off: same place and width as the posts that will light it. */
 .fb-embed {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-s);
-}
-.fb-embed__facade {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-s);
-  /* leave room for the outer gilt hairline (outline + offset) on full-bleed phones */
-  width: calc(100% - var(--space-2xs));
-  max-width: var(--embed-facebook-max);
-  padding: var(--space-l) var(--space-m);
-  text-align: center;
-  background: var(--paper-bright);
-  border: 1px solid var(--gilt);
-  outline: 1px solid color-mix(in oklab, var(--gilt) 45%, transparent);
-  outline-offset: 3px;
-}
-.fb-embed__icon { width: var(--step-3); height: var(--step-3); color: var(--rubric); }
-.fb-embed__note {
-  max-width: 40ch;
-  font-style: italic;
-  font-size: var(--step--1);
-  color: var(--ink-soft);
-}
-.fb-embed__frame {
-  display: block;
   width: 100%;
   max-width: var(--embed-facebook-max);
-  border: 1px solid var(--rule);
-  background: var(--paper-bright);
+  background: var(--bg-raised);
+  color: var(--fg);
 }
+.fb-embed__facade {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: var(--s-5);
+  min-height: clamp(15rem, 24vw, 21rem);
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+}
+/* Reaching for the switch: a stroke of light across the glass. */
+.fb-embed__facade::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--night-3);
+  mask: var(--brush-sweep) 100% 50% / 300% 130% no-repeat;
+  transition: mask-position var(--dur-3) var(--ease-out);
+}
+.fb-embed__facade:has(button:hover)::before,
+.fb-embed__facade:has(button:focus-visible)::before { mask-position: 0 50%; }
+.fb-embed__note { max-width: 26em; color: var(--fg-soft); text-wrap: pretty; }
+.fb-embed__frame { display: block; width: 100%; border: 0; background: var(--morning-3); }
+.fb-embed__fallback { padding: var(--s-4) clamp(1.5rem, 3vw, 2.5rem) var(--s-5); }
 </style>

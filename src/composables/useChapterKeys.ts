@@ -5,10 +5,10 @@ import { neighbours } from '@/content/chapters'
 const SWIPE_MIN = 60
 
 /**
- * Turn pages with ← / → keys and horizontal swipes on the sheet.
- * Ignores typing in form fields, modified keys and mostly-vertical gestures.
+ * Move between chapters with ← / → keys and horizontal swipes on the page.
+ * Ignores form fields and controls that may use the arrows themselves, modified keys and mostly-vertical gestures.
  */
-export function useBookNavigation(sheet: Ref<HTMLElement | null>) {
+export function useChapterKeys(sheet: Ref<HTMLElement | null>) {
   const route = useRoute()
   const router = useRouter()
 
@@ -24,7 +24,7 @@ export function useBookNavigation(sheet: Ref<HTMLElement | null>) {
     if (e.repeat || zoomed()) return
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
     const el = e.target as HTMLElement | null
-    if (el?.closest('input, textarea, select, [contenteditable="true"], dialog[open]')) return
+    if (el?.closest('input, textarea, select, button, summary, [contenteditable="true"], dialog[open]')) return
     if (e.key === 'ArrowRight') go('next')
     else if (e.key === 'ArrowLeft') go('prev')
   }

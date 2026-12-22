@@ -2,81 +2,56 @@
 import { computed, ref } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { chapterIndex, chapters } from '@/content/chapters'
-import { hasNavigated } from '@/composables/usePageTurn'
-import { useBookNavigation } from '@/composables/useBookNavigation'
-import RunningHead from '@/components/RunningHead.vue'
-import RibbonNav from '@/components/RibbonNav.vue'
-import TurnCorners from '@/components/TurnCorners.vue'
-import Colophon from '@/components/Colophon.vue'
-import BookCover from '@/components/BookCover.vue'
+import { ui } from '@/content/ui'
+import { turningTo } from '@/composables/usePageTurn'
+import { useChapterKeys } from '@/composables/useChapterKeys'
+import SiteNav from '@/components/SiteNav.vue'
+import SiteFooter from '@/components/SiteFooter.vue'
 
 const route = useRoute()
 const chapter = computed(() => chapters[chapterIndex(route.path)])
-const isHome = computed(() => route.path === '/')
+/** Title shown on the paint while the page changes underneath. */
+const turning = computed(() => chapters[chapterIndex(turningTo.value || '?')])
 
-const sheet = ref<HTMLElement | null>(null)
-useBookNavigation(sheet)
+// <RouterView> has a key per address: from one blog post to the next is a new page like any other.
+const main = ref<HTMLElement | null>(null)
+useChapterKeys(main)
 </script>
 
 <template>
-  <a href="#page-title" class="skip-link">Skip to content</a>
-  <BookCover v-if="isHome && !hasNavigated" />
-  <RibbonNav />
-
-  <div class="desk">
-    <div ref="sheet" class="sheet" :data-chapter="chapter?.id ?? 'none'">
-      <RunningHead :title="chapter?.runningTitle ?? 'A Blank Page'" :numeral="chapter?.numeral" />
-      <main id="main" class="sheet__body">
-        <RouterView />
-      </main>
-      <TurnCorners />
-      <Colophon />
-    </div>
+  <a href="#page-title" class="skip-link">{{ ui.skip }}</a>
+  <canvas class="sky" aria-hidden="true" />
+  <SiteNav />
+  <!-- The line runs through all of this, from the first word to the logo at the foot. -->
+  <div id="way" class="way-host">
+    <main id="main" ref="main" :data-chapter="chapter?.id ?? 'none'">
+      <RouterView :key="route.path" />
+    </main>
+    <SiteFooter />
   </div>
+  <canvas class="wipe" aria-hidden="true" />
+  <Transition name="turn-title">
+    <p v-if="turning" :key="turning.id" class="turn-title poster" aria-hidden="true">
+      {{ turning.id === 'home' ? ui.nav.welcome : turning.title }}
+    </p>
+  </Transition>
 </template>
 
 <style>
-.desk {
-  min-height: 100dvh;
-  padding-block: clamp(0rem, 3vw, 2.5rem);
-  padding-inline: clamp(0rem, 3vw, 2rem);
+main, .way-host { position: relative; }
+.turn-title {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  display: grid;
+  place-content: center;
+  padding: var(--gutter);
+  text-align: center;
+  color: var(--light);
+  pointer-events: none;
 }
-
-.sheet {
-  position: relative;
-  max-width: var(--sheet-max);
-  margin-inline: auto;
-  padding: var(--page-pad-block) var(--page-pad-inline) var(--space-l);
-  background:
-    /* gutter shadow along the spine (left) */
-    linear-gradient(90deg, rgb(60 35 10 / 0.16), rgb(60 35 10 / 0.04) 2.5%, transparent 6%),
-    /* soft vignette like aged paper */
-    radial-gradient(130% 90% at 50% 40%, transparent 60%, rgb(120 85 30 / 0.12) 100%),
-    var(--grain),
-    var(--paper);
-  background-size: auto, auto, 160px 160px, auto;
-  border-radius: var(--radius-sheet);
-  box-shadow: var(--shadow-sheet);
-}
-/* Gilt fore-edge on the right */
-.sheet::after {
-  content: '';
-  position: absolute;
-  inset-block: 6px;
-  right: -1px;
-  width: 2px;
-  background: linear-gradient(180deg, var(--gilt-light), var(--gilt) 40%, var(--gilt-light) 70%, var(--gilt));
-  opacity: 0.75;
-  border-radius: 2px;
-}
-
-.sheet__body { padding-block-start: var(--space-s); }
-
-@media (max-width: 640px) {
-  .desk { padding: 0; }
-  /* keep body text clear of the ribbon bookmark */
-  .sheet__body { padding-inline-end: 0.25rem; }
-  .sheet { border-radius: 0; box-shadow: none; min-height: 100dvh; }
-  .sheet::after { display: none; }
-}
+.turn-title-enter-active { transition: opacity 0.28s 0.2s linear, transform 0.7s 0.18s var(--ease-out); }
+.turn-title-leave-active { transition: opacity 0.18s linear, transform 0.4s var(--ease-out); }
+.turn-title-enter-from { opacity: 0; transform: translateX(-2.5rem); }
+.turn-title-leave-to { opacity: 0; transform: translateX(3rem); }
 </style>

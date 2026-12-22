@@ -1,6 +1,6 @@
 # 0006 — Custom page-curl engine replaces View Transitions page turn
 
-**Status:** Accepted (2026-12-02) · Supersedes [0002](0002-view-transitions-page-turn.md)
+**Status:** Accepted (2026-12-02) · would be superseded by [0007](0007-first-light.md) (proposed) · Supersedes [0002](0002-view-transitions-page-turn.md)
 
 ## Context
 The first page turn rotated a View Transitions snapshot of the viewport as one rigid plane. Greg's feedback: it looked like a blocky rectangle, and in his browser it was barely noticeable. A real page bends and folds. In addition, the turn duration was read with `parseFloat` from a CSS variable that the minifier rewrites from `1300ms` to `1.3s`, so in production builds parts of the motion collapsed to ~1 ms.

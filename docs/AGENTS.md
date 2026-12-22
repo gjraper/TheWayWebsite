@@ -29,18 +29,26 @@ flowchart TD
     O -->|summary + questions| Greg
 ```
 
+## Design source of truth
+
+[DESIGN.md](DESIGN.md) ("First Light") and [ARCHITECTURE.md](ARCHITECTURE.md) decide how the site looks and is
+built. If an agent file, command or old note still mentions the previous look ("Book of The Way",
+page curl, leather, parchment, anime.js), those two documents win; fix the note.
+
 ## Roster
 
 | Agent | Mission | Owns | Tools |
 |---|---|---|---|
 | [orchestrator](../.claude/agents/orchestrator.md) | Understand, plan, delegate, integrate, verify, summarise | `CLAUDE.md` (except routing table), `docs/PLAN.md`, `docs/ARCHITECTURE.md`, `docs/decisions/` | all (inherits) |
 | [content-editor](../.claude/agents/content-editor.md) | Church words and facts, in the church's voice | `src/content/**` (except generated/`images.ts`; incl. `events.ts`, which generates `/calendar/*.ics`), `docs/CONTENT.md` | Read, Grep, Glob, Edit, Write, Bash |
-| [frontend-engineer](../.claude/agents/frontend-engineer.md) | Vue app: pages, components, composables, routing, SEO, SSR-safety, a11y, tests | `src/main.ts`, `src/App.vue`, `src/router/**`, `src/pages/**`, `src/components/**`, `src/composables/**`, `src/content/images.ts`, `tests/**`, `scripts/**` | Read, Grep, Glob, Bash, Edit, Write |
-| [design-steward](../.claude/agents/design-steward.md) | Guard the Book of The Way language; tokens and page-turn motion; visual review | `docs/DESIGN.md`, `src/assets/styles/**` | Read, Grep, Glob, Bash, Edit, Write |
-| [asset-optimizer](../.claude/agents/asset-optimizer.md) | Images, icons, fonts, performance budget | `assets-src/**`, `public/images/**`, `public/favicon.ico`, `src/content/images.generated.json` (via `npm run images`) | Read, Grep, Glob, Bash, Edit, Write |
+| [frontend-engineer](../.claude/agents/frontend-engineer.md) | Vue app: pages, components, composables, routing, SEO, SSR-safety, a11y, tests | `src/main.ts`, `src/App.vue`, `src/router/**`, `src/pages/**`, `src/components/**`, `src/composables/**`, `src/lib/**`, `src/content/images.ts`, `tests/**`, `scripts/**` (except `brush-art.mjs`) | Read, Grep, Glob, Bash, Edit, Write |
+| [design-steward](../.claude/agents/design-steward.md) | Guard the First Light language (the line, the light, the brush); tokens and motion; visual review | `docs/DESIGN.md`, `src/assets/styles/**`, `src/light/**` | Read, Grep, Glob, Bash, Edit, Write |
+| [asset-optimizer](../.claude/agents/asset-optimizer.md) | Images, brush art, icons, fonts, performance budget | `assets-src/**`, `scripts/brush-art.mjs`, `public/images/**`, `public/favicon.ico`, `src/content/images.generated.json` (via `npm run images`) | Read, Grep, Glob, Bash, Edit, Write |
 | [qa-verifier](../.claude/agents/qa-verifier.md) | Evidence-based pass/fail; never fixes | `.verify/` scratch only | Read, Grep, Glob, Bash |
 | [release-manager](../.claude/agents/release-manager.md) | Branches, commits, PRs, releases; protects `main` | git history, PRs | Read, Grep, Glob, Bash |
 | [agent-factory](../.claude/agents/agent-factory.md) | Create/maintain agents, commands, this file | `.claude/agents/**`, `.claude/commands/**`, `docs/AGENTS.md`, CLAUDE.md routing table | Read, Grep, Glob, Edit, Write |
+
+`desk/**` (the staff's editing app, [DESK.md](DESK.md)) belongs to `frontend-engineer`; its security rules are in [ADR 0008](decisions/0008-the-desk.md) and are not loosened without Greg's OK. After staff have published, bring `main` into `develop` before new work.
 
 Shared/config files — `package.json`, `vite.config.ts`, `vercel.json`, `tsconfig*.json`,
 `index.html`, `.gitignore` — are changed by `frontend-engineer` (or `asset-optimizer` for cache

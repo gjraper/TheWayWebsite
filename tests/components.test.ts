@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import Verse from '@/components/Verse.vue'
+import SplitText from '@/components/SplitText.vue'
 import ResponsiveImage from '@/components/ResponsiveImage.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 import { images } from '@/content/images'
 
-describe('Verse', () => {
-  it('renders a verse number unless it has a drop cap', () => {
-    expect(mount(Verse, { props: { n: 3 }, slots: { default: 'Text' } }).find('sup').text()).toBe('3')
-    expect(mount(Verse, { props: { n: 1, dropCap: true }, slots: { default: 'Text' } }).find('sup').exists()).toBe(false)
+describe('SplitText', () => {
+  const text = 'He leads us to live life at the razor’s edge — striving for growth.'
+  it('wraps every word but reads, copies and translates as the same sentence', () => {
+    const w = mount(SplitText, { props: { text } })
+    expect(w.element.textContent).toBe(text)
+    expect(w.findAll('.w')).toHaveLength(text.split(' ').length)
+    expect(w.findAll('.w > span').map(s => s.attributes('style'))[2]).toContain('--i: 2')
+  })
+  it('keeps the spaces between the words, not inside them', () => {
+    const w = mount(SplitText, { props: { text: 'Plan Your Visit', as: 'p' } })
+    expect(w.element.tagName).toBe('P')
+    expect(Array.from<Node>(w.element.childNodes).filter(n => n.nodeType === 3 && n.textContent === ' ')).toHaveLength(2)
+    expect(w.findAll('.w').every(s => !/\s/.test(s.element.textContent!))).toBe(true)
+  })
+  it('copes with a single word', () => {
+    expect(mount(SplitText, { props: { text: 'Calendar' } }).element.textContent).toBe('Calendar')
   })
 })
 

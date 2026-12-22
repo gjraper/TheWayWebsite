@@ -1,25 +1,22 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { chapters, type Chapter } from '@/content/chapters'
 import HomePage from '@/pages/HomePage.vue'
-import VisitPage from '@/pages/VisitPage.vue'
-import AboutPage from '@/pages/AboutPage.vue'
-import WatchPage from '@/pages/WatchPage.vue'
-import SisterChurchesPage from '@/pages/SisterChurchesPage.vue'
 import NotFoundPage from '@/pages/NotFoundPage.vue'
 
 /**
- * Pages are statically imported: each is a few KB, so every page turn is instant with no
- * extra network request.
- *
- * Exception — the Calendar is lazy-loaded: its month grid, upcoming list and the calendar
- * engine would push the shared bundle past the 60 KB gzip budget (ARCHITECTURE §6). To keep its
- * page turn instant too, `prefetchLazyPages()` (called from main.ts once the browser is idle)
- * fetches the chunk ahead of time. vue-router resolves lazy components *before* `beforeResolve`,
- * so the page-curl pipeline (usePageTurn) is unaffected; vite-ssg pre-renders it like any page.
+ * Home and the 404 come with the first load; the other pages are their own chunks, each with its
+ * own words, so that load stays under 60 KB gzip however much is written (ARCHITECTURE §6). Every page turn is still instant:
+ * `prefetchLazyPages()` (called from main.ts once the browser is idle) fetches them ahead of time.
+ * vue-router resolves lazy components *before* `beforeResolve`, so the painted page turn
+ * (usePageTurn) never waits under the paint, and vite-ssg pre-renders them like any page.
  *
  * To add a page: add a chapter in content/chapters.ts, a component in pages/, and map it here.
  */
+const VisitPage = () => import('@/pages/VisitPage.vue')
+const AboutPage = () => import('@/pages/AboutPage.vue')
 const CalendarPage = () => import('@/pages/CalendarPage.vue')
+const WatchPage = () => import('@/pages/WatchPage.vue')
+const SisterChurchesPage = () => import('@/pages/SisterChurchesPage.vue')
 
 export const components: Record<Chapter['id'], RouteRecordRaw['component']> = {
   home: HomePage,
@@ -31,7 +28,7 @@ export const components: Record<Chapter['id'], RouteRecordRaw['component']> = {
 }
 
 /** Lazy page chunks to warm up after load (see the note above). */
-const lazyPages = [CalendarPage]
+const lazyPages = [VisitPage, AboutPage, CalendarPage, WatchPage, SisterChurchesPage]
 
 /** Fetch every lazy page chunk in the background (client-only; errors are ignored — the route retries). */
 export function prefetchLazyPages(): Promise<unknown> {

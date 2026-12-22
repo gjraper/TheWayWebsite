@@ -1,11 +1,14 @@
-import { site } from '../site'
+import data from '../data/calendar.json'
+import { fill } from '../fill'
+
+const words = fill<{ intro: string; empty: string; subscribeHeading: string; subscribeText: string }>(data)
 
 /**
- * Calendar — chapter IV. Words only; the events themselves live in src/content/events.ts.
+ * Calendar. The sentences are in data/calendar.json, the events in data/events.json; labels and
+ * small interface words are here.
  */
 export const calendarPage = {
-  intro:
-    'Sunday worship is the heart of our week, and there is more to share in between. Here is what is coming up at The Way. Everyone is welcome at every gathering.',
+  intro: words.intro,
 
   month: {
     /** aria-labels for the month buttons. */
@@ -33,7 +36,7 @@ export const calendarPage = {
 
   upcoming: {
     heading: 'Upcoming',
-    empty: `Nothing else is on the calendar just yet. We gather ${site.service.timeLabel}, and we would love to see you there.`,
+    empty: words.empty,
     allDayLabel: 'All day',
     addLabel: 'Add to calendar',
     /** Shown instead of "Add to calendar" on events marked draft (not yet confirmed). */
@@ -41,8 +44,8 @@ export const calendarPage = {
   },
 
   subscribe: {
-    heading: 'Subscribe to the calendar',
-    text: 'Subscribe once and every service and event will appear in your phone or computer calendar, and stay up to date when anything changes.',
+    heading: words.subscribeHeading,
+    text: words.subscribeText,
     /** webcal:// link — opens the calendar app directly (offered on the client only). */
     webcalLabel: 'Subscribe in your calendar app',
     /** https link to /calendar/all.ics. */

@@ -1,11 +1,11 @@
 import { nextTick, ref } from 'vue'
-import type { Router } from 'vue-router'
+import { isNavigationFailure, NavigationFailureType, type RouteLocationNormalized, type Router, type RouterScrollBehavior } from 'vue-router'
 import { chapterIndex } from '@/content/chapters'
-import { prepareTurn, type CurlDirection, type PreparedTurn } from './pageCurl'
+import { isCalm } from './motionPref'
 
-export type TurnDirection = CurlDirection
+export type TurnDirection = 'forward' | 'back' | 'fade'
 
-/** Decide which way the page turns, based on reading order in chapters.ts */
+/** Decide which way the stroke travels, based on reading order in chapters.ts */
 export function turnDirection(fromPath: string, toPath: string): TurnDirection {
   const a = chapterIndex(fromPath)
   const b = chapterIndex(toPath)
@@ -13,49 +13,59 @@ export function turnDirection(fromPath: string, toPath: string): TurnDirection {
   return b > a ? 'forward' : 'back'
 }
 
-/** True once the reader has turned at least one page (used to show the cover only on arrival). */
-export const hasNavigated = ref(false)
+/** Paints over the page and lifts off again (src/light/wipe.ts registers itself here). */
+export interface Painter {
+  cover(forward: boolean): Promise<void>
+  reveal(): Promise<void>
+  cancel(): void
+}
+let painter: Painter | null = null
+export function setPainter(p: Painter | null): void { painter = p }
+
+/** Path of the page being turned to while the screen is painted over ('' otherwise). */
+export const turningTo = ref('')
 
 type PageHook = () => void
-const leaveHooks = new Set<PageHook>()
-const settledHooks = new Set<PageHook>()
-let turning = false
-
+type SwapHook = (covered: boolean) => void
+const hooks = { leave: new Set<PageHook>(), swapped: new Set<SwapHook>(), settled: new Set<PageHook>() }
+const on = <T>(set: Set<T>) => (cb: T) => { set.add(cb); return () => { set.delete(cb) } }
 /** A hook must never break navigation, so errors are swallowed. */
-function emit(hooks: Set<PageHook>): void {
-  hooks.forEach((cb) => { try { cb() } catch { /* a hook must not stop the page turn */ } })
-}
+const quietly = (run: () => void) => { try { run() } catch { /* keep navigating */ } }
 
+/** Just before the current page goes. */
+export const onPageLeave = on(hooks.leave)
 /**
- * Hooks for the lazy motion layer (src/motion). `onPageLeave` runs just before the current page
- * is frozen for a turn (so it can put the page back exactly as rendered); `onPageSettled` runs
- * when that navigation's turn has finished playing — or right away when there is no turn — and
- * not at all if another navigation started meanwhile. Both return an unsubscribe function.
+ * A page is in the DOM and scrolled to its place: the new one, or the old one again if the
+ * navigation came to nothing. `covered` = the screen is still painted over.
  */
-export function onPageLeave(cb: PageHook): () => void {
-  leaveHooks.add(cb)
-  return () => { leaveHooks.delete(cb) }
-}
-export function onPageSettled(cb: PageHook): () => void {
-  settledHooks.add(cb)
-  return () => { settledHooks.delete(cb) }
-}
-/** True from the moment a page starts leaving until its navigation has settled. */
-export function isPageTurning(): boolean {
-  return turning
-}
+export const onPageSwapped = on(hooks.swapped)
+/** The screen is clear again. */
+export const onPageSettled = on(hooks.settled)
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+/**
+ * Where a page is shown (for the router's `scrollBehavior`): a new page at its top or its #anchor; with Back
+ * and Forward, where the reader left it. The router keeps those places. It calls this one tick after
+ * the page has changed, just before `afterEach` below goes on, so the screen is still covered and the hooks
+ * find the page in its place.
+ */
+export const placePage: RouterScrollBehavior = (to, from, saved) => {
+  const go = (top: number) => window.scrollTo({ top, left: 0, behavior: 'instant' })
+  if (saved && from.matched.length) go(saved.top)
+  // The router scrolls to an #anchor itself, below the bar.
+  else if (to.hash && document.getElementById(to.hash.slice(1))) return { el: to.hash, top: 88 }
+  else if (from.matched.length && to.path !== from.path) go(0)
+  return false
 }
 
 /**
- * Wire vue-router navigation to the page-curl engine (./pageCurl.ts):
- *  1. beforeResolve — freeze the current page on screen as a sliced overlay
- *  2. the router swaps the page underneath and we reset scroll
- *  3. afterEach — play the curl (forward: old page curls away; back: the
- *     previous page curls back in over it), then remove the overlay.
- * Client-only; a no-op during SSG. Spec: docs/DESIGN.md §4.
+ * Wire vue-router to the painted page turn:
+ *  1. beforeResolve — broad strokes cover the screen (skipped for calm motion or OS gestures)
+ *  2. the router swaps the page underneath and puts it in its place (placePage), we move focus to its title
+ *  3. afterEach — the strokes lift off.
+ * A new navigation while the screen is covered simply changes what is underneath. Every
+ * navigation that got as far as `beforeResolve` ends in `afterEach` (done, cancelled or failed),
+ * and only the latest one lifts the paint — so the screen can never stay covered.
+ * Client-only; a no-op during SSG. Spec: docs/DESIGN.md §4, ARCHITECTURE.md §4.
  */
 export function installPageTurn(router: Router): void {
   if (import.meta.env.SSR || typeof document === 'undefined') return
@@ -70,58 +80,58 @@ export function installPageTurn(router: Router): void {
     uaAnimated = Boolean((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition)
   }, { capture: true })
 
-  let current: PreparedTurn | null = null
-  let pendingFor: string | null = null
-  /** Counts navigations that left a page, so a superseded one never reports "settled". */
-  let nav = 0
+  let covering: Promise<void> | null = null
+  let latest: RouteLocationNormalized | null = null
+  const turning = (on: boolean) => document.documentElement.classList.toggle('is-turning', on)
 
-  router.beforeResolve((to, from) => {
+  router.beforeResolve(async (to, from) => {
     const skip = uaAnimated
     uaAnimated = false
     if (!ready || to.path === from.path) return
-    nav++
-    turning = true
-    emit(leaveHooks)
-    // A turn still in motion? Snap it to the end before starting the next.
-    current?.finish()
-    current = null
-    pendingFor = null
-    if (skip) return
-    const dir: TurnDirection = prefersReducedMotion() ? 'fade' : turnDirection(from.path, to.path)
-    current = prepareTurn(dir)
-    pendingFor = to.fullPath
+    latest = to
+    hooks.leave.forEach(cb => quietly(cb))
+    if (skip || isCalm() || !painter) {
+      // Half-painted by an earlier navigation: clear the screen at once.
+      if (covering) { covering = null; turningTo.value = ''; painter?.cancel(); turning(false) }
+      return
+    }
+    turningTo.value = to.path
+    turning(true)
+    covering ??= painter.cover(turnDirection(from.path, to.path) !== 'back').catch(() => {})
+    await covering
   })
 
-  router.afterEach(async (to, from, failure) => {
-    const turn = pendingFor === to.fullPath ? current : null
-    const id = nav
-    const settle = () => {
-      if (!turning || id !== nav) return
-      turning = false
-      emit(settledHooks)
+  router.afterEach(async (to, _from, failure) => {
+    // A link to the page you are on goes back to its top, as on any website.
+    if (isNavigationFailure(failure, NavigationFailureType.duplicated) && !to.hash && !covering) {
+      window.scrollTo({ top: 0, left: 0, behavior: isCalm() ? 'instant' : 'smooth' })
+      document.getElementById('page-title')?.focus({ preventScroll: true })
+      return
     }
-    if (failure) { current?.finish(); current = null; settle(); return }
-    if (!ready || to.path === from.path) return
-
-    hasNavigated.value = true
-    await nextTick()
-    if (!to.hash) {
-      // Open the new page lined up with the page being turned: if the reader
-      // was scrolled into the old page, its top edge was at (or above) the top
-      // of the screen, so put the new page's top edge there too — otherwise
-      // the desk margin above the new page shows through as a "jump".
-      const sheet = document.querySelector<HTMLElement>('.sheet')
-      const oldTop = turn?.sheetTop ?? Number.POSITIVE_INFINITY
-      const sheetDocTop = sheet ? sheet.getBoundingClientRect().top + window.scrollY : 0
-      const y = Number.isFinite(oldTop) ? Math.max(0, sheetDocTop - Math.max(0, oldTop)) : 0
-      window.scrollTo({ top: y, left: 0, behavior: 'instant' })
+    // Same page, or a newer navigation took over: that one lifts the paint when its page is in place.
+    if (to !== latest) return
+    if (!failure) {
+      await nextTick() // the page is in the DOM and placePage has run
+      // Moving focus to the new page's title announces it to screen readers.
+      document.getElementById('page-title')?.focus({ preventScroll: true })
+      if (to !== latest) return
     }
+    const covered = Boolean(covering)
+    hooks.swapped.forEach(cb => quietly(() => cb(covered)))
+    if (covered) {
+      covering = null
+      turningTo.value = ''
+      await painter?.reveal().catch(() => {})
+      if (to !== latest) return
+    }
+    turning(false)
+    hooks.settled.forEach(cb => quietly(cb))
+  })
 
-    if (turn) turn.play().finally(() => { if (current === turn) current = null; settle() })
-
-    // Accessibility: moving focus to the new page's title announces it.
-    await nextTick()
-    document.getElementById('page-title')?.focus({ preventScroll: true })
-    if (!turn) settle()
+  // A lazy page that cannot be fetched (usually because the site was published again since this
+  // tab was opened) is loaded the ordinary way instead of leaving a link that does nothing.
+  router.onError((_error, to, from) => {
+    if (!ready || covering || !from.matched.length || router.currentRoute.value !== from) return
+    window.location.assign(router.resolve(to.fullPath).href)
   })
 }

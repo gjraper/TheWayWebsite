@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#3b1f17" />
+    <meta name="theme-color" content="#081426" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/images/icons/favicon-32.png" />
@@ -11,12 +11,13 @@
     <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <script>
-      // Runs before first paint: skip the "opening the book" cover on repeat
-      // visits this session, and flag that JS is available.
+      // Runs before first paint: full or calm motion? The reader's own choice wins, then the
+      // system's Reduce Motion setting. All motion CSS hangs off this attribute.
       (function () {
-        var d = document.documentElement
-        d.classList.add('js')
-        try { if (sessionStorage.getItem('tw-cover')) d.classList.add('cover-seen') } catch (e) {}
+        var m
+        try { m = localStorage.getItem('tw-motion') } catch (e) {}
+        if (m !== 'full' && m !== 'calm') m = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'calm' : 'full'
+        document.documentElement.dataset.motion = m
       })()
     </script>
   </head>

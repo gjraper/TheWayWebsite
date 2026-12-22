@@ -13,6 +13,7 @@ import { chapters } from '@/content/chapters'
 import { calendarPage } from '@/content/pages/calendar'
 import { events } from '@/content/events'
 import { fullAddress, site } from '@/content/site'
+import { ui } from '@/content/ui'
 import {
   addMonths,
   chicagoDateTime,
@@ -22,6 +23,7 @@ import {
   formatTimeRange,
   icsPath,
   localDate,
+  monthGrid,
   parseDate,
   publishedEvents,
   upcoming,
@@ -29,8 +31,12 @@ import {
 } from '@/lib/calendar'
 import { usePageMeta } from '@/composables/usePageMeta'
 import ChapterOpening from '@/components/ChapterOpening.vue'
-import Verse from '@/components/Verse.vue'
+import CalendarMonthKey from '@/components/CalendarMonthKey.vue'
+import CalendarNext from '@/components/CalendarNext.vue'
+import ExternalLink from '@/components/ExternalLink.vue'
 import MonthGrid from '@/components/MonthGrid.vue'
+import NextChapter from '@/components/NextChapter.vue'
+import SplitText from '@/components/SplitText.vue'
 import IconCalendar from '@/components/icons/IconCalendar.vue'
 import IconPin from '@/components/icons/IconPin.vue'
 import IconArrow from '@/components/icons/IconArrow.vue'
@@ -62,32 +68,61 @@ onMounted(() => {
 })
 
 const monthLabel = computed(() => formatMonth(view.value.year, view.value.month))
-const shift = (delta: number) => { view.value = addMonths(view.value.year, view.value.month, delta) }
+/** Weeks at the foot of the six-week table that hold no day of this month (they are left blank). */
+const spareWeeks = computed(() => monthGrid(view.value.year, view.value.month, 6).filter(w => !w.some(d => d.inMonth)).length)
+
+/**
+ * The reader turned the month: which way (so the words roll that way), how often (0 = never, so
+ * nothing plays on load) and the name that is leaving. CSS does the moving.
+ */
+const turned = ref({ count: 0, dir: 1, leaving: '' })
+function show(next: { year: number; month: number }) {
+  const delta = (next.year - view.value.year) * 12 + next.month - view.value.month
+  if (!delta) return
+  turned.value = { count: turned.value.count + 1, dir: Math.sign(delta), leaving: monthLabel.value }
+  view.value = next
+}
+const shift = (delta: number) => show(addMonths(view.value.year, view.value.month, delta))
 const goToday = () => {
   const { year, month } = parseDate(today.value)
-  view.value = { year, month }
+  show({ year, month })
 }
 
 /** Show the year only when it isn't the current one. */
 function dateLabel(date: string): string {
   return formatDayLabel(date, date.slice(0, 4) !== today.value.slice(0, 4))
 }
+/** "Sunday, January 3, 2027" → the pieces of the big date. */
+function dateParts(date: string) {
+  const [weekday = '', monthDay = '', year = ''] = dateLabel(date).split(', ')
+  return { day: String(parseDate(date).day), weekday, month: monthDay.split(' ')[0]!, year }
+}
 
 const list = computed(() => {
-  // Show a recurring event's blurb only on its first appearance in the list.
+  // A recurring event is introduced once, in full; after that it is a quiet line with its date.
+  // A called-off date keeps its place, crossed out, but is not how an event is introduced.
   const seen = new Set<string>()
+  // The year is printed where it turns, not on every row after it.
+  let year = today.value.slice(0, 4)
+  const turnOfYear = (date: string) => date.slice(0, 4) !== year && !!(year = date.slice(0, 4))
   return upcoming(events, today.value, UPCOMING_COUNT).map((o: Occurrence) => ({
+    off: !!o.cancelled,
     key: `${o.event.id}:${o.date}`,
     date: o.date,
     dateLabel: dateLabel(o.date),
+    ...dateParts(o.date),
+    showYear: turnOfYear(o.date),
+    again: seen.has(o.event.id) || (!!o.cancelled && !!o.event.repeat),
     time: formatTimeRange(o.event) || calendarPage.upcoming.allDayLabel,
     event: o.event,
-    category: o.event.category ? calendarPage.categories[o.event.category] : '',
-    /** Drafts have no .ics file (see calendarFiles) — they get the "to be confirmed" label instead. */
-    href: o.event.draft ? '' : icsPath(o.event.id),
+    /** Said only when the title doesn't already say it ("Prayer Night" needs no "Prayer"). */
+    category: o.event.category && !o.event.title.includes(calendarPage.categories[o.event.category]) ? calendarPage.categories[o.event.category] : '',
+    red: !o.cancelled && (o.event.category === 'worship' || o.event.category === 'special'),
+    /** Drafts have no .ics file (see calendarFiles) — they get the "to be confirmed" label instead. Nobody saves a called-off date. */
+    href: o.event.draft || o.cancelled ? '' : icsPath(o.event.id),
     /** Only when it differs from the church's own address (which is everywhere else on the site). */
     location: o.event.location && o.event.location !== fullAddress ? o.event.location : '',
-    description: seen.has(o.event.id) ? '' : (seen.add(o.event.id), o.event.description ?? ''),
+    description: o.cancelled || seen.has(o.event.id) ? '' : (seen.add(o.event.id), o.event.description ?? ''),
   }))
 })
 
@@ -109,8 +144,8 @@ const place = (location: string | undefined) =>
       }
     : { '@type': 'Place', name: location, address: location }
 
-// Draft (unconfirmed) events are never published to search engines.
-const jsonLd = upcoming(publishedEvents(events), __BUILD_DATE__, UPCOMING_COUNT).map(({ event, date }) => {
+// Draft (unconfirmed) events are never published to search engines; a called-off date says that it is off.
+const jsonLd = upcoming(publishedEvents(events), __BUILD_DATE__, UPCOMING_COUNT).map(({ event, date, cancelled }) => {
   const timed = !event.allDay && !!event.start
   return {
     '@context': 'https://schema.org',
@@ -120,7 +155,7 @@ const jsonLd = upcoming(publishedEvents(events), __BUILD_DATE__, UPCOMING_COUNT)
     ...(timed && event.end ? { endDate: chicagoDateTime(date, event.end) } : {}),
     ...(event.description ? { description: event.description } : {}),
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    eventStatus: 'https://schema.org/EventScheduled',
+    eventStatus: `https://schema.org/${cancelled ? 'EventCancelled' : 'EventScheduled'}`,
     location: place(event.location),
     organizer: { '@type': 'Organization', name: site.name },
   }
@@ -133,169 +168,264 @@ useHead({
 
 <template>
   <div class="calendar">
-    <ChapterOpening :numeral="chapter.numeral" :title="chapter.title" :epigraph="chapter.epigraph" />
+    <ChapterOpening class="calendar__opening" :title="chapter.title" :epigraph="chapter.epigraph" sky="0.26,0.36">
+      <CalendarNext />
+    </ChapterOpening>
 
-    <div class="prose calendar__intro">
-      <Verse drop-cap>{{ calendarPage.intro }}</Verse>
-    </div>
-
-    <section class="section month" aria-labelledby="month-heading">
-      <div class="month__bar">
-        <button type="button" class="month__nav" :aria-label="calendarPage.month.prevLabel" @click="shift(-1)">
-          <IconArrow dir="left" />
-        </button>
-        <h2 id="month-heading" class="month__title" aria-live="polite">{{ monthLabel }}</h2>
-        <button type="button" class="month__nav" :aria-label="calendarPage.month.nextLabel" @click="shift(1)">
-          <IconArrow />
-        </button>
-        <button type="button" class="text-link month__today" @click="goToday">{{ calendarPage.month.todayLabel }}</button>
-      </div>
-      <MonthGrid
-        :year="view.year"
-        :month="view.month"
-        :today="today"
-        :events="events"
-        :weekdays="calendarPage.weekdays"
-        labelledby="month-heading"
-      />
-      <p class="month__legend">{{ calendarPage.month.legend }}</p>
-    </section>
-
-    <span class="fleuron" aria-hidden="true">❦</span>
-
-    <section class="section" aria-labelledby="upcoming-heading">
-      <h2 id="upcoming-heading" class="section-heading">{{ calendarPage.upcoming.heading }}</h2>
-      <ol v-if="list.length" class="upcoming">
-        <li v-for="item in list" :key="item.key" class="upcoming__item" :class="{ 'is-red': item.event.category === 'special' || item.event.category === 'worship' }">
-          <p class="upcoming__when">
-            <time class="label upcoming__date" :datetime="item.date">{{ item.dateLabel }}</time>
-            <span class="upcoming__time">{{ item.time }}</span>
-          </p>
-          <div class="upcoming__body">
-            <h3 class="upcoming__title">{{ item.event.title }}</h3>
-            <p v-if="item.category" class="label upcoming__category">{{ item.category }}</p>
-            <p v-if="item.location" class="upcoming__location"><IconPin /> {{ item.location }}</p>
-            <p v-if="item.description" class="upcoming__description">{{ item.description }}</p>
+    <!-- Every Sunday stands left of the line, the rest of the week right of it. -->
+    <section class="month ground ground--torn" data-tone="morning" aria-labelledby="month-heading" :style="{ '--dir': turned.dir, '--spare': spareWeeks }">
+      <span class="way way--in" data-way="62" data-way-s="84" aria-hidden="true" />
+      <div class="wrap">
+        <div class="month__bar" :class="{ 'is-turned': turned.count }">
+          <div class="month__poster">
+            <h2 id="month-heading" class="poster month__title" aria-live="polite"><SplitText :key="monthLabel" :text="monthLabel" /></h2>
+            <SplitText
+              v-if="turned.leaving"
+              :key="turned.count"
+              class="poster month__title month__title--leaving"
+              aria-hidden="true"
+              :text="turned.leaving"
+              @animationend="turned.leaving = ''"
+            />
           </div>
-          <a v-if="item.href" :href="item.href" class="text-link upcoming__add">
-            <IconCalendar /> {{ calendarPage.upcoming.addLabel }}<span class="visually-hidden">: {{ item.event.title }}, {{ item.dateLabel }}</span>
-          </a>
-          <p v-else class="label upcoming__draft">{{ calendarPage.upcoming.draftLabel }}</p>
-        </li>
-      </ol>
-      <p v-else class="upcoming__empty">{{ calendarPage.upcoming.empty }}</p>
-      <p class="calendar__note">{{ calendarPage.timezoneNote }}</p>
+          <div class="month__controls">
+            <button type="button" class="button month__nav" :aria-label="calendarPage.month.prevLabel" @click="shift(-1)"><IconArrow dir="left" /></button>
+            <button type="button" class="button month__nav" :aria-label="calendarPage.month.nextLabel" @click="shift(1)"><IconArrow /></button>
+            <button type="button" class="link month__today" @click="goToday">{{ calendarPage.month.todayLabel }}</button>
+          </div>
+        </div>
+        <MonthGrid
+          :year="view.year"
+          :month="view.month"
+          :today="today"
+          :events="events"
+          :weekdays="calendarPage.weekdays"
+          :draft-label="calendarPage.upcoming.draftLabel"
+          :cancelled-label="ui.cancelled"
+          :ripple="turned.count > 0"
+          labelledby="month-heading"
+        />
+        <div class="month__foot">
+          <CalendarMonthKey :year="view.year" :month="view.month" :events="events" />
+          <p class="month__legend ui soft">
+            <span>{{ calendarPage.month.legend }}</span>
+            <span class="month__draft">{{ calendarPage.upcoming.draftLabel }}</span>
+          </p>
+        </div>
+        <span class="spine spine--top" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--in" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--mid" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--out" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--end" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+      </div>
     </section>
 
-    <section class="section subscribe" aria-labelledby="subscribe-heading">
-      <h2 id="subscribe-heading" class="section-heading">{{ calendarPage.subscribe.heading }}</h2>
-      <div class="prose">
-        <Verse>{{ calendarPage.subscribe.text }}</Verse>
+    <section class="upcoming ground" data-tone="morning" aria-labelledby="upcoming-heading">
+      <div class="wrap">
+        <div class="upcoming__head">
+          <h2 id="upcoming-heading" class="poster" data-reveal="words"><SplitText :text="calendarPage.upcoming.heading" /></h2>
+          <p class="lead upcoming__intro">{{ calendarPage.intro }}</p>
+          <p class="ui upcoming__where"><ExternalLink :href="site.address.mapsUrl">{{ fullAddress }}</ExternalLink></p>
+        </div>
+        <ol v-if="list.length" class="upcoming__list">
+          <li v-for="item in list" :key="item.key" class="upcoming__item" :class="{ 'is-red': item.red, 'is-again': item.again, 'is-off': item.off }">
+            <p class="upcoming__when">
+              <time class="visually-hidden" :datetime="item.date">{{ item.dateLabel }}</time>
+              <SplitText class="upcoming__day" aria-hidden="true" data-reveal="words" :text="item.day" />
+              <span class="upcoming__date ui" aria-hidden="true">
+                <span>{{ item.weekday.slice(0, 3) }}<i>{{ item.weekday.slice(3) }}</i></span><span>{{ item.month.slice(0, 3) }}<i>{{ item.month.slice(3) }}</i></span><span v-if="item.showYear">{{ item.year }}</span>
+              </span>
+            </p>
+            <div class="upcoming__body">
+              <h3 v-if="item.off" class="heading heading--m"><s>{{ item.event.title }}</s> {{ ui.cancelled }}</h3>
+              <h3 v-else class="heading heading--m">{{ item.event.title }}</h3>
+              <p class="upcoming__facts ui">
+                <component :is="item.off ? 's' : 'span'">{{ item.time }}</component>
+                <span v-if="item.category" class="upcoming__category">{{ item.category }}</span>
+                <span v-if="item.location" class="upcoming__location"><IconPin /> {{ item.location }}</span>
+              </p>
+              <p v-if="item.description" class="soft upcoming__description">{{ item.description }}</p>
+            </div>
+            <a v-if="item.href" :href="item.href" class="link upcoming__add">
+              <IconCalendar /> {{ calendarPage.upcoming.addLabel }}<span class="visually-hidden">: {{ item.event.title }}, {{ item.dateLabel }}</span>
+            </a>
+            <p v-else-if="!item.off" class="ui soft upcoming__draft">{{ calendarPage.upcoming.draftLabel }}</p>
+          </li>
+        </ol>
+        <p v-else class="lead upcoming__empty">{{ calendarPage.upcoming.empty }}</p>
+        <p class="ui soft upcoming__note">{{ calendarPage.timezoneNote }}</p>
+        <span class="spine spine--top" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--in" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--mid" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--out" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
+        <span class="spine spine--end" data-way="40 own" data-way-s="20 own" aria-hidden="true" />
       </div>
-      <p class="subscribe__links">
-        <a v-if="webcalHref" :href="webcalHref" class="button"><IconCalendar /> {{ calendarPage.subscribe.webcalLabel }}</a>
-        <a :href="FEED_PATH" class="text-link">{{ calendarPage.subscribe.fileLabel }}</a>
-      </p>
     </section>
+
+    <section class="subscribe ground ground--torn-end" data-tone="morning" aria-labelledby="subscribe-heading">
+      <div class="wrap"><div class="subscribe__in">
+        <h2 id="subscribe-heading" class="heading subscribe__heading" data-reveal="words"><SplitText :text="calendarPage.subscribe.heading" /></h2>
+        <p class="lead subscribe__text">{{ calendarPage.subscribe.text }}</p>
+        <p class="actions subscribe__links">
+          <a v-if="webcalHref" :href="webcalHref" class="button"><IconCalendar /> {{ calendarPage.subscribe.webcalLabel }}</a>
+          <a :href="FEED_PATH" class="link">{{ calendarPage.subscribe.fileLabel }}</a>
+        </p>
+      </div></div>
+      <span class="way way--turn" data-way="86 loop" data-way-s="97" aria-hidden="true" />
+      <span class="way way--out" data-way="89" data-way-s="98" aria-hidden="true" />
+    </section>
+
+    <NextChapter />
   </div>
 </template>
 
 <style scoped>
-.calendar__intro { margin-inline: auto; margin-block-end: var(--space-2xl); }
+/*
+ * One measure for the whole page: Sundays and dates stand in the first column (--sun), the line
+ * runs down the empty channel beside it (--spine), everything else hangs to the right of that.
+ * --mon and --spine-in-mon are the same channel seen from inside the table (it opens Monday).
+ */
+.calendar {
+  /* a called-off date: a small cross instead of the dot */
+  --cross: linear-gradient(45deg, transparent 41%, currentColor 41% 59%, transparent 59%), linear-gradient(-45deg, transparent 41%, currentColor 41% 59%, transparent 59%);
+  --sun: 18%;
+  --spine: 9%;
+  --mon: 21.1667%;
+  --spine-in-mon: 42.5%;
+  --right: calc(var(--sun) + var(--spine));
+  --week: 3.6rem; /* the height of one week of the table */
+}
+@media (min-width: 48rem) {
+  .calendar { --sun: 20%; --spine: 8%; --mon: 20%; --spine-in-mon: 40%; --week: 9.25rem; }
+}
+@media (min-width: 60rem) {
+  .calendar { --sun: 19%; --spine: 6%; --mon: 18.5%; --spine-in-mon: 32.4%; --week: clamp(7.5rem, 14svh, 8.75rem); }
+}
+.spine { position: absolute; left: var(--sun); width: var(--spine); height: 1px; }
+.way { position: absolute; left: 0; width: 1px; height: 1px; }
 
-/* Month heading with the turn buttons either side, like a printed almanac. */
-.month__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs) var(--space-m);
-  margin-block-end: var(--space-m);
-}
-.month__title {
-  min-width: 11ch;
-  text-align: center;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step-3);
-  line-height: 1.1;
-  color: var(--ink);
-}
-.month__nav {
-  display: inline-grid;
-  place-items: center;
-  width: var(--space-l);
-  aspect-ratio: 1;
-  font-family: var(--font-display);
-  font-size: var(--step-1);
-  color: var(--rubric);
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
-  transition: background 0.2s var(--ease-out);
-}
-.month__nav:hover { background: var(--paper-shade); }
-.month__today { flex-basis: 100%; justify-content: center; border-bottom: 0; }
-@media (min-width: 640px) {
-  .month__today { flex-basis: auto; }
-}
-.month__legend {
-  margin-block-start: var(--space-s);
-  font-size: var(--step--1);
-  font-style: italic;
-  color: var(--ink-muted);
-  text-align: center;
+.calendar .calendar__opening { padding-block: 11.5rem 5.5rem; min-height: 0; }
+@media (min-width: 60rem) {
+  .calendar .calendar__opening { padding-block-end: 18.5svh; min-height: 88svh; }
 }
 
-/* Upcoming — the primary view on phones. */
-.upcoming {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  border-top: 1px solid var(--rule);
+/* With "No service this Sunday" the words reach down over the sunrise on a phone: a bank of night stands behind them. */
+@media (max-width: 47.99rem) { .calendar__opening:has(.next__off) { background: var(--bank-calm); } }
+/* On a tablet they make the sky taller, and the line hangs lower: the title makes room for it. */
+@media (min-width: 48rem) and (max-width: 59.99rem) { .calendar .calendar__opening:has(.next__off) { padding-block-start: 14.5rem; } }
+/* two lines on every phone: the line comes down where one long line would end */
+@media (max-width: 47.99rem) { .calendar__opening :deep(.opening__epigraph) { max-width: 15em; } }
+
+/* --- The month --- */
+.month { position: relative; padding-block: 8.5rem calc(var(--s-5) + var(--spare) * var(--week)); }
+.way--in { top: 1.6rem; }
+.month__bar { margin-block-end: var(--s-6); padding-inline-start: var(--right); }
+.month__poster { position: relative; }
+.month__title { margin-inline-start: -0.04em; }
+.month__title :deep(.w:nth-child(2)) { font-size: var(--h-s); letter-spacing: -0.02em; line-height: 1; color: var(--fg-soft); vertical-align: baseline; }
+@media (max-width: 959px) { .month__title :deep(.w:nth-child(2)) { display: block; margin: 0.35em 0 0 0.1em; } }
+.month__title--leaving { display: none; position: absolute; inset: 0 auto auto 0; }
+.month__controls { display: flex; align-items: center; gap: var(--s-3); margin-block-start: var(--s-5); }
+.month__nav { width: 3.5rem; justify-content: center; padding: 0; font-size: var(--h-s); }
+.month__today { margin-inline-start: var(--s-3); }
+/* The words stand right under the last real week; what they leave is given back below, so the
+   page keeps its height when the reader turns the month. */
+.month__foot { display: grid; gap: var(--s-5); padding-inline-start: var(--right); margin-block-start: calc(var(--s-5) - var(--spare) * var(--week)); }
+.month__legend, .upcoming__note, .upcoming__where { text-wrap: balance; }
+.month__legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); }
+.month__draft::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.55em; border: 1.5px solid currentColor; border-radius: 50%; }
+.spine--top { top: 0; }
+.spine--in { top: 9rem; }
+.spine--mid { top: 50%; }
+.spine--out { top: calc(100% - 9rem); }
+.spine--end { top: 100%; }
+@media (min-width: 48rem) {
+  /* The controls stand over the Sundays, the name over the week. */
+  .month__bar { display: grid; grid-template-columns: var(--right) 1fr; align-items: end; padding: 0; margin-block-end: var(--s-7); }
+  .month__poster { grid-area: 1 / 2; }
+  .month__title { white-space: nowrap; margin-inline-start: 0; font-size: var(--x-l); line-height: 0.88; letter-spacing: -0.045em; }
+  .month__title :deep(.w:nth-child(2)) { margin-block-start: 0.6em; }
+  .month__controls { grid-area: 1 / 1; flex-wrap: wrap; max-width: 76%; margin: 0; }
+  .month__today { margin: 0; }
 }
+@media (min-width: 60rem) { .month__nav { width: 4.5rem; min-height: 4.5rem; } }
+
+/* A new month: the old name rolls out as the new one rolls in, and the days follow in date order. */
+[data-motion='full'] .is-turned .month__title :deep(.w > span) { animation: month-in 440ms calc(var(--i) * 40ms) var(--ease-out) backwards; }
+[data-motion='full'] .is-turned .month__title--leaving { display: block; }
+[data-motion='full'] .is-turned .month__title--leaving :deep(.w > span) { animation: month-out 300ms var(--ease-out) forwards; }
+@keyframes month-in { from { transform: translateY(calc(118% * var(--dir))); } }
+@keyframes month-out { to { transform: translateY(calc(-118% * var(--dir))); } }
+
+/* --- Upcoming --- */
+.upcoming { position: relative; padding-block: var(--s-8) 0; }
+.upcoming__head { display: grid; gap: var(--s-5); padding-inline-start: var(--right); margin-block-end: var(--s-7); }
+.upcoming__where { font-size: var(--t-ui); }
+.upcoming__where a { display: inline-block; padding-block: 0.6em; }
+.upcoming__intro { max-width: 32em; margin-block-start: var(--s-3); }
+.upcoming__list { list-style: none; padding: 0; }
 .upcoming__item {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-2xs) var(--space-m);
-  padding-block: var(--space-s);
-  border-bottom: 1px solid var(--rule);
+  grid-template-columns: var(--right) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  padding-block: var(--s-5) var(--s-6);
 }
-@media (min-width: 640px) {
-  .upcoming__item {
-    grid-template-columns: var(--col-date) 1fr auto;
-    align-items: baseline;
-  }
-}
-.upcoming__when { display: grid; gap: var(--space-3xs); }
-.upcoming__date { color: var(--ink-soft); }
-.is-red .upcoming__date { color: var(--rubric); }
-.upcoming__time { font-size: var(--step--1); color: var(--ink-muted); font-variant-numeric: lining-nums; }
-.upcoming__title {
+.upcoming__item::before { content: ''; position: absolute; inset: 0 0 auto var(--right); height: 1px; background: var(--rule); }
+.upcoming__when { grid-row: 1 / span 2; }
+.upcoming__day {
+  display: block;
   font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step-2);
-  line-height: 1.15;
+  font-variation-settings: var(--flare);
+  font-size: var(--h-l);
+  font-weight: 580;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
 }
-.upcoming__category { margin-block-start: var(--space-3xs); }
-.upcoming__location {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4em;
-  margin-block-start: var(--space-3xs);
-  font-size: var(--step--1);
-  color: var(--ink-muted);
+.is-red .upcoming__day { color: var(--accent); }
+.is-off :is(.upcoming__day, s, .upcoming__category, .upcoming__location) { color: var(--fg-soft); }
+.is-off s { text-decoration-thickness: 0.07em; }
+.is-again { padding-block: var(--s-4) var(--s-5); }
+.is-again .upcoming__day { font-size: var(--h-m); }
+.is-again .heading { font-size: var(--h-s); line-height: 1.15; }
+.is-again .upcoming__facts { margin-block-start: var(--s-1); }
+.upcoming__date { display: grid; color: var(--fg-soft); }
+.upcoming__date i { font-style: normal; }
+@media (max-width: 959px) { .upcoming__date i { display: none; } }
+.upcoming__facts { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin-block-start: var(--s-3); font-size: var(--t-ui); }
+.upcoming__category { color: var(--fg-soft); }
+.upcoming__location :deep(svg) { display: inline; vertical-align: -0.12em; }
+.upcoming__description { max-width: var(--measure); margin-block-start: var(--s-3); }
+.upcoming__add, .upcoming__draft { grid-column: 2; justify-self: start; margin-block-start: var(--s-3); }
+.upcoming__empty, .upcoming__note { padding-inline-start: var(--right); }
+.upcoming__note { margin-block-start: var(--s-4); }
+@media (min-width: 48rem) {
+  .upcoming__item { grid-template-columns: var(--right) minmax(0, 1fr) auto; column-gap: 0; }
+  .upcoming__when { display: flex; gap: var(--s-3); align-items: flex-start; }
+  .upcoming__date { padding-block-start: 0.35rem; }
+  .upcoming__add, .upcoming__draft { grid-column: 3; margin: 0 0 0 var(--s-6); }
+  .upcoming__draft { display: flex; align-items: center; min-height: var(--touch); }
+  .upcoming__add, .upcoming__draft { align-self: start; min-height: max(var(--touch), var(--h-m) * 1.04); }
+  .is-again .upcoming__add, .is-again .upcoming__draft { min-height: var(--touch); margin-block-start: -0.3rem; }
 }
-.upcoming__description { margin-block-start: var(--space-2xs); font-style: italic; color: var(--ink-soft); max-width: var(--measure); }
-.upcoming__add { justify-self: start; white-space: nowrap; }
-.upcoming__draft { justify-self: start; white-space: nowrap; }
-.upcoming__empty { font-style: italic; color: var(--ink-soft); }
 
-.subscribe__links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-s) var(--space-l);
-  margin-block-start: var(--space-l);
+/* --- Subscribe --- */
+.way--turn { top: 24%; }
+@media (max-width: 959px) { .way--turn { top: 14%; } }
+.subscribe { position: relative; padding-block: var(--s-9); }
+.subscribe__in { padding-inline-start: var(--right); }
+.subscribe__heading { max-width: 9em; }
+.subscribe__text { max-width: 26em; margin-block: var(--s-5) var(--s-6); }
+@media (min-width: 48rem) and (max-width: 89.99rem) {
+  /* leaves the loop its room */
+  .subscribe__text { max-width: 19em; }
+  .subscribe__links { flex-direction: column; align-items: flex-start; }
 }
-.calendar__note { margin-block-start: var(--space-s); font-size: var(--step--1); font-style: italic; color: var(--ink-muted); }
+@media (max-width: 767px) {
+  .way--turn { top: 3.5rem; }
+  .subscribe { padding-block-start: 9rem; }
+  /* two lines long here: an underline that can wrap */
+  .subscribe__links .link { background: none; text-decoration: underline; }
+}
+.way--out { top: 90%; }
 </style>

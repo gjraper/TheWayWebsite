@@ -1,20 +1,24 @@
+import data from '../data/watch.json'
+import { fill } from '../fill'
 import { site } from '../site'
+import { home } from './home'
+
+const { live, messages } = fill<{ live: { heading: string; text: string }; messages: { heading: string; intro: string } }>(data)
 
 /**
- * Watch & Listen — chapter V. Words only; the message list lives in src/content/sermons.ts.
- * Facebook links come from site.ts.
+ * Watch & Listen. The sentences are in data/watch.json and the list of messages in
+ * data/messages.json; Facebook links come from the church facts.
  */
 export const watch = {
   live: {
-    heading: 'Join Us Live',
-    /** → "Join us on Facebook Live, Sundays at 9am." */
+    heading: live.heading,
+    /** Made of facts: "Join us on Facebook Live, Sundays at 9am." */
     text: `Join us on ${site.service.online.platform}, ${site.service.timeLabel}.`,
-    verses: [
-      // TODO(content): confirm the online community can comment / send prayer requests during the stream.
-      'Worship with us from your living room, your car or wherever this Sunday finds you. You can sing along, share a prayer request in the comments and say hello to our online community.',
-    ],
+    verses: [live.text],
     /** Uses site.service.online.url. */
     link: { label: 'Go to our Facebook page', href: site.service.online.url },
+    /** The lit screen: the real room, described in the same words as on Home. */
+    screen: { image: home.plate.image, alt: home.plate.alt },
   },
 
   /** Click-to-load placeholder for the Facebook Page Plugin (nothing loads from Facebook until clicked). */
@@ -29,8 +33,8 @@ export const watch = {
   },
 
   messages: {
-    heading: 'Recent Messages',
-    intro: 'Missed a Sunday, or want to hear a message again? Recent services are saved on our Facebook page.',
+    heading: messages.heading,
+    intro: messages.intro,
     /** Uses site.social.facebookVideos. */
     allVideos: { label: 'See all videos on Facebook', href: site.social.facebookVideos },
     /** Shown before the scripture reference, e.g. "Reading: Psalm 23". */

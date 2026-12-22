@@ -1,0 +1,156 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { visit } from '@/content/pages/visit'
+import SplitText from './SplitText.vue'
+
+/**
+ * "Your First Sunday": the order of service over the brightening sky. One great
+ * clock stands still and rolls to the time of the step being read: beside the steps on wide screens,
+ * with the line running down between the two; on the dark hills below them on phones. The clock is decoration (aria-hidden): every step prints its own time.
+ */
+const { heading, intro, steps } = visit.firstSunday
+const timeOf = (step: (typeof steps)[number]) => step.time ?? ''
+
+/** The times the clock stops at, and for every step the stop it stands on (no time = the last known one). */
+const stops: string[] = []
+const stopOf = steps.map((step) => {
+  const [, h, m = '00'] = timeOf(step).match(/(\d+)(?::(\d+))?/) ?? []
+  if (h) stops.push(h.padStart(2, '\u00a0') + m) // a no-break space: plain ones are lost in the minified HTML
+  return Math.max(0, stops.length - 1)
+})
+const rows = [[0, 1], [2, 3]]
+
+const list = ref<HTMLOListElement | null>(null)
+/** The step being read; −1 = not there yet. */
+const now = ref(-1)
+const stop = computed(() => stopOf[Math.max(0, now.value)]!)
+/** A step without a time of its own: the clock steps back rather than claim one. */
+const quiet = computed(() => now.value >= 0 && !timeOf(steps[now.value]!))
+/** Only a running clock follows the reader; without JavaScript it stays with the first step. */
+const running = ref(false)
+let watching: IntersectionObserver[] = []
+onMounted(() => {
+  if (!('IntersectionObserver' in window)) return
+  const items = Array.from(list.value!.children)
+  running.value = true
+  // A step is being read once its top has come up to the quiet half of the sky. The observers only say
+  // when to look: every step is measured then, so a jump past several of them never leaves one behind.
+  const look = () => { now.value = items.filter(el => el.getBoundingClientRect().top < window.innerHeight * 0.45).length - 1 }
+  const line = new IntersectionObserver(look, { rootMargin: '-45% 0px -54% 0px' })
+  items.forEach(el => line.observe(el))
+  const scene = new IntersectionObserver(look)
+  scene.observe(list.value!)
+  watching = [line, scene]
+})
+onBeforeUnmount(() => watching.forEach(o => o.disconnect()))
+</script>
+
+<template>
+  <section id="first-sunday" class="morning" data-sky="0.3,0.34" data-tone="night" aria-labelledby="first-sunday-heading">
+    <span class="way way--in" data-way="83" data-way-s="97" aria-hidden="true" />
+    <span class="way way--in2" data-way="80" data-way-s="97" aria-hidden="true" />
+    <div class="wrap">
+      <h2 id="first-sunday-heading" class="poster morning__heading" data-reveal="words"><SplitText :text="heading" /></h2>
+      <p class="lead morning__intro" data-reveal="rise">{{ intro }}</p>
+    </div>
+
+    <div class="wrap morning__scene">
+      <ol ref="list" class="timeline" :class="{ 'is-running': running }">
+        <li v-for="(step, i) in steps" :key="i" class="timeline__step" :class="{ 'is-ahead': i > now }">
+          <h3 class="poster timeline__title">{{ step.title }}</h3>
+          <span class="timeline__time heading heading--m">{{ timeOf(step) }}</span>
+          <p class="lead timeline__text">{{ step.text }}</p>
+        </li>
+      </ol>
+      <div class="clock" :class="{ 'is-running': running, 'is-quiet': quiet, 'is-early': now < 0 }" aria-hidden="true">
+        <div class="clock__face poster" :style="{ '--stop': stop }">
+          <span v-for="row in rows" :key="row[0]" class="clock__row">
+            <span v-if="row[0]" class="clock__colon">:</span>
+            <span v-for="d in row" :key="d" class="clock__digit">
+              <span class="clock__reel" :style="{ '--d': d }"><span v-for="(s, n) in stops" :key="n">{{ s[d] }}</span></span>
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- The sun waits for the last step, then comes up while it is read. -->
+    <span class="morning__sunrise" data-sky="0.34,0.46" aria-hidden="true" />
+    <!-- The spine: one point beside every step. -->
+    <span
+      v-for="(_, i) in steps" :key="i" class="way way--spine" :style="{ '--i': i }"
+      :data-way="i % 2 ? 58.5 : 61" :data-way-s="i % 2 ? 97 : 95" aria-hidden="true"
+    />
+    <span class="way way--out" data-way="66" data-way-s="90" aria-hidden="true" />
+  </section>
+</template>
+
+<style scoped>
+.way { position: absolute; left: 0; width: 1px; height: 1px; }
+
+.morning { --step: 58svh; --last: 84svh; --head: clamp(20rem, 62svh, 38rem); --foot: 34svh; position: relative; padding-block-end: var(--foot); color: var(--fg); }
+.morning > .wrap:first-of-type { display: grid; align-content: end; min-height: var(--head); padding-block-end: 16svh; }
+.morning__intro { margin-block-start: var(--s-5); }
+
+.timeline { list-style: none; padding: 0; }
+.timeline__step { display: grid; align-content: start; justify-items: start; min-height: var(--step); }
+.timeline__step:last-child { min-height: var(--last); }
+.timeline__time { margin-block-start: var(--s-3); font-weight: 340; }
+.timeline__time:empty { display: none; }
+.timeline__text { max-width: 24em; margin-block-start: var(--s-5); }
+
+.clock { --w: 0.6em; --h: 0.84em; display: none; }
+.clock__face {
+  display: flex;
+  justify-content: end;
+  line-height: var(--h);
+  letter-spacing: 0;
+  font-size: var(--x-xl);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.clock.is-quiet .clock__face { opacity: 0.3; }
+.clock__row { display: flex; justify-content: end; }
+.clock__digit { display: block; width: var(--w); height: var(--h); overflow: visible clip; text-align: center; }
+.clock__colon { width: 0.26em; text-align: center; translate: 0 -0.07em; }
+.clock__reel { display: block; transform: translateY(calc(var(--stop) * -1em)); }
+.clock__reel > span { display: block; height: 1em; white-space: pre; }
+[data-motion='full'] .clock.is-running .clock__face { transition: opacity var(--dur-3) var(--ease-in-out); }
+[data-motion='full'] .clock.is-running.is-early .clock__face { opacity: 0; }
+[data-motion='full'] .clock__reel { transition: transform var(--dur-3) calc((3 - var(--d)) * 70ms) var(--ease-in-out); }
+
+/* A step appears when its time has come: one thing at a time, and always on the quiet part of the sky. */
+@media screen and (min-height: 34rem) {
+  [data-motion='full'] .timeline.is-running .timeline__step { transition: opacity var(--dur-2) linear, transform var(--dur-3) var(--ease-out); }
+  [data-motion='full'] .timeline.is-running .is-ahead { opacity: 0; transform: translateY(2rem); }
+}
+
+/* Where every step is always on show, a bank of night behind them keeps them readable over the sunrise. */
+[data-motion='calm'] .morning { background: var(--bank-calm); }
+@media (max-height: 33.99rem) { .morning { background: var(--bank-calm); } }
+
+/* Phones: the clock stands on the dark hills below the steps. */
+@media screen and (max-width: 47.99rem) and (min-height: 34rem) {
+  [data-motion='full'] .clock.is-running { display: block; position: sticky; bottom: 3svh; z-index: 2; pointer-events: none; }
+  .clock__face { margin-inline-end: 11vw; }
+}
+
+.morning__sunrise { position: absolute; inset: auto 0 0; height: calc(var(--foot) + var(--last) + 16svh); pointer-events: none; }
+.way--in { top: calc(var(--head) * 0.36); }
+.way--in2 { top: calc(var(--head) * 0.7); }
+.way--spine { top: calc(var(--head) + var(--step) * (var(--i) + 0.3)); }
+.way--out { top: calc(100% - var(--foot) * 0.5); }
+
+@media (min-width: 48rem) { .timeline__text { max-width: min(24em, 46vw); } }
+@media (min-width: 48rem) and (min-height: 34rem) {
+  /* --last: the clock lets go as the last step reaches the top, so the two leave together */
+  .morning { --step: 64svh; --last: 76svh; }
+  .morning__scene { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s-7); }
+  .clock { display: block; }
+  .clock__colon { display: none; }
+  .clock__face { display: block; font-size: min(var(--x-xl), 43svh); }
+  .clock.is-running .clock__face { position: sticky; z-index: 2; top: calc(47svh - var(--h)); }
+}
+@media (max-width: 767px) { .timeline__text { max-width: 88%; } .morning { --step: 50svh; --last: 62svh; } }
+@media (max-width: 59.99rem) { .timeline__title { font-size: var(--h-l); } }
+@media print { .clock { display: none; } }
+</style>

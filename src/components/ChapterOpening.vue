@@ -1,48 +1,42 @@
 <script setup lang="ts">
-defineProps<{ numeral: string; title: string; epigraph?: string }>()
+import SplitText from './SplitText.vue'
+
+/**
+ * The top of every chapter: its title across the sky at its own hour of the morning, and the
+ * line entering the page. `sky` = the part of the morning this chapter begins in ("from,to").
+ */
+withDefaults(defineProps<{ title: string; epigraph?: string; sky?: string; tall?: boolean }>(), { sky: '0.2,0.4', tall: false })
 </script>
 
 <template>
-  <div class="chapter-opening">
-    <p class="chapter-opening__numeral" aria-hidden="true">{{ numeral }}</p>
-    <h1 id="page-title" tabindex="-1" class="chapter-opening__title">
-      <span class="visually-hidden">Chapter {{ numeral }}: </span>{{ title }}
-    </h1>
-    <p v-if="epigraph" class="chapter-opening__epigraph">{{ epigraph }}</p>
-    <span class="fleuron" aria-hidden="true">❦</span>
-  </div>
+  <header class="opening" :class="{ 'opening--tall': tall }" :data-sky="sky" data-tone="night">
+    <!-- Over the title, then down the open side of the sky. -->
+    <span class="opening__way" data-way="-4" aria-hidden="true" />
+    <span class="opening__way opening__way--over" data-way="56" data-way-s="62" aria-hidden="true" />
+    <span class="opening__way opening__way--side" data-way="91" data-way-s="97" aria-hidden="true" />
+    <div class="opening__in over">
+      <h1 id="page-title" tabindex="-1" class="poster poster--l enter opening__title"><SplitText :text="title" /></h1>
+      <p v-if="epigraph" class="lead opening__epigraph enter-soft">{{ epigraph }}</p>
+      <slot />
+    </div>
+    <span class="opening__way opening__way--out" data-way="80" data-way-s="97" aria-hidden="true" />
+  </header>
 </template>
 
 <style scoped>
-.chapter-opening {
-  text-align: center;
-  padding-block: var(--space-xl) 0;
+.opening {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 82svh;
+  padding: calc(var(--nav-h) + var(--s-7)) var(--gutter) clamp(6rem, 17svh, 12rem);
+  color: var(--fg);
 }
-.chapter-opening__numeral {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--step-6);
-  line-height: 0.9;
-  color: var(--rubric);
-  letter-spacing: 0.04em;
-}
-.chapter-opening__title {
-  margin-block-start: var(--space-s);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step-5);
-  line-height: 1;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  outline: none;
-}
-.chapter-opening__epigraph {
-  margin: var(--space-m) auto 0;
-  max-width: 34ch;
-  font-style: italic;
-  font-size: var(--step-1);
-  color: var(--ink-soft);
-  text-wrap: balance;
-}
-.chapter-opening .fleuron { margin-block: var(--space-l) var(--space-m); }
+.opening--tall { min-height: 100svh; }
+.opening__title { outline: none; max-width: 12ch; margin-inline-start: -0.04em; }
+.opening__epigraph { max-width: 26em; text-wrap: balance; margin-block-start: var(--s-5); }
+.opening__way { position: absolute; left: 0; top: 24%; width: 1px; height: 1px; }
+.opening__way--over { top: 19%; }
+.opening__way--side { top: 50%; }
+.opening__way--out { top: 94%; }
 </style>

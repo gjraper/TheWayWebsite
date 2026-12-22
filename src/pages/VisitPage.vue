@@ -5,208 +5,158 @@ import { visit } from '@/content/pages/visit'
 import { site } from '@/content/site'
 import { usePageMeta } from '@/composables/usePageMeta'
 import ChapterOpening from '@/components/ChapterOpening.vue'
-import Verse from '@/components/Verse.vue'
-import CrossRef from '@/components/CrossRef.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
-import IconPin from '@/components/icons/IconPin.vue'
-import IconCalendar from '@/components/icons/IconCalendar.vue'
+import NextChapter from '@/components/NextChapter.vue'
+import SplitText from '@/components/SplitText.vue'
+import VisitMorning from '@/components/VisitMorning.vue'
+import VisitQuestions from '@/components/VisitQuestions.vue'
 import IconArrow from '@/components/icons/IconArrow.vue'
+import IconCalendar from '@/components/icons/IconCalendar.vue'
+import IconPin from '@/components/icons/IconPin.vue'
 
 const chapter = chapters.find(c => c.id === 'visit')!
 usePageMeta(chapter)
 
-/** The four practical notes, set as margin cross-references. */
-const practical = [visit.wear, visit.parking, visit.kids, visit.accessibility]
+const { sentence } = visit.whenWhere
+const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 </script>
 
 <template>
-  <div class="visit">
-    <ChapterOpening :numeral="chapter.numeral" :title="chapter.title" :epigraph="chapter.epigraph" />
+  <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.16,0.34" />
 
-    <div class="prose visit__intro">
-      <Verse drop-cap>{{ visit.intro }}</Verse>
-    </div>
-
-    <section id="when-where" class="section" aria-labelledby="when-where-heading">
-      <h2 id="when-where-heading" class="section-heading">{{ visit.whenWhere.heading }}</h2>
-      <div class="prose">
-        <Verse v-for="(v, i) in visit.whenWhere.verses" :key="i" :n="i + 1">{{ v }}</Verse>
+  <!-- When and where: one sentence, as big as the page. -->
+  <section id="when-where" class="where ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="when-where-heading">
+    <span class="way way--a" data-way="87" data-way-s="97" aria-hidden="true" />
+    <span class="way way--a2" data-way="95.2" data-way-s="97" aria-hidden="true" />
+    <div class="wrap">
+      <div class="where__top">
+        <h2 id="when-where-heading" class="heading heading--m">{{ visit.whenWhere.heading }}</h2>
+        <p class="lead" data-reveal="rise">{{ visit.intro }}</p>
       </div>
-      <p class="when-where__links">
-        <ExternalLink :href="site.address.mapsUrl" class="button"><IconPin /> {{ visit.whenWhere.directionsLabel }}</ExternalLink>
-        <a :href="site.calendarFile" class="text-link"><IconCalendar /> {{ visit.whenWhere.calendarLabel }}</a>
+      <p class="where__time poster poster--l" data-reveal="words">
+        <SplitText class="where__join" :text="sentence.gather" />{{ ' ' }}<SplitText class="where__fact red-letter" :text="sentence.time" />
       </p>
-    </section>
-
-    <span class="fleuron" aria-hidden="true">❦</span>
-
-    <section id="first-sunday" class="section" aria-labelledby="first-sunday-heading">
-      <h2 id="first-sunday-heading" class="section-heading">{{ visit.firstSunday.heading }}</h2>
-      <p class="visit__lead">{{ visit.firstSunday.intro }}</p>
-      <!-- data-motion*: hooks for the lazy motion layer (src/motion); they change nothing by themselves -->
-      <ol class="timeline" data-motion="timeline">
-        <li v-for="(step, i) in visit.firstSunday.steps" :key="i" class="timeline__step" data-motion-part="step">
-          <span class="timeline__time" data-motion-part="time">{{ 'time' in step ? step.time : '' }}</span>
-          <div class="timeline__body" data-motion-part="body">
-            <h3 class="timeline__title" data-motion-part="title">{{ step.title }}</h3>
-            <p class="timeline__text" data-motion-part="text">{{ step.text }}</p>
-          </div>
-        </li>
-      </ol>
-    </section>
-
-    <div class="section practical">
-      <CrossRef v-for="note in practical" :key="note.heading" :title="note.heading">
-        <p v-for="(v, i) in note.verses" :key="i">{{ v }}</p>
-      </CrossRef>
-    </div>
-
-    <section id="online" class="section" aria-labelledby="online-heading">
-      <h2 id="online-heading" class="section-heading">{{ visit.online.heading }}</h2>
-      <div class="prose">
-        <Verse v-for="(v, i) in visit.online.verses" :key="i">{{ v }}</Verse>
-        <p class="online__link">
-          <RouterLink :to="visit.online.link.to" class="text-link">{{ visit.online.link.label }} <IconArrow /></RouterLink>
+      <div class="where__gap" aria-hidden="true">
+        <span class="way way--b" data-way="93.5" data-way-s="96" />
+        <span class="way way--b2" data-way="54" data-way-s="44 loop" />
+      </div>
+      <div class="where__place">
+        <span class="way way--c" data-way="12 loop" data-way-s="94" aria-hidden="true" />
+        <p class="heading where__address" :class="{ 'where__address--long': sentence.street.length > 18 }" data-reveal="words">
+          <SplitText class="where__join" :text="sentence.at" />{{ ' ' }}<SplitText :text="sentence.street" />{{ ' ' }}<SplitText class="where__fact" :text="sentence.city" />
         </p>
+        <p class="actions where__actions">
+          <ExternalLink :href="site.address.mapsUrl" class="button"><IconPin /> {{ visit.whenWhere.directionsLabel }}</ExternalLink>
+          <a :href="site.calendarFile" class="link"><IconCalendar /> {{ visit.whenWhere.calendarLabel }}</a>
+        </p>
+        <p class="lead soft where__online">{{ visit.whenWhere.online }}</p>
       </div>
-    </section>
+    </div>
+    <span class="way way--d" data-way="9" data-way-s="92" aria-hidden="true" />
+  </section>
 
-    <span class="fleuron" aria-hidden="true">❦</span>
+  <VisitMorning />
 
-    <section id="questions" class="section" aria-labelledby="faq-heading">
-      <h2 id="faq-heading" class="section-heading">{{ visit.faq.heading }}</h2>
-      <div class="faq">
-        <details v-for="(item, i) in visit.faq.items" :key="i" class="faq__item">
-          <summary class="faq__q">{{ item.q }}</summary>
-          <p class="faq__a">{{ item.a }}</p>
-        </details>
+  <!-- Four things people ask themselves in the car. -->
+  <section class="notes ground ground--torn section" data-tone="morning">
+    <span class="way way--e" data-way="95" data-way-s="97" aria-hidden="true" />
+    <div class="wrap notes__list">
+      <div v-for="note in notes" :key="note.heading" class="note">
+        <h2 class="heading note__title">{{ note.heading }}</h2>
+        <div class="lead note__text"><p v-for="(v, i) in note.verses" :key="i">{{ v }}</p></div>
       </div>
-    </section>
-  </div>
+    </div>
+    <span class="way way--f" data-way="95" data-way-s="97" aria-hidden="true" />
+  </section>
+
+  <section id="online" class="online ground" data-tone="morning" aria-labelledby="online-heading">
+    <span class="way way--g" data-way="12" data-way-s="97" aria-hidden="true" />
+    <div class="wrap">
+      <div class="online__in">
+        <h2 id="online-heading" class="poster" data-reveal="words"><SplitText :text="visit.online.heading" /></h2>
+        <p v-for="(v, i) in visit.online.verses" :key="i" class="lead online__text">{{ v }}</p>
+        <p><RouterLink :to="visit.online.link.to" class="link">{{ visit.online.link.label }} <IconArrow /></RouterLink></p>
+      </div>
+    </div>
+    <span class="way way--h" data-way="13" data-way-s="97" aria-hidden="true" />
+  </section>
+
+  <section id="questions" class="questions ground ground--torn-end section" data-tone="morning" aria-labelledby="faq-heading">
+    <span class="way way--i" data-way="88 loop" data-way-s="78 loop" aria-hidden="true" />
+    <div class="wrap">
+      <h2 id="faq-heading" class="poster questions__heading" data-reveal="words"><SplitText :text="visit.faq.heading" /></h2>
+      <VisitQuestions class="questions__list" />
+    </div>
+    <span class="way way--j" data-way="95" data-way-s="97" aria-hidden="true" />
+  </section>
+
+  <NextChapter />
 </template>
 
 <style scoped>
-.visit__intro { margin-inline: auto; margin-block-end: var(--space-2xl); }
-.visit__lead { font-style: italic; color: var(--ink-soft); margin-block: calc(var(--space-s) * -1) var(--space-l); }
+.way { position: absolute; left: 0; width: 1px; height: 1px; }
 
-.when-where__links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-s) var(--space-l);
-  margin-block-start: var(--space-l);
-}
+/* --- When & Where --- */
+.where { position: relative; padding-block: var(--s-8) var(--s-9); }
+.where__top { display: grid; gap: var(--s-5) var(--s-7); }
+.where__top .lead { max-width: 22em; }
+.where__time { margin-block-start: var(--s-8); margin-inline-start: -0.04em; }
+.where__join { color: var(--fg-soft); font-weight: 340; }
+.where__fact { display: block; }
+.where__gap { position: relative; height: clamp(7rem, 19vw, 19rem); margin-inline: calc(50% - 50vw); }
+.where__actions { margin-block-start: var(--s-7); }
+.where__online { max-width: 22em; margin-block-start: var(--s-6); }
+.way--a { top: 2%; }
+.way--a2 { top: 24%; }
+.way--b { top: 6%; }
+.way--b2 { top: 50%; }
+.way--d { top: 94%; }
 
-/* "Your first Sunday": an order of service with the times in the rubric margin. */
-.timeline {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-width: var(--measure);
-}
-.timeline__step {
-  display: grid;
-  grid-template-columns: var(--col-time) 1fr;
-  gap: var(--space-m);
-  align-items: baseline;
-}
-.timeline__time {
-  font-family: var(--font-ui);
-  font-size: var(--step--2);
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-variant-numeric: lining-nums;
-  color: var(--rubric);
-  text-align: end;
-}
-.timeline__body {
-  position: relative;
-  /* + 1px: the gilt rule, drawn by ::after below instead of a border */
-  padding-inline-start: calc(var(--space-m) + 1px);
-  padding-block-end: var(--space-m);
-}
-.timeline__step:last-child .timeline__body { padding-block-end: 0; }
-/* The gilt rule and the rubric bullet are pseudo-elements so the motion layer can draw them
-   with transforms alone (it tweens --tl-rule / --tl-dot on the body; both rest at 1). */
-.timeline__body::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: 0;
-  width: 1px;
-  background: var(--gilt);
-  transform: scaleY(var(--tl-rule, 1));
-  transform-origin: top;
-}
-.timeline__body::before {
-  content: '';
-  position: absolute;
-  z-index: 1;
-  inset-inline-start: calc(var(--space-2xs) / -2 + 0.5px);
-  inset-block-start: 0.55em;
-  width: var(--space-2xs);
-  height: var(--space-2xs);
-  border-radius: 50%;
-  background: var(--rubric);
-  transform: scale(var(--tl-dot, 1));
-}
-/* Backgrounds are dropped in forced-colours mode (the rule used to be a border). */
-@media (forced-colors: active) {
-  .timeline__body::after, .timeline__body::before { background: CanvasText; }
-}
-.timeline__title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step-2);
-  line-height: 1.15;
-}
-.timeline__text { margin-block-start: var(--space-3xs); color: var(--ink-soft); }
-@media (max-width: 480px) {
-  .timeline__step { gap: var(--space-s); }
-}
+/* --- Notes --- */
+.note { display: grid; gap: var(--s-4) var(--s-7); padding-block: clamp(2rem, 4.4vw, 4.5rem); border-block-start: 1px solid var(--rule); }
+.note:last-child { border-block-end: 1px solid var(--rule); }
+.note__text { max-width: 25em; }
+.way--e { top: 12%; }
+.way--f { top: 88%; }
 
-/* Four notes: 2 × 2 on the sheet (never a 3 + 1 orphan), stacked on phones. */
-.practical { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-note)), 1fr)); }
-.practical :deep(.cross-ref__title) { font-size: var(--step-1); }
+/* --- Online --- */
+.online { position: relative; padding-block: var(--s-9); }
+.online__text { max-width: 27em; margin-block: var(--s-5) var(--s-4); }
+.way--g { top: 30%; }
+.way--h { top: 64%; }
 
-.online__link { margin-block-start: var(--space-m); }
+/* --- Questions --- */
+.questions { padding-block-start: var(--s-7); }
+.questions__heading { max-width: 8em; margin-block-end: var(--s-8); }
+.way--i { top: 6%; }
+.way--j { top: 82%; }
 
-/* FAQ — native <details>, set like numbered marginal questions. */
-.faq { max-width: var(--measure); border-top: 1px solid var(--rule); }
-.faq__item { border-bottom: 1px solid var(--rule); }
-.faq__q {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-s);
-  padding-block: var(--space-s);
-  cursor: pointer;
-  list-style: none;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step-1);
-  line-height: 1.25;
-  color: var(--ink);
+@media (max-width: 767px) {
+  .where__top .lead, .where__online, .note__text, .online__text { max-width: 92%; }
+  .where__gap { height: 10rem; }
+  .way--b { top: 0; }
+  .way--b2 { top: 24%; }
+  .way--i { top: -3.5rem; }
+  .questions__list { margin-inline-end: var(--s-3); } /* the marks stand clear of the line */
 }
-.faq__q::-webkit-details-marker { display: none; }
-.faq__q::after {
-  content: '+';
-  flex: none;
-  font-family: var(--font-display);
-  font-size: var(--step-2);
-  line-height: 1;
-  color: var(--rubric);
+@media (min-width: 48rem) {
+  .where__top { grid-template-columns: 32% 1fr; column-gap: 0; }
+  .where__place, .online__in { margin-inline-start: 32%; }
+  .notes__list { padding-inline-end: 7%; }
+  .note { grid-template-columns: 40% minmax(0, 1fr); column-gap: 0; align-items: baseline; }
+  .questions__list { margin-inline-end: 12%; }
 }
-.faq__item[open] > .faq__q::after { content: '−'; }
-.faq__q:hover { color: var(--rubric); }
-.faq__a {
-  padding-block-end: var(--space-s);
-  padding-inline-start: var(--space-m);
-  /* gilt hairline, not the rubric bar: the rubric bar is RedLetter's signature */
-  border-inline-start: 1px solid var(--gilt);
-  margin-block-end: var(--space-s);
-  font-style: italic;
-  color: var(--ink-soft);
+@media (min-width: 48rem) and (max-width: 59.99rem) {
+  .where__top .lead { max-width: 80%; }
+  .note__title { font-size: var(--h-m); }
+}
+@media (max-width: 59.99rem) {
+  /* The street stays whole: "at" takes a line of its own, as "We gather" does. */
+  .where__address { font-size: min(var(--h-l), 10vw); }
+  .where__address .where__join { display: block; }
+}
+@media (min-width: 60rem) {
+  .where__address:not(.where__address--long) { white-space: nowrap; }
+  .note { grid-template-columns: 1fr 1fr; column-gap: var(--s-7); }
 }
 </style>

@@ -1,28 +1,39 @@
+import data from '../data/home.json'
+import { fill } from '../fill'
+
+interface HomeWords {
+  welcome: string
+  heart: { heading: string; who: string; path: string; quote: string }
+  gather: { heading: string; intro: string; inPersonTitle: string; inPersonText: string; onlineTitle: string; onlineText: string }
+  joinUs: { heading: string; text: string }
+  description: string
+}
+const words = fill<HomeWords>(data)
+const { heart, gather } = words
+
+/** Home. The words are in data/home.json; pictures, links and button labels are here. */
 export const home = {
-  titlePage: {
-    kicker: 'Praise & Worship',
-    place: 'Austin · Texas',
-    welcome: 'All are welcome here.',
-  },
+  /** Under the logo. Together with it, this is the page's title. */
+  title: 'Praise & Worship',
+  welcome: words.welcome,
+  /** For search engines (chapters.ts). */
+  description: words.description,
   plate: {
     image: 'stage',
     alt: 'The sanctuary stage at The Way: drum kit, microphones and a screen reading “Sinners turned to Salvation”.',
     caption: 'The sanctuary, where we gather each Sunday',
   },
   heart: {
-    heading: 'The Heart of Our Community',
-    verses: [
-      'The Way Praise and Worship is more than just a place to gather on Sundays. It is a vibrant community dedicated to the pursuit of authentic faith and purposeful living.',
-      'We believe that every story matters and everyone has a unique path to follow.',
-    ],
-    quote: 'Your best life begins with your current life. We are here to walk that path with you, one step at a time.',
+    heading: heart.heading,
+    verses: [heart.who, heart.path],
+    quote: heart.quote,
     link: { label: 'Read our full story', to: '/about' },
   },
   gather: {
-    heading: 'Attend in-person or join us online',
-    intro: 'We gather every Sunday at 9am — all are welcome.',
-    inPerson: { title: 'In-Person', text: 'Join us on Sundays at 9am' },
-    online: { title: 'Church Online', text: 'Watch and chat with our online community Sundays at 9am' },
+    heading: gather.heading,
+    intro: gather.intro,
+    inPerson: { title: gather.inPersonTitle, text: gather.inPersonText },
+    online: { title: gather.onlineTitle, text: gather.onlineText },
     calendarLabel: 'Add Sunday worship to your calendar',
     /** Text link to the Plan Your Visit chapter. */
     visitLink: { label: 'Planning your first visit?', to: '/visit' },
@@ -30,8 +41,8 @@ export const home = {
 } as const
 
 export const joinUs = {
-  heading: 'Join Us This Sunday',
-  text: 'We would love to have you join our community. Whether in-person or online, your presence is welcome here.',
+  heading: words.joinUs.heading,
+  text: words.joinUs.text,
   cta: 'Get Directions',
   /** Secondary text link under the button, to the Plan Your Visit chapter. */
   visitLink: { label: 'Plan your first visit', to: '/visit' },

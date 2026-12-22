@@ -9,7 +9,12 @@ import { routes } from '@/router/routes'
 import CalendarPage from '@/pages/CalendarPage.vue'
 import { calendarPage } from '@/content/pages/calendar'
 import { events } from '@/content/events'
+import { site } from '@/content/site'
 import { addMonths, formatMonth, icsPath, parseDate, upcoming } from '@/lib/calendar'
+
+// A calendar of our own, so that a change to the real one never breaks these tests.
+vi.mock('@/content/data/events.json', () => import('./fixtures/words/events.json'))
+vi.mock('@/content/data/church.json', () => import('./fixtures/words/church.json'))
 
 const BUILD = parseDate(__BUILD_DATE__)
 const buildMonth = formatMonth(BUILD.year, BUILD.month)
@@ -109,6 +114,39 @@ describe('Calendar page (client)', () => {
     expect(w.find('#month-heading').text()).toBe(buildMonth)
   })
 
+  it('plays the turn of the month only after the reader turns it', async () => {
+    const w = await mountCalendar()
+    expect(w.find('.month__bar').classes()).not.toContain('is-turned')
+    expect(w.find('table').classes()).not.toContain('month-grid--ripple')
+    expect(w.find('.month__title--leaving').exists()).toBe(false)
+    // "Today" while this month is already showing changes nothing.
+    await w.findAll('button').find(b => b.text() === calendarPage.month.todayLabel)!.trigger('click')
+    expect(w.find('.month__bar').classes()).not.toContain('is-turned')
+
+    await w.find(`button[aria-label="${calendarPage.month.nextLabel}"]`).trigger('click')
+    expect(w.find('.month__bar').classes()).toContain('is-turned')
+    expect(w.find('table').classes()).toContain('month-grid--ripple')
+    const leaving = w.find('.month__title--leaving')
+    expect(leaving.text()).toBe(buildMonth)
+    expect(leaving.attributes('aria-hidden')).toBe('true')
+    await leaving.trigger('animationend')
+    expect(w.find('.month__title--leaving').exists()).toBe(false)
+  })
+
+  it('says inside the day which events are not confirmed, in words as well as by the open dot', async () => {
+    const w = await mountCalendar()
+    for (const li of w.findAll('.month-grid__event')) {
+      expect(li.text().includes(calendarPage.upcoming.draftLabel)).toBe(li.classes('is-draft'))
+    }
+  })
+
+  it('names the next service from the reader’s clock', async () => {
+    const w = await mountCalendar()
+    const next = w.find('.next')
+    expect(next.text()).toMatch(/Sunday, [A-Z][a-z]+ \d+/)
+    expect(next.find('.next__day').text()).toMatch(/^\d{1,2}$/)
+  })
+
   it('lists upcoming occurrences with an "Add to calendar" link to the event file', async () => {
     const w = await mountCalendar()
     const items = w.findAll('.upcoming__item')
@@ -138,11 +176,14 @@ describe('Calendar page (server render + hydration)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(VISITOR_NOW)
     const { html } = await renderServer()
-    expect(html).toContain(buildMonth)
-    expect(html).not.toContain('June 2030')
+    const text = html.replace(/<[^>]+>/g, '') // the month's words are split into spans
+    expect(text).toContain(buildMonth)
+    expect(text).not.toContain('June 2030')
     expect(html).toContain(`data-date="${__BUILD_DATE__}"`)
     expect(html).not.toContain('webcal://')
     expect(html).toContain('href="/calendar/all.ics"')
+    // The server doesn't know the reader's day, so the next service is only "Sundays at 9am".
+    expect(text).toContain(site.service.timeLabel)
   })
 
   it('adds valid Event JSON-LD for at most 10 upcoming occurrences', async () => {
