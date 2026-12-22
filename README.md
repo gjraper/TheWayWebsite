@@ -4,9 +4,18 @@ The website of **The Way Praise and Worship**, a nondenominational church at
 11010 Georgian Dr, Austin, TX 78753. Sunday worship at 9am, in person and on
 [Facebook Live](https://www.facebook.com/thewaypraise/).
 
-The site is designed as **"The Book of The Way"**: each page is a chapter of a Bible-style book
-lying open on a leather desk, and moving between pages turns the page. It is built with Vue 3,
-TypeScript and Vite, pre-rendered to static HTML with vite-ssg, and hosted on Vercel.
+The design is called **"First Light"**: the site is a Sunday morning, from the dark before dawn to
+nine o'clock. One line of ink runs on from the hand-lettered logo and leads through every page, one
+living sky stands behind them all, and pages change under broad brush strokes. It is built with
+Vue 3, TypeScript and Vite, pre-rendered to static HTML with vite-ssg, and hosted on Vercel. The
+animation is hand-written (no library) and the site is complete without it.
+
+Six chapters: Home, Plan Your Visit, About Us, Calendar, Watch & Listen, Sister Churches; and a blog,
+which appears in the menu with its first post.
+
+**The Desk** (`desk/`) is a companion site where church staff sign in with Google to change the words,
+keep the calendar and write blog posts, without touching code. How to try it and how to put it online:
+[docs/DESK.md](docs/DESK.md).
 
 ## Quick start
 
@@ -26,14 +35,17 @@ npm run dev        # open http://localhost:5173
 | `npm run preview` | Serve the built `dist/` locally |
 | `npm run test` | Run the Vitest unit tests |
 | `npm run typecheck` | Type-check with `vue-tsc` |
-| `npm run images` | Regenerate optimised images in `public/images` from `assets-src/images` (run after adding or replacing a photo) |
-| `npm run check` | Typecheck + tests + build — run before every pull request |
+| `npm run images` | Regenerate photos, logo, brush art and icons in `public/images` (run after adding or replacing a photo) |
+| `npm run desk` | Try the Desk on this computer (http://localhost:5299); the first time, run `npm install --prefix desk` |
+| `npm run desk:test` | Type-check, tests and a walk through the Desk in a browser |
+| `npm run check` | Typecheck + tests + build + checks on the result (sizes, security policy, missing files) — run before every pull request |
 
 ## Where things are
 
-- **Words and facts** (service time, address, beliefs, sister churches): `src/content/` — see
+- **Words and facts** (service time, address, beliefs, events, sister churches): `src/content/data/` — see
   [docs/CONTENT.md](docs/CONTENT.md) for a "I want to change… → edit this" table.
 - **Pages and components**: `src/pages/`, `src/components/`, `src/composables/`.
+- **Everything that moves**: `src/light/` (sky, line, reveals, page turn).
 - **Design tokens and styles**: `src/assets/styles/`.
 - **Original photos**: `assets-src/images/` (processed into `public/images/`).
 
@@ -74,7 +86,7 @@ Slash commands:
 | Command | Use it to… |
 |---|---|
 | `/content <change>` | Change words or facts in plain English |
-| `/new-page <name and purpose>` | Add a new chapter to the book |
+| `/new-page <name and purpose>` | Add a new chapter (page) |
 | `/verify` | Typecheck, test, build, screenshot every page, check speed and accessibility |
 | `/ship` | Commit, push the branch and open a pull request to `develop` (asks first) |
 | `/status` | See the branch, recent commits, open PRs and the plan |
@@ -86,8 +98,9 @@ QA verifier, release manager, agent factory) are described in [docs/AGENTS.md](d
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — stack, structure, data flow, build, performance budget
-- [docs/DESIGN.md](docs/DESIGN.md) — the Book of The Way design language and page-turn spec
+- [docs/DESIGN.md](docs/DESIGN.md) — the First Light design language: colour, type, the line, the light, motion
 - [docs/CONTENT.md](docs/CONTENT.md) — where every piece of copy lives; tone of voice
+- [docs/DESK.md](docs/DESK.md) — the Desk: what it does, trying it, setting it up, when something goes wrong
 - [docs/AGENTS.md](docs/AGENTS.md) — the agent factory: roster, routing, hand-off contract
-- [docs/PLAN.md](docs/PLAN.md) — redesign plan, status, backlog, open questions
+- [docs/PLAN.md](docs/PLAN.md) — plan, status, backlog, open questions
 - [docs/decisions/](docs/decisions/) — architecture decision records

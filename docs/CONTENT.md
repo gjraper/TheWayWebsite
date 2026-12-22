@@ -7,72 +7,107 @@
 
 ## Rule of thumb
 
-- **Facts** (name, address, service time, links) → `src/content/site.ts`.
-- **Words on a page** → `src/content/pages/<page>.ts`.
-- **Page titles, order and search descriptions** → `src/content/chapters.ts`.
-- **Sister churches** → `src/content/sisterChurches.ts`.
-- **Calendar events** → `src/content/events.ts`. **Recent messages (sermons)** → `src/content/sermons.ts`.
-- **Placeholders:** lines marked `// TODO(content): …` are pencilled-in copy or facts waiting
-  for the church to confirm. Search for them with `grep -rn 'TODO(content)' src/content`;
-  replace the text (or delete the entry) and remove the marker.
+Words that church staff may change are in **`src/content/data/`**, one file per page or subject.
+They are plain lists of names and texts, and the Desk (the editing app, [ADR 0008](decisions/0008-the-desk.md))
+writes the same files. What is around them stays in TypeScript.
+
+- **Words, facts, events, messages, sister churches** → `src/content/data/*.json`.
+- **Blog posts** → `src/content/blog/<address>.json`, one file per post.
+- **What a file may hold** (fields, lengths, checks) → `src/content/schema.ts`, the rulebook. A file
+  that breaks it stops the build, with a message that says where; the site that is up stays up.
+- **Labels, links, photographs, small words** (menu, buttons, footer, 404) → `src/content/ui.ts` and
+  `src/content/pages/<page>.ts`. These files also hand the words from `data/` to the pages.
 - Never put text in `.vue` files; never edit `src/content/images.generated.json` (it's generated).
 
-Facts also appear **inside sentences** (for example "Sundays at 9am" is written out in several
-places). When a fact changes, search the whole `src/content` folder for the old value, e.g.
-`grep -rniE '9 ?am|9:00|nine' src/content`, and update every hit.
+### Facts are written once
+
+Inside a sentence, write a fact as a token and the site fills it in:
+
+| Write | The site says | From |
+|---|---|---|
+| `{time}` | 9am | `data/church.json` → `service.start` |
+| `{times}` | Sundays at 9am | the same |
+| `{end}` | 10:30am | `service.end` |
+| `{early}` | 8:45am | a quarter of an hour before `service.start`: when a visitor might arrive |
+| `{address}` | the full address on one line | `address` |
+
+So a new service time is one change, in `church.json`: every sentence, the calendar files, "Next
+service" and phrases like "nine o'clock in the morning" follow (`src/lib/serviceWords.ts`). Two things do
+not: "About an hour and a half" in the first question of `visit.json`, and "a typical Sunday morning" above its
+steps, should the service ever move to the afternoon.
+The **day** is fixed in code: many sentences say "Sunday".
+
+### Waiting for the church to confirm
+
+Pencilled-in copy is listed in `src/content/data/to-confirm.json`: where it is (`at`) and the question
+to ask (`question`). When the church has answered, correct the words and remove the entry.
+`npm run check:dist` lists what is still open. An event that is not certain also has `"draft": true`.
 
 ## "I want to change…"
 
-| I want to change… | Edit this file | Field(s) |
+Files are in `src/content/data/` unless another folder is given.
+
+| I want to change… | File | Field(s) |
 |---|---|---|
-| The church's name | `src/content/site.ts` | `site.name`, `site.shortName` (running heads), `site.copyrightHolder` |
-| The tagline under the name | `src/content/site.ts` | `site.tagline` |
-| The description Google shows for the site | `src/content/site.ts` | `site.description` |
-| The street address | `src/content/site.ts` | `site.address.street`, `.city`, `.region`, `.postalCode` (the calendar files are generated from it via `events.ts`) |
-| The "Get Directions" map link | `src/content/site.ts` | `site.address.mapsUrl` |
-| The service day or time | `src/content/site.ts` | `site.service.day`, `.time` (e.g. `'9:00 AM'`), `.timeLabel` (`'Sundays at 9am'`), `.timeWords` (title page), `.shortLabel`, `.start24h`/`.end24h` (`'09:00'`/`'10:30'`, used by the calendar), `.durationMinutes` — then grep for the old time (it is repeated in `site.description`, `chapters.ts` descriptions, `pages/home.ts` → `gather`, and `pages/visit.ts` → `firstSunday`, `faq`). If the **day** changes, also check the `sunday-worship` entry's `date` in `events.ts` |
-| Where we stream online | `src/content/site.ts` | `site.service.online.platform`, `.online.url` |
-| The Facebook page link | `src/content/site.ts` | `site.social.facebook`, `.facebookVideos` (all videos) |
-| The title page words (kicker, place, welcome) | `src/content/pages/home.ts` | `home.titlePage` |
-| "The Heart of Our Community" | `src/content/pages/home.ts` | `home.heart` (`heading`, `verses[]`, `quote`, `link`) |
-| "Attend in-person or join us online" | `src/content/pages/home.ts` | `home.gather` (`intro`, `inPerson`, `online`, `calendarLabel`) |
-| "Planning your first visit?" link on Home | `src/content/pages/home.ts` | `home.gather.visitLink` |
-| "Join Us This Sunday" box | `src/content/pages/home.ts` | `joinUs` (`heading`, `text`, `cta`, `visitLink`) |
-| Plan Your Visit page (when & where, first Sunday, what to wear, parking, kids, accessibility, online, FAQ) | `src/content/pages/visit.ts` | `visit.intro`, `.whenWhere`, `.firstSunday.steps[]`, `.wear`, `.parking`, `.kids`, `.accessibility`, `.online`, `.faq.items[]` (`q`, `a`) |
-| An event on the calendar (add, change, cancel one date) | `src/content/events.ts` | the event's entry: `id` (never rename), `title`, `date`, `start`/`end` (24-hour), `allDay?`, `location?`, `description?`, `category?`, `repeat?`, `until?`, `exceptions?` (dates to skip), `draft?` (`true` = not yet confirmed: shown on the Calendar page but left out of the .ics files and search-engine data — remove it once Greg confirms) |
-| Calendar page words (intro, "Upcoming", subscribe text, weekday names) | `src/content/pages/calendar.ts` | `calendarPage` |
-| Watch & Listen page words (live line, Facebook box, "Recent Messages") | `src/content/pages/watch.ts` | `watch.live`, `.facebook`, `.messages` |
-| The list of recent messages | `src/content/sermons.ts` | each entry: `title`, `date`, `speaker`, `scripture?`, `url` (newest first) |
-| Our Beliefs intro / closing note | `src/content/pages/about.ts` | `about.beliefs.verses[]`, `.closing` ⚑ |
-| The Five Truths | `src/content/pages/about.ts` | `about.beliefs.truthsIntro`, `.truths[]` ⚑ |
-| Our Story / the pastor | `src/content/pages/about.ts` | `about.story` (`opening`, `quote`, `pastorHeading`, `pastor[]`) |
-| "Growing Together" text | `src/content/pages/sisterChurchesPage.ts` | `sisterChurchesPage.together` |
-| "Our Extended Community" intro | `src/content/pages/sisterChurchesPage.ts` | `sisterChurchesPage.community` |
-| A sister church's details | `src/content/sisterChurches.ts` | the church's entry: `name`, `service`, `lang?`, `address?`, `mapsUrl?`, `facebookUrl?` |
-| A photo's description (alt text) or caption | the page's file in `src/content/pages/` | `plate.alt`, `plate.caption`, `plate.credit?` |
-| A page's title, running head, epigraph | `src/content/chapters.ts` | `title`, `runningTitle`, `epigraph` |
-| What Google shows for one page | `src/content/chapters.ts` | `description` (≤ 155 characters) |
-| The order of pages | `src/content/chapters.ts` | order of the array (also the order of turning pages and of the Contents) — renumber `numeral`s |
-| The photo itself | see "Add or replace a photo" below | — |
+| The service time | `church.json` | `service.start`, `service.end` (24-hour, `"09:00"`) |
+| The street address, the "Get Directions" map link | `church.json` | `address` (`mapsUrl` = the link) |
+| The Facebook links | `church.json` | `links.facebook` (also where we stream), `links.facebookVideos` |
+| A page's title, the line under it, what Google shows for it | `visit`, `about`, `calendar`, `watch`, `sister-churches` `.json` | `page.title`, `page.line`, `page.description` |
+| Home: welcome line, "The Heart of Our Community", the two ways to join, "Join Us This Sunday", what Google shows | `home.json` | `welcome`, `heart`, `gather`, `joinUs`, `description` |
+| Plan Your Visit: introduction, first Sunday step by step, what to wear, parking, kids, accessibility, questions | `visit.json` | `intro`, `online`, `firstSunday.steps[]`, `wear`, `parking`, `kids`, `accessibility`, `onlineInstead`, `questions[]` |
+| Our Beliefs, the truths ⚑ | `about.json` | `beliefs` (`opening`, `truthsIntro`, `truths[]`, `closing`). If the number of truths changes, `truthsIntro` says it in words |
+| Our Story, the pastor | `about.json` | `story` |
+| An event on the calendar (add, change, call off a date) | `events.json` | `events[]`: `id` (never rename), `title`, `date`, `start`/`end`, `repeat?`, `until?`, `exceptions?` (dates of a repeating event that are called off), `cancelled?` (the whole event is called off), `location?`, `description?`, `category`, `draft?`. See below |
+| Sunday Worship on the calendar | `events.json` | `sunday`: `title`, `description`, `exceptions?` (Sundays without a service). See below. Time and place are the church facts |
+| Calendar page: introduction, "nothing else is planned", subscribe text | `calendar.json` | `intro`, `empty`, `subscribeHeading`, `subscribeText` |
+| Watch & Listen: "Join Us Live", "Recent Messages" | `watch.json` | `live`, `messages` |
+| The list of recent messages | `messages.json` | `messages[]`: `title`, `date`, `speaker`, `scripture?`, `url` (newest first) |
+| Sister Churches: "Growing Together", "Our Extended Community", the churches | `sister-churches.json` | `together`, `community`, `churches[]`: `name`, `service` (in their own language), `lang` (`en` or `es`), `address?`, `mapsUrl?`, `facebookUrl?` |
+| The church's name, where the calendar file is | `src/content/site.ts` | `site.name`, `site.shortName`, `site.copyrightHolder` |
+| Menu, footer, "Next", "In 6 days", Motion switch, page not found | `src/content/ui.ts` | `ui` |
+| Button and link labels, short headings such as "Parking", a photo's description or caption | `src/content/pages/<page>.ts` | `plate.alt`, `plate.caption`, … |
+| "Praise & Worship" beside the logo | `src/content/pages/home.ts` | `home.title`: it is drawn, see DESIGN.md §6 |
+| The order of pages | `src/content/chapters.ts` | order of the array (also of the menu and of "Next") |
+| The photo itself | see "Add or replace a photo" below | |
 
 ⚑ = theological wording. Changes are made as asked but **confirmed with Greg before publishing**.
 
-## Add a sister church
+## Blog posts
 
-Add an entry to the array in `src/content/sisterChurches.ts`:
+While `src/content/blog/` has no post, the site has no blog: no page, no menu entry. With the first
+post, "Blog" stands after Watch & Listen, and each post has the page `/blog/<file name>`.
 
-```ts
+```json
 {
-  name: 'Grace Fellowship Pflugerville',
-  service: 'Join us on Sundays at 11am',   // in the church's own language
-  address: '123 Example Rd, Pflugerville, TX 78660',   // optional
-  mapsUrl: 'https://maps.app.goo.gl/…',                 // optional, full https:// link
-  facebookUrl: 'https://www.facebook.com/…',            // optional
-  // lang: 'es',                                        // set if the service line isn't English
-},
+  "title": "…",
+  "date": "2026-12-21",
+  "author": "…",
+  "summary": "One or two sentences for the list and for shared links.",
+  "image": { "src": "/images/blog/name.webp", "width": 1600, "height": 1067, "alt": "What is in the picture" },
+  "body": "The text."
+}
 ```
 
-Only include the fields you actually know. Entries appear on the page in array order.
+- `image` is optional; the file goes in `public/images/blog/`.
+- **The text** may have paragraphs, `## headings` and `### smaller headings`, `**bold**`, `*italic*`,
+  `[links](https://…)` (or `/visit` for a page of ours), lists (`- `, `1. `), `> quotes` (set in red)
+  and a line (`---`). Anything else, HTML included, is printed as it was typed.
+- **A date in the future** keeps the post back until the first build on or after that day in Austin.
+- The file name is the post's address: never rename it once it is published.
+- The blog's own words ("Blog", its opening line, "Earlier post") are in `src/content/pages/blog.ts`.
+
+To try the blog with test posts: `BLOG_DIR=tests/fixtures/blog npm run build`, then `npm run preview`.
+Build again without it afterwards.
+
+## Call off a date
+
+Do not delete it: people who planned to come should see that it is off. The website keeps the date where it
+was, crossed out, with the word "Cancelled" (`ui.ts`).
+
+- **One date of a repeating event, or a Sunday:** add it to `exceptions`: `"exceptions": ["2026-12-27"]`.
+  For a Sunday, every place that announces the next service then also says "No service this Sunday, December 27."
+  and names the Sunday after it (`ui.ts`, `service.off` and `service.offToday`).
+- **An event on one day:** `"cancelled": true`. Calendars that people subscribed to are told as well.
 
 ## Add or replace a photo
 
@@ -99,15 +134,14 @@ Only include the fields you actually know. Entries appear on the page in array o
 
 Use `/new-page <name and purpose>`. Behind the scenes it needs three things:
 
-1. A **chapter entry** in `src/content/chapters.ts` — `id`, `path` (e.g. `/events`), `numeral`
-   (`IV`), `title`, `runningTitle`, `description`, optional `epigraph`; add the `id` to the
-   `Chapter['id']` type. Its position in the array is its place in the book.
-2. A **copy file** `src/content/pages/<name>.ts` with the page's headings, verses, quotes and
-   plate captions (copy the shape of an existing page file).
+1. A **chapter entry** in `src/content/chapters.ts` (add the `id` to the `Chapter['id']` type; its
+   position in the array is its place in the reading order), and its words in `PAGES` in `vite.config.ts`.
+2. **Words**: `src/content/data/<name>.json`, its fields in `src/content/schema.ts`, and
+   `src/content/pages/<name>.ts` for labels and photographs (copy the shape of an existing page).
 3. A **page component** `src/pages/<Name>Page.vue`, registered in `src/router/routes.ts` (this is
    the `frontend-engineer`'s part).
 
-The Contents, previous/next links and page-turn direction update automatically from the order.
+The menu, footer, "Next" link and page-turn direction update automatically from the order.
 
 ## Tone and voice
 
@@ -120,8 +154,8 @@ The site is the church's front door. Write the way the church speaks to a guest 
   no emoji, no ALL CAPS for emphasis.
 - **Concrete.** Times, places and what to expect beat adjectives ("Sundays at 9am, in person
   and on Facebook Live").
-- **Red-letter sparingly.** Rubric red italic is reserved for genuinely key statements — the
-  Five Truths, a central quote. At most about three per page; it loses power when overused.
+- **Red letters sparingly.** Red (as Bibles print the words of Jesus) is reserved for key
+  statements: the Five Truths, a central quote. At most two passages a page.
 - **Scripture** is quoted exactly from the translation already used, with its reference; never
   paraphrased or invented.
 - **Consistency.** "The Way Praise and Worship" in full on first mention, "The Way" after;

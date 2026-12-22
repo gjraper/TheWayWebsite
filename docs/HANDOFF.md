@@ -1,3 +1,9 @@
+> **Superseded on 2026-12-21.** Do not work from this file. The site has a new design, "First Light"
+> ([DESIGN.md](DESIGN.md), [ADR 0007](decisions/0007-first-light.md)), and everything still open here
+> has moved to [PLAN.md](PLAN.md). The book, the page curl and the file names below describe the
+> previous version, and so does the `TODO(content)` rule: open questions are now in
+> `src/content/data/to-confirm.json`. Kept for its background notes and the research in section 4.
+
 # Handoff — continue in Claude Code
 
 > Written 2026-12-02 at the end of a Claude (claude.ai) session, so Claude Code can pick up exactly here.

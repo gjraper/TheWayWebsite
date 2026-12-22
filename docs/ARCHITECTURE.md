@@ -2,6 +2,7 @@
 
 > Source of truth for how the site is built. Every agent reads this before changing code.
 > Keep it current: if you change structure, routing, build or deploy, update this file in the same commit.
+> How it looks and moves is in [DESIGN.md](DESIGN.md); why it changed is in [ADR 0007](decisions/0007-first-light.md).
 
 ## 1. Stack
 
@@ -9,100 +10,108 @@
 |---|---|---|
 | UI framework | **Vue 3.5** (`<script setup lang="ts">`, Composition API) | Modern, small, user-requested |
 | Build | **Vite 8** | Fast dev server, optimised production bundles |
-| Rendering | **vite-ssg** (static-site generation) | Every route is pre-rendered to real HTML → fast first paint, SEO, works without JS, ideal for Vercel static hosting |
-| Routing | **vue-router 5** (file list in `src/router/routes.ts`) | Explicit, ordered routes — order = "page order" of the book |
+| Rendering | **vite-ssg** (static-site generation) | Every route is pre-rendered to real HTML: fast first paint, SEO, works without JavaScript, ideal for Vercel static hosting |
+| Routing | **vue-router 5** (`src/router/routes.ts`) | Explicit, ordered routes: the order is the reading order |
 | Head / SEO | **@unhead/vue 3** (`useHead`) via `usePageMeta()` | Per-page title, description, canonical, Open Graph |
 | Language | **TypeScript 6**, `vue-tsc` for type-checking | Safety for agents editing the code |
-| Styling | **Plain CSS with design tokens** (`src/assets/styles/*.css`) + scoped `<style>` in SFCs | Matches the original requirement ("vanilla CSS with a structured design system"); no utility framework |
-| Fonts | **@fontsource-variable** (EB Garamond, Cormorant Garamond, Inter) — self-hosted woff2 | No third-party font CDN, no layout shift, privacy |
-| Icons | Inline SVG components (`src/components/icons/`) | Font Awesome CDN removed (was ~80 KB of CSS + webfont) |
-| Images | `scripts/optimize-images.mjs` (sharp) → responsive AVIF/WebP/JPEG in `public/images` | Professional web delivery |
-| Scroll motion | **anime.js 4** (`animejs`), subpath imports, in a lazy chunk (`src/motion/`) | Four scroll/interaction effects as progressive enhancement; never in the shared bundle, never fetched under reduced motion (§4a) |
-| Tests | **Vitest** + **@vue/test-utils** + happy-dom (unit); visual smoke via Playwright run by the `qa-verifier` agent (not a dependency) | |
-| Hosting | **Vercel** — `npm run build` → `dist/` | Same host as before |
+| Styling | **Plain CSS with design tokens** (`src/assets/styles/*.css`) + scoped `<style>` in SFCs | No utility framework |
+| Fonts | **@fontsource-variable** (Commissioner with its flare axis, Newsreader), self-hosted, latin subset | No third-party font CDN, no layout shift, privacy |
+| Motion | **Hand-written, no library** (`src/light/`): WebGL sky, 2D-canvas line, one loop, one lazy chunk | ~7 KB instead of 40–170 KB; the page never waits for it (§4) |
+| Icons | Inline SVG components (`src/components/icons/`) | |
+| Images | `scripts/optimize-images.mjs` (sharp) → responsive AVIF/WebP/JPEG; `scripts/brush-art.mjs` paints the brush textures | Professional web delivery |
+| Blog text | **markdown-it** (build time only, HTML off) in `src/lib/postHtml.ts` | Never in the site's JavaScript; the Desk's preview uses the same function |
+| Tests | **Vitest** + **@vue/test-utils** + happy-dom; screenshots by the `qa-verifier` agent (not a dependency) | |
 
 ## 2. Directory map
 
 ```
 .
 ├── CLAUDE.md                 # Entry point for Claude: you are the orchestrator; read docs first
-├── .claude/
-│   ├── agents/               # Specialist sub-agents (see docs/AGENTS.md)
-│   └── commands/             # Slash commands (/verify, /new-page, /content, /ship, /new-agent, /status)
-├── docs/
-│   ├── ARCHITECTURE.md       # ← this file
-│   ├── DESIGN.md             # "Book of The Way" design language + page-turn spec
-│   ├── CONTENT.md            # Where every piece of copy lives & how to edit it
-│   ├── AGENTS.md             # The agent factory: roster, routing, hand-off contracts
-│   ├── PLAN.md               # The redesign plan & status log
-│   └── decisions/            # ADRs (architecture decision records)
-├── assets-src/images/        # High-res ORIGINAL images (input to the image pipeline)
-├── public/                   # Served as-is (generated images, favicons, robots, manifest)
-├── scripts/                  # optimize-images.mjs (image pipeline), postbuild.mjs, check-dist.mjs (post-build checks), serve-csp.mjs (local server with vercel.json headers), lib/
-├── src/
-│   ├── main.ts               # ViteSSG entry (+ idle prefetch of lazy pages)
-│   ├── App.vue               # Desk + Book shell, page-turn host, ribbon nav
-│   ├── router/routes.ts      # Ordered "chapters" — order drives turn direction & prev/next; CalendarPage is the one lazy route
-│   ├── content/              # ALL copy & facts (site.ts, chapters.ts, events.ts, pages/*.ts) — no copy in components
-│   ├── lib/calendar.ts       # Pure calendar engine: occurrences(), upcoming(), monthGrid(), formatting, publishedEvents(), chicagoDateTime(), icsPath(), toICS() (relative imports only)
-│   ├── lib/dates.ts          # Small date basics (parseDate, makeDate, daysInMonth, formatDate with cached Intl formatters) — re-exported by calendar.ts; the only lib code in the shared bundle
-│   ├── motion/               # Lazy anime.js motion layer: install.ts (tiny gate, shared bundle), index.ts (scan on load / page-settled), quiet.ts ("quiet moment" scheduler), scan.ts, effects.ts, sequence.ts (shared clock), timing.ts (all constants + pure helpers) — see §4a
-│   ├── composables/          # pageCurl (curl engine), usePageTurn (router wiring + onPageLeave/onPageSettled hooks), usePageMeta (head/SEO), useBookNavigation (← → keys, swipe)
-│   ├── components/           # Building blocks (RunningHead, ChapterOpening, Verse, RedLetter, Plate, CrossRef, RibbonNav, TurnCorners, Colophon, BookCover, FacebookEmbed (click-to-load facade), MonthGrid (calendar table), ...)
-│   │   └── icons/
-│   ├── pages/                # One SFC per route (HomePage, VisitPage, AboutPage, CalendarPage, WatchPage, SisterChurchesPage, NotFoundPage)
-│   └── assets/styles/        # tokens.css, base.css, typography.css, page-turn.css
-├── tests/                    # Vitest unit tests
-├── index.html                # HTML shell + inline cover-seen script (runs before paint)
-├── vite/calendarPlugin.ts    # Generates /calendar/all.ics + /calendar/<id>.ics from src/content/events.ts
+├── .claude/                  # agents/ (specialists, see docs/AGENTS.md), commands/ (slash commands), launch.json (dev server)
+├── docs/                     # ARCHITECTURE (this file), DESIGN, CONTENT, AGENTS, PLAN, decisions/ (ADRs)
+├── assets-src/images/        # ORIGINALS: scenes/ (photos), logo/ (TheWayLogo.jpg and the traced the-way.svg), icon/
+├── public/                   # Served as-is: images/{scenes,logo,art,icons}, favicon, robots, manifest
+├── scripts/                  # optimize-images, brush-art, postbuild, check-dist (checks on dist/), serve-csp, lib/
+├── index.html                # HTML shell + inline script that sets data-motion before first paint
+├── vite/                     # calendarPlugin (/calendar/*.ics), blogPlugin (posts, /blog/feed.xml), checkWords (the rulebook, before every build)
+├── vite.config.ts            # Also defines __BUILD_YEAR__, __BUILD_DATE__ (YYYY-MM-DD, America/Chicago), __PAGES__, __BLOG__ and __SUNDAYS_OFF__
 ├── vercel.json               # Headers (caching, security), clean URLs
-└── vite.config.ts            # Also defines __BUILD_YEAR__ and __BUILD_DATE__ (YYYY-MM-DD, America/Chicago)
+├── tests/                    # Vitest
+├── desk/                     # The Desk: the staff's editing app, its own package and Vercel project (docs/DESK.md, ADR 0008)
+└── src/
+    ├── main.ts               # ViteSSG entry; after hydration: page turn, idle prefetch of lazy pages, import('./light')
+    ├── App.vue               # Shell: sky canvas, SiteNav, #way (<main> + SiteFooter: the line's canvas host), page-turn canvas and title
+    ├── router/routes.ts      # Ordered chapters → pages; all but Home and the 404 are lazy
+    ├── content/              # ALL copy & facts: data/*.json (editable words), blog/*.json (posts), schema.ts (the rulebook),
+    │                         #   and typed fronts: site, chapters, ui, events, sermons, sisterChurches, blog, pages/*
+    ├── light/                # Everything that moves (§4): index (loop), sky, line, reveal, wipe, gl
+    ├── composables/          # usePageTurn, motionPref, useNextService (the next service, now), useChapterKeys (← → and swipe), usePageMeta (head/SEO)
+    ├── lib/                  # Pure code: calendar (engine + .ics), dates (small, shared), nextService (countdown to Sunday), serviceWords (phrases about the time), postHtml (blog text → HTML)
+    ├── components/           # ChapterOpening, NextChapter, JoinUs, SplitText, ResponsiveImage, TheLogo, SiteNav, SiteFooter, …
+    ├── pages/                # One SFC per route: Home, Visit, About, Calendar, Watch, SisterChurches, Blog, BlogPost, NotFound
+    └── assets/styles/        # fonts, tokens, base, typography
 ```
 
 ## 3. Data flow
 
-- **Content is data.** Pages import typed objects from `src/content/`. To change a service time, address, or paragraph, agents edit `src/content/*`, never the component markup. See `docs/CONTENT.md`.
-- **Chapters** (`src/content/chapters.ts`) define the reading order: `id`, `path`, `numeral`, `title`, `runningTitle`, `description` (SEO), `epigraph?`. `routes.ts` builds the route list from `chapters` (each chapter `id` is mapped to its page component there), so nav, prev/next links and turn direction always agree. Adding a page = chapter entry (extend the `Chapter['id']` union) + `src/pages/<Name>Page.vue` + one line in `routes.ts`.
-- **Calendar**: `src/content/events.ts` (`ChurchEvent[]`) → `src/lib/calendar.ts` expands repeats (weekly; monthly nth/last weekday; `until`, `exceptions`) on plain `YYYY-MM-DD` dates, timezone-independent. The page renders the build month on the server (`__BUILD_DATE__`; the client hydrates from the same constant) and switches to the visitor's date/month in `onMounted` (also where the `webcal://` subscribe link is added); it never calls `new Date()` during setup/render. Its `Event` JSON-LD (≤ 10 upcoming occurrences, `-06:00`/`-05:00` offsets) is computed from the build date via `useHead`. `vite/calendarPlugin.ts` serialises the same events to iCalendar: `/calendar/all.ics` (subscribable feed) and `/calendar/<id>.ics` per event — served by dev middleware (editing `events.ts` restarts the dev server, since the config imports it) and emitted into `dist/calendar/` by the client build only. Event `id`s are permanent (file name + UID). **Draft events** (`draft: true` = unconfirmed) are shown on the page — in the grid and the Upcoming list, with the muted `calendarPage.upcoming.draftLabel` ("To be confirmed") instead of an "Add to calendar" link — but `publishedEvents()` keeps them out of the `.ics` files (no `<id>.ics`, not in `all.ics`) and the JSON-LD, so subscribers and search engines only ever see confirmed events. Anything `vite.config.ts` imports (`src/lib/calendar.ts`, `src/content/{events,site,chapters}.ts`) must use relative imports.
-- **Images** are referenced by *name* from content files (`plate.image`, with required `plate.alt`). `ResponsiveImage` reads `src/content/images.generated.json` to build `<picture>` with AVIF → WebP → JPEG `srcset`s and an inline blurred placeholder.
+- **Content is data.** The words people may edit are in `src/content/data/<id>.json`, exactly in the shape `src/content/schema.ts` defines; the Desk writes the same files ([ADR 0008](decisions/0008-the-desk.md)). `src/content/*.ts` and `pages/*.ts` are thin typed fronts: they fill in the `{tokens}` (`fill.ts`), add labels, links and photographs, and are what components import. See [CONTENT.md](CONTENT.md).
+- **An edit must never break the build unless it breaks the rulebook.** So the fronts *state* the type they expect (`fill<HomeWords>(data)`) instead of taking it from the file, tests do not depend on today's words, and `vite/checkWords.ts` checks every file before each build. `schema.ts` is only imported by the build, the tests and the Desk; the site imports its **types** only.
+- **Facts are derived.** `serviceWords(start, end)` makes every phrase about the time ("Sundays at 9am", "half past ten in the morning", "This evening at 6pm") from `church.json`.
+- **Chapters** (`src/content/chapters.ts`) define the reading order: `id`, `path`, `numeral`, `title`, `runningTitle`, `description` (SEO), `epigraph?`. Title, line and description come from the `page` group of each data file; `vite.config.ts` picks only those out (`__PAGES__`), because a JSON file imported by both the menu and a page would land whole in the shared JavaScript. `routes.ts` builds the routes from it, so navigation, `NextChapter` and the direction of the page turn always agree. Adding a page = chapter entry (extend the `Chapter['id']` union) + `src/pages/<Name>Page.vue` + one line in `routes.ts`.
+- **The clock.** The server never prints a time that depends on now. `ServiceTime` renders "Sundays at 9am" and fills in "In 6 days: Sunday, December 27" in `onMounted`, from the pure `nextService(now, sundaysOff)`, which always reckons in Austin time. It skips a called-off Sunday and returns it as `off`, so that `ServiceTime` and `CalendarNext` say "No service this Sunday, …" first, and `JoinUs` says it beside "Join Us This Sunday" (all through `useNextService`). The list is `__SUNDAYS_OFF__`: `vite.config.ts` picks the coming ones out of `events.json`, which would otherwise land whole in the shared JavaScript.
+- **Blog**: `vite/blogPlugin.ts` reads `src/content/blog/*.json` (or `BLOG_DIR`), checks them, leaves out those dated after the build date in Austin, and offers two kinds of virtual module: `virtual:blog` (facts of every post) and `virtual:blog/<slug>/text` (one post's HTML, a chunk each). Only `src/content/blog.ts` imports them, and only the lazy blog pages import that. `__BLOG__` is false while no post is due: then the chapter, the routes and the pages are compiled away. The route `/blog/:slug` has a guard, `openPost`, that fetches the text before the page is shown and sends an unknown address to the 404; `includedRoutes` pre-renders one page per post. `App.vue` keys `<RouterView>` by path, so post → post is a new page. `/blog/feed.xml` (Atom, newest 20) is written when there is a post; entry ids come from the slug, so they survive a change of domain. In dev, changing a post restarts the server.
+- **Calendar**: `src/content/events.ts` (`ChurchEvent[]`, from `data/events.json`) → `src/lib/calendar.ts` expands repeats (weekly; monthly nth/last weekday; `until`, `exceptions`) on plain `YYYY-MM-DD` dates, timezone-independent. **Called-off dates** (in `exceptions`, or the whole event `cancelled`) come back in their place with `cancelled: true`: the page crosses them out and says "Cancelled", the JSON-LD says `EventCancelled`, and nothing may present one as taking place. The page renders the build month on the server (`__BUILD_DATE__`; the client hydrates from the same constant) and switches to the visitor's date/month in `onMounted` (also where the `webcal://` subscribe link is added); it never calls `new Date()` during setup/render. Its `Event` JSON-LD (≤ 10 upcoming occurrences, `-06:00`/`-05:00` offsets) is computed from the build date via `useHead`. `vite/calendarPlugin.ts` serialises the same events to iCalendar: `/calendar/all.ics` (subscribable feed) and `/calendar/<id>.ics` per event — served by dev middleware (editing the events restarts the dev server, since the config imports them) and emitted into `dist/calendar/` by the client build only. Event `id`s are permanent (file name + UID). In these files an exception is an `EXDATE`; a cancelled event stays, with `STATUS:CANCELLED`, "Cancelled: " before its name (some calendar apps ignore the status) and `SEQUENCE:1`, so that a calendar that already has the event (no `SEQUENCE` means 0) takes the newer version. **Draft events** (`draft: true` = unconfirmed) are shown on the page — in the grid and the Upcoming list, with the muted `calendarPage.upcoming.draftLabel` ("To be confirmed") instead of an "Add to calendar" link — but `publishedEvents()` keeps them out of the `.ics` files (no `<id>.ics`, not in `all.ics`) and the JSON-LD, so subscribers and search engines only ever see confirmed events. Anything `vite.config.ts` imports (§7) must use relative imports.
+- **The Desk** (`desk/`) edits those same files. Its screens (Vue) build their forms from `schema.ts`; its server, one Vercel function, checks every value with `schema.ts` and makes one commit through GitHub's API, which starts a build of this site. It shares `src/content/schema.ts`, `src/lib/{calendar,dates,serviceWords,postHtml}.ts`, and the font and token styles, so a change there is a change to both: run `npm run desk:test` too. Nothing in `src/` imports from `desk/`. `npm run desk` runs it on this computer. Setup and daily use: [DESK.md](DESK.md).
+- **Images** are referenced by *name* from content files (with required alt text). `ResponsiveImage` reads `src/content/images.generated.json` to build `<picture>` with AVIF → WebP → JPEG `srcset`s and an inline blurred placeholder.
 
-## 4. Page turning (summary — full spec in DESIGN.md §4)
+## 4. The light (everything that moves)
 
-- A custom **page-curl engine** (`src/composables/pageCurl.ts`), wired to vue-router in `usePageTurn.ts`. No View Transitions dependency, so it behaves the same in every modern browser.
-- The visible page is frozen as a clone; only the rolling edge is sliced into ~12 thin 3-D slices on a moving cylinder, while the flat part is one copy behind a sliding mask and the turned-over part is one paper sheet. Everything runs on pre-computed Web Animations tracks (transform + opacity only), so the turn is compositor-driven at 60 fps.
-- Direction from chapter order: forward → current page curls away; back → previous page curls in from the left; 404/reduced motion → short cross-fade.
-- Geometry (`curlPose`, `easeTurn`, `cssTimeMs`) is pure and unit-tested in `tests/pageCurl.test.ts`.
-- Each turn lays out ~7 copies of the visible page, so `cloneVisible()` prunes what's off screen: blocks become same-height spacers, and **table rows** are pruned separately (rows below the screen are dropped; rows above keep their emptied cells at their measured height, because a `<div>` inside a table would break it). Keep pages' above-the-fold DOM lean — it is multiplied ×7 at the start of every turn (budget: `curl:prepare` → `curl:start` ≤ 50 ms, ≤ 150 ms at ×4 CPU throttle).
+One lazy chunk, `src/light/`, with **one** `requestAnimationFrame` loop. `main.ts` imports it after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If the chunk never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
 
-## 4a. Scroll motion (anime.js) — summary; design spec in DESIGN.md
+| File | Does | Notes |
+|---|---|---|
+| `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `<main>` changes size and when fonts load. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
+| `sky.ts` | One WebGL fragment shader behind the site; `day` 0 → 1 | Renders fewer pixels on its own when a device cannot keep up. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
+| `line.ts` | Samples a curve through the `data-way` points and paints bristles into 900 px canvas tiles | Tiles scroll with the page (the browser does the work); only tiles near the screen exist; each frame adds only the new ink. `samplePath` and `headFor` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
+| `reveal.ts` | Arms `data-reveal` elements, lights `data-ink` words, writes `--p` for `data-scrub` | Only elements **below the fold**, or under a covered screen at the top of a new page, are ever armed, so nothing on screen disappears; after Back, what is on the screen and above it just stands there. CSS does the moving |
+| `wipe.ts` | The painted page turn, one shader over the page | Cost does not depend on the page. A timer finishes it if frames stop (background tab) |
+| `gl.ts` | Full-screen-triangle helper and shader noise | |
 
-- **What:** four effects — the order of service unfolds (Visit timeline), red letters are written in (Five Truths, `RedLetter`), red-letter days ripple (Calendar month change), fleurons bloom (every `.fleuron`). Targets are marked with `data-motion` / `data-motion-part` attributes; components never import anything from `src/motion/`.
-- **Loading:** `main.ts` calls `installMotion()` (`src/motion/install.ts`, the only part in the shared bundle, ≈ 0.45 KB gzip). If the reader prefers reduced motion it returns and the chunk is **never fetched**; otherwise it `import()`s `src/motion/index.ts` on idle, and only once the page has been still for 700 ms. All anime.js imports live in that chunk and use subpaths (`animejs/animation`, `/timeline`, `/utils`, `/events`, `/text`, `/easings/spring`). If the chunk fails to load, pages stay exactly as pre-rendered.
-- **No flashes:** an effect may only *arm* (hide/pose) an element that is entirely below the viewport **and** below the deepest point the reader has scrolled to (`quiet.ts` `depthSeen`); it then plays once on scroll-in. Anything already passed is never armed. The one exception is the Calendar ripple, which answers the reader's own click and sets its start state in a `MutationObserver` callback (before paint).
-- **Nothing happens while scrolling.** Fetch, scan, arming and tidy-up all run in *quiet moments* (`quiet.ts`: an idle callback, no scroll or touch / wheel / pointer-down / key input for 700 ms — so a short pause mid-scroll starts nothing —, no animation playing, ≥ 8 ms idle time left; `setTimeout` fallback where `requestIdleCallback` is missing). First-use costs (word segmenter, first `splitText`, first timeline and tweens, the spring solve) are paid in five tiny warm-up jobs. Elements are then armed one at a time, in page order, and **stepwise — one small step per quiet moment** (split the sentence; build the paused animation; last of all hide it, add an inline `will-change: transform, opacity` so the layer exists before it moves, and attach the scroll trigger). If the reader reaches an element between steps, the steps so far are undone and it is left as rendered. An armed scroll trigger never carries a transform itself (anime measures it with `getBoundingClientRect`; a posed box would fire early) — the fleuron waits by opacity alone. Entering the screen only calls `play()`, so scrolling never drops a frame (§6). **An element the reader reaches before it was armed simply shows as rendered, with no effect** — a visitor who scrolls straight away gets the page without motion. After an animation, its inline styles and the `will-change` hint are removed in the next quiet moment.
-- **Lists:** Timeline steps and Truths each trigger themselves (lists can be taller than a phone screen); `sequence.ts` keeps items that are on screen together one after another, but squeezes the queue so nothing in view waits more than `SEQUENCE_MAX_WAIT` (400 ms).
-- **Printing:** on `beforeprint` / the `print` media query everything is undone exactly as on page-leave, so armed content always prints; `rescan()` arms nothing while the `print` media query matches.
-- **Page turns:** `usePageTurn.ts` exposes `onPageLeave(cb)` (just before the page is frozen for a turn), `onPageSettled(cb)` (turn finished, or no turn) and `isPageTurning()`. The motion layer undoes everything on leave (animations, scroll observers, split text, inline styles — so the curl engine always clones the page exactly as Vue rendered it) and rescans on settled. Nothing runs during a turn; `pageCurl.ts` knows nothing about it.
-- **Only `transform`/`opacity`** are animated. Rules that "draw" are pseudo-elements scaled through CSS variables set only by the motion layer (`--tl-rule`, `--tl-dot` on the timeline, `--rl-bar` on `RedLetter`; all default to 1).
-- **Text:** word-by-word effects use anime's `splitText` (`accessible: true`: words are `aria-hidden`, a visually hidden full sentence remains) and put Vue's original text nodes back when done — copy is never altered. Armed sentences are already split in the DOM while they wait below the fold.
-- **Preview with Reduce Motion on (dev server only):** open any URL with `?motion=on`; lasts until the tab is reloaded without it. Compiled out of production builds. Page turns still follow the OS setting.
-- **anime.js is pinned to v4** (the vendored agent skill in `.agents/skills/animejs` documents v4; v5 exists). Known 4.5 gotchas: use `spring()` not the deprecated `createSpring()`; `splitText().revert()` rebuilds nodes via `innerHTML`; `Timeline.revert()` is unreliable — `scan.ts` does its own undo.
+### The page turn (`src/composables/usePageTurn.ts`)
+
+1. `beforeResolve`: `onPageLeave` hooks run, then the painter **covers** the screen (0.56 s) while the router waits.
+2. The router swaps the page and, still under the paint, calls `placePage` (its `scrollBehavior`): a new visit starts at the top or at its `#anchor`; Back and Forward return to where the reader was (vue-router keeps the places). In the same tick we focus `#page-title`, and run the `onPageSwapped(covered)` hooks: the light scans the new page.
+3. The painter **reveals** (0.76 s), then `onPageSettled` runs.
+
+- Direction (`turnDirection`) comes from the chapter order.
+- Calm motion, no WebGL, or a back gesture the system already animates: the page just changes.
+- `usePageTurn` knows the painter only as an interface; `src/light/wipe.ts` registers itself with `setPainter`.
+- **Only the latest navigation lifts the paint.** Rapid clicks share one cover. A navigation that is cancelled or refused uncovers the old page and brings it back to life (`onPageSwapped` runs for it too). A painter or hook that throws never stops a navigation. All of this is in `tests/pageTurn.test.ts`; keep it that way.
+- If a lazy page cannot be fetched (typically: the site was published again since the tab was opened), the browser loads that address the ordinary way.
+
+### Motion preference (`src/composables/motionPref.ts`)
+
+- `<html data-motion="full|calm">`, set before first paint by the inline script in `index.html`: the reader's own choice (`localStorage` `tw-motion`, the switch in the footer and menu) wins over the system's Reduce Motion setting. No JavaScript: no attribute, nothing moves.
+- **Hydration:** the production build takes over the pre-rendered page (`{ hydration: true }` in `main.ts`), so the logo is written once and an open question stays open. The first client render must equal the server's: put times and dates in `onMounted`, use `useId()`, and never leave a lone space as the last thing in an element (the HTML minifier drops it).
+- **If the GPU context is lost,** `gl.ts` rebuilds it; until then `has-sky` comes off `<html>` and the CSS sky takes over, and page turns are plain swaps.
+- All motion CSS is written under `[data-motion='full']`, never under a media query. In code, ask `isCalm()`; to react to the switch, `onMotionChange()`.
 
 ## 5. Build & deploy
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server (http://localhost:5173) |
-| `npm run build` | `vue-tsc --noEmit && vite-ssg build` → `dist/` with one pre-rendered HTML file per route, hashed & minified JS/CSS, critical CSS inlined; then `postbuild.mjs` and `check-dist.mjs` — so a CSP hash mismatch also fails the Vercel build instead of deploying a page whose inline script is blocked |
-| `npm run preview` | Serve `dist/` locally on http://localhost:4173 |
-| `npm run typecheck` | `vue-tsc --noEmit` |
-| `npm run test` | Vitest unit tests |
-| `npm run images` | Regenerate `public/images` from `assets-src/images` (run after adding/replacing any photo) |
+| `npm run build` | Typecheck, `vite-ssg build` → `dist/` (one pre-rendered HTML file per route, hashed JS/CSS, critical CSS inlined), then `postbuild.mjs` (removes `.vite`, writes `version.json`) and `check-dist.mjs`. A failed check also fails the Vercel build |
+| `npm run preview` | Serve `dist/` on http://localhost:4173 |
+| `npm run typecheck` / `npm run test` | `vue-tsc --noEmit` / Vitest |
+| `npm run images` | Regenerate `public/images` from `assets-src/images`: photos, logo SVGs, brush art, icons (run after adding or replacing a photo) |
 | `npm run check` | typecheck + tests + build + `check:dist` (what `/verify` runs) |
-| `npm run check:dist` | `scripts/check-dist.mjs` — post-build checks on `dist/*.html` (see "Content-Security-Policy" below) |
-| `npm run preview:csp` | Build, then serve `dist/` on http://localhost:4180 with **every header from `vercel.json`** (CSP included), `cleanUrls` and `404.html` → use it to test the security policy locally |
+| `npm run check:dist` | The checks on `dist/` alone (below) |
+| `npm run preview:csp` | Build, then serve `dist/` on http://localhost:4180 with **every header from `vercel.json`** (CSP included), `cleanUrls` and `404.html` |
 
-**Vercel**: framework preset "Vite", build `npm run build`, output `dist`. `vercel.json` sets `cleanUrls`, immutable caching for `/assets/*` (Vite-hashed) and `/images/scenes/*` (content-hashed by the image pipeline), 7-day caching for logo/icons, `text/calendar` for `*.ics` (the `/(.*).ics` rule also matches the generated `/calendar/*.ics`), and security headers (CSP, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) on `/(.*)`. `scripts/postbuild.mjs` removes `dist/.vite` so build manifests are never deployed. Set the production origin in `site.url` (or `VITE_SITE_URL` on Vercel) to emit canonical + Open Graph URLs. Node ≥ 22.
+**`scripts/check-dist.mjs`** fails on: an inline script the CSP would block, `on*=` attributes, `NaN` in the HTML (words that somebody typed may say "NaN"), a chapter, blog post or `404.html` that is not pre-rendered, a `{time}`-like token left unfilled, an `<img>` without `alt`/`width`/`height`, a named image/script/stylesheet that does not exist, or a size over budget (§6). It **lists** every open question in `src/content/data/to-confirm.json` as a warning. Add a check by appending to `CHECKS`; its pure helpers are in `scripts/lib/dist-html.mjs` and tested. They read the pages with a real HTML parser (`parse5`) and judge our own markup, never the words: a post may say `<script>` or `/images/x.jpg` without stopping the website.
+
+**Vercel**: framework preset "Vite", build `npm run build`, output `dist`. `vercel.json` sets `cleanUrls`, immutable caching for `/assets/*` (hashed by Vite) and `/images/scenes/*` (hashed by the image pipeline), 7-day caching for logo, icons, art and blog pictures, `no-store` for `version.json`, `text/calendar` for `*.ics`, and security headers on `/(.*)`: CSP, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS. `dist/version.json` holds `{ "commit": … }` (`VERCEL_GIT_COMMIT_SHA`, or null elsewhere): the Desk reads it to see that a change is live. A post with a future date appears with the first build on or after its day; the Desk therefore refuses to publish one before its day. Set the production origin in `site.url` (or `VITE_SITE_URL` on Vercel) to emit canonical + Open Graph URLs. Node ≥ 22.
 
 ### Content-Security-Policy
 
@@ -114,31 +123,39 @@ font-src 'self'; connect-src 'self'; frame-src https://www.facebook.com; form-ac
 base-uri 'self'; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests
 ```
 
-- **Scripts:** only our own files plus **one hashed inline script** — the `cover-seen` snippet in `index.html`. vite-ssg minifies the HTML, so the hash is of the snippet **as it appears in `dist/*.html`**, not as written in `index.html`. vite-ssg emits no `window.__INITIAL_STATE__` script (we don't use SSR state); JSON-LD (`type="application/ld+json"`, the Calendar's events) is data, not script, and needs no hash.
+- **Scripts:** only our own files plus **one hashed inline script** — the snippet in `index.html` that decides full or calm motion before first paint. vite-ssg minifies the HTML, so the hash is of the snippet **as it appears in `dist/*.html`**, not as written in `index.html`. vite-ssg emits no `window.__INITIAL_STATE__` script (we don't use SSR state); JSON-LD (`type="application/ld+json"`, the Calendar's events and blog posts) is data, not script, and needs no hash.
 - **Styles:** `'unsafe-inline'` is required for beasties' inlined critical CSS and Vue `:style` bindings. beasties runs with its default `preload` mode (`<link rel=preload as=style>` in `<head>`, the real stylesheet `<link>` at the end of `<body>`); never use `'swap'`, `'media'`, `'js'` or `'js-lazy'` — they add `onload=` handlers or inline scripts that the CSP blocks.
 - **Frames:** only `https://www.facebook.com` (the click-to-load Page Plugin in `FacebookEmbed.vue`; it serves `/plugins/page.php` directly, no redirect to `web.`/`m.facebook.com`). What Facebook loads *inside* its iframe is governed by Facebook's own policy. `frame-ancestors 'self'` matches `X-Frame-Options: SAMEORIGIN`.
 - **No third-party connections:** fonts, images and the lazy Calendar chunk are all same-origin. `.ics` and `webcal://` links are navigations, not fetches. If a form service is added (#7), add its endpoint to `form-action` / `connect-src`.
-- **`npm run check:dist`** (`scripts/check-dist.mjs`, a list of named checks) fails the check if any inline `<script>` in `dist/*.html` (no `src`, not JSON) has a hash missing from the CSP — it prints the `'sha256-…'` to add — and on any `on*=` attribute or `NaN` in the HTML. It warns about hashes in the CSP that no longer match anything.
+- **`npm run check:dist`** fails if any inline `<script>` in `dist/*.html` (no `src`, not JSON) has a hash missing from the CSP — it prints the `'sha256-…'` to add — and on any `on*=` attribute. It warns about hashes that no longer match anything.
 - **When you change the inline snippet in `index.html`:** run `npm run check`; copy the `'sha256-…'` that `check:dist` prints into `script-src` in `vercel.json`, replacing the old hash (the build never rewrites `vercel.json` — Vercel reads it from the repo); run `npm run check` again, then `npm run preview:csp` and confirm the browser console shows no CSP errors.
 
-## 6. Performance budget (enforced by the `qa-verifier` agent)
+## 6. Performance budget
 
-- Total JS (gzip) per page ≤ 60 KB; CSS ≤ 25 KB gzip.
-- **Lazy-route exception — Calendar.** Every page is statically imported (instant turns) except `CalendarPage`, which is `() => import(...)` in `routes.ts` so its grid/list code and the event data stay out of the shared bundle. `main.ts` prefetches the chunk (JS + CSS) with `requestIdleCallback` (1.5 s `setTimeout` fallback) once the first page is ready, so the turn to the Calendar is still instant; if it isn't fetched yet, vue-router resolves the lazy component *before* `beforeResolve`, so the curl simply starts after the fetch. vite-ssg pre-renders `/calendar` normally and adds a `modulepreload` for the chunk, so direct loads hydrate cleanly. The Calendar page itself is therefore allowed shared bundle + its chunk (≈ 5 KB gzip JS + ≈ 1.4 KB CSS) over the 60 KB line. Pages in the shared bundle that only print a date (Watch & Listen) import `formatDate` from `src/lib/dates.ts`, **never** from `src/lib/calendar.ts` — importing the engine from an eager page would pull all of it into the shared bundle (it cost ≈ 1 KB gzip). The Calendar chunk builds its `Intl` formatters when it is loaded (`warmFormatters()`, i.e. during the idle prefetch), because constructing one costs tens of ms on a throttled CPU — never let that land inside a page turn.
-- **Lazy-chunk exception — motion.** `motion-*.js` (anime.js + the effects, ≈ 25 KB gzip) is fetched in a quiet moment after the page is interactive, is not `modulepreload`ed, and is never fetched under `prefers-reduced-motion`; it does not count toward the 60 KB line. Keep anime.js out of the shared bundle and out of the Calendar chunk. The shared `app-*.js` is at ≈ 59.6 KB gzip — about 0.4 KB of headroom, so the next addition to it needs a trim first.
-- Photos: AVIF (+ WebP only when smaller than JPEG) + JPEG at 640/960/1280/1600 px, never upscaled, file names carry a content hash. Budget: **640-px AVIF ≤ 80 KB; largest AVIF ≤ 200 KB** per photo.
-- All photos: `width`/`height` (or aspect-ratio) set, `loading="lazy"` except the first plate on Home (`fetchpriority="high"`).
-- **Scrolling must hold 60 fps on low-end hardware** (measured: rAF frame times while scrolling /about with Chrome CPU throttling ×4 desktop / ×6 mobile → median 16.7 ms, zero frames > 33 ms). Rules that keep it that way:
-  - Never `background-attachment: fixed`; fixed backdrops go on a `position: fixed` layer (`body::before`) with `transform: translateZ(0)`.
-  - Never live SVG filters (`feTurbulence`) or `filter:` on large/scrolling elements; textures are pre-rendered tiles in `public/images/textures` (generated by `npm run images`).
-  - No `backdrop-filter`, `mix-blend-mode` or animated `box-shadow` on anything that scrolls; animate only `transform`/`opacity`.
+Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a blog; with one, shared JavaScript is 0.5 KB more.
+
+| What | Budget | Now |
+|---|---|---|
+| Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 56.7 KB (about 2 KB more if every field were filled to its limit) |
+| `light-*.js` (lazy) | ≤ 12 KB | 7.7 KB |
+| CSS, heaviest page | ≤ 25 KB | 10.4 KB (`/calendar`) |
+
+- Vue's Options API is compiled out (`vite.config.ts`): write `<script setup>` only.
+- **Lazy pages.** Home and the 404 come with the first load; every other page is its own chunk with its own words (2–7 KB JS each), so no edit there can push the shared JavaScript over its budget. `prefetchLazyPages()` fetches them when the browser is idle, so turns stay instant. vue-router resolves lazy components *before* `beforeResolve`, so the paint only starts once the page is there. Pages that just print a date import `src/lib/dates.ts`, **never** `src/lib/calendar.ts`. The chunk builds its `Intl` formatters when it loads (`warmFormatters()`), not mid page turn.
+- **Photos** (checked by `asset-optimizer`, not by the script): 640-px AVIF ≤ 80 KB, largest AVIF ≤ 200 KB; never upscaled; `loading="lazy"` unless in the first screen.
+- **Scrolling and page turns hold 60 fps** on mid-range phones (check with CPU throttling ×4). To keep it so:
+  - Animate `transform` and `opacity`; `mask-position` only for one-off sweeps.
+  - Everything scroll-linked goes through the one loop in `src/light/`: no scroll listeners of your own, no layout reads per frame.
+  - Never `background-attachment: fixed`, live SVG filters, `filter:` on large scrolling elements, `backdrop-filter` or animated `box-shadow` on anything that scrolls.
 - Lighthouse targets: Performance ≥ 95, Accessibility 100, Best Practices 100, SEO 100.
 
 ## 7. Conventions
 
 - Components: PascalCase SFCs, `<script setup lang="ts">`, props typed with `defineProps<{...}>()`.
-- Pages are imported statically in `routes.ts`; lazy-load a page only to stay inside the §6 JS budget, and then add it to `lazyPages` there so it is prefetched on idle (currently only the Calendar).
-- No copy in components; no colours/sizes outside `tokens.css` (use `var(--token)`).
-- Every interactive element is keyboard-reachable with a visible focus style.
-- External links: `rel="noopener"` + `target="_blank"` via the `ExternalLink` component.
+- **SSR-safe:** no `window`/`document` at module top level or unguarded in `setup`; no `new Date()` during render.
+- Every page has exactly one `h1#page-title[tabindex="-1"]` (`ChapterOpening` provides it), headings that never skip a level, and, except Home and the 404, ends with `<NextChapter />`. `tests/pages.test.ts` checks every route.
+- No copy in components; no colours, fonts or sizes outside `tokens.css` (use `var(--token)`).
+- Every interactive element is keyboard-reachable with a visible focus style and at least `--touch` tall.
+- External links go through `ExternalLink` (`rel="noopener"`, new tab, announced).
+- Anything `vite.config.ts` imports, directly or not (`src/lib/{calendar,dates,serviceWords,postHtml}.ts`, `src/content/{schema,site,fill,events,ui}.ts`, `src/content/pages/blog.ts`), uses relative imports: the `@/` alias does not exist there.
 - Commits: conventional style (`feat:`, `fix:`, `content:`, `docs:`, `chore:`).
