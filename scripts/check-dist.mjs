@@ -1,23 +1,49 @@
 // Post-build checks on dist/ (run by `npm run check` after the build; `npm run check:dist` alone).
 // Each check is a named entry in CHECKS returning { errors, warnings, notes }; any error → exit 1.
-// Add new checks (pre-rendered routes, budgets, <img> attributes, TODO(content) markers…) by
-// appending to CHECKS. Never rewrite vercel.json here: Vercel reads it from the repo.
+// Add a check by appending to CHECKS. Budgets are the ones in docs/ARCHITECTURE.md §6.
+// Never rewrite vercel.json here: Vercel reads it from the repo.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { countNaN, cspDirective, cspFromVercel, cspHash, inlineHandlers, inlineScripts } from './lib/dist-html.mjs'
+import { gzipSync } from 'node:zlib'
+import {
+  chapterPaths, countNaN, cspDirective, cspFromVercel, cspHash, elements, feedPosts, incompleteImages,
+  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, pageAssets, pageFiles, routeFile,
+} from './lib/dist-html.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST = join(ROOT, 'dist')
 const VERCEL = join(ROOT, 'vercel.json')
+const CONTENT = join(ROOT, 'src/content')
 
-/** Every .html file under dist/, with its contents. */
+/** Gzip budgets in KB (1 KB = 1024 bytes). */
+const BUDGET = { sharedJs: 60, light: 12, css: 25 }
+const kb = bytes => bytes / 1024
+/** A file that is missing weighs nothing here: another check names it. */
+const gz = url => (existsSync(join(DIST, url)) ? kb(gzipSync(readFileSync(join(DIST, url)), { level: 9 }).length) : 0)
+const sum = urls => urls.reduce((n, u) => n + gz(u), 0)
+const budget = (label, size, max) => {
+  const text = `${label}: ${size.toFixed(1)} KB gzip (budget ${max})`
+  return size > max ? { errors: [text] } : { notes: [text] }
+}
+const merge = results => Object.fromEntries(['errors', 'warnings', 'notes'].map(k => [k, results.flatMap(r => r[k] ?? [])]))
+
+/** Did somebody write "NaN" in the words of the site or in a post? Then it is no sign of a broken number. */
+function typedNaN() {
+  const dirs = [join(CONTENT, 'data'), process.env.BLOG_DIR ? resolve(ROOT, process.env.BLOG_DIR) : join(CONTENT, 'blog')]
+  return dirs.filter(d => existsSync(d)).some(d => readdirSync(d).some(f => f.endsWith('.json') && readFileSync(join(d, f), 'utf8').includes('NaN')))
+}
+
+/** Every .html file under dist/: its contents, and its elements as a browser reads them. */
 function htmlFiles(dir = DIST) {
   const out = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, entry.name)
     if (entry.isDirectory()) out.push(...htmlFiles(p))
-    else if (entry.name.endsWith('.html')) out.push({ file: relative(DIST, p), html: readFileSync(p, 'utf8') })
+    else if (entry.name.endsWith('.html')) {
+      const html = readFileSync(p, 'utf8')
+      out.push({ file: relative(DIST, p), html, page: elements(html) })
+    }
   }
   return out.sort((a, b) => a.file.localeCompare(b.file))
 }
@@ -31,8 +57,8 @@ const CHECKS = [
       if (!csp) return { errors: ['vercel.json has no Content-Security-Policy on the "/(.*)" rule'] }
       const allowed = new Set(cspDirective(csp, 'script-src') ?? cspDirective(csp, 'default-src') ?? [])
       const seen = new Map() // hash → files
-      for (const { file, html } of pages) {
-        for (const body of inlineScripts(html)) {
+      for (const { file, page } of pages) {
+        for (const body of inlineScripts(page)) {
           const h = cspHash(body)
           if (!seen.has(h)) seen.set(h, { files: [], body })
           seen.get(h).files.push(file)
@@ -56,8 +82,8 @@ const CHECKS = [
     name: 'No inline event handlers (on*= attributes)',
     run({ pages }) {
       const errors = []
-      for (const { file, html } of pages) {
-        for (const { attr, tag } of inlineHandlers(html)) errors.push(`${file}: ${attr}= in ${tag}`)
+      for (const { file, page } of pages) {
+        for (const { attr, tag } of inlineHandlers(page)) errors.push(`${file}: ${attr}= in ${tag}`)
       }
       return { errors }
     },
@@ -66,11 +92,79 @@ const CHECKS = [
     name: 'No NaN in rendered HTML',
     run({ pages }) {
       const errors = []
-      for (const { file, html } of pages) {
-        const n = countNaN(html)
+      const typed = typedNaN()
+      for (const { file, page } of pages) {
+        const n = countNaN(page, typed)
         if (n) errors.push(`${file}: "NaN" appears ${n}×`)
       }
       return { errors }
+    },
+  },
+  {
+    name: 'Every route is pre-rendered',
+    run({ pages }) {
+      const html = new Map(pages.map(p => [p.file, p.page]))
+      const chapters = chapterPaths(readFileSync(join(CONTENT, 'chapters.ts'), 'utf8'))
+      if (!chapters.length) return { errors: ['no chapter paths found in src/content/chapters.ts'] }
+      // Without a post there is no feed and no blog; with one, the feed names every page it needs.
+      const feed = join(DIST, 'blog/feed.xml')
+      // (It lists the newest twenty; the older ones are counted from the pages themselves.)
+      const posts = existsSync(feed) ? [...new Set([...feedPosts(readFileSync(feed, 'utf8')), ...[...html.keys()].filter(f => f.startsWith('blog/')).map(f => `/${f.slice(0, -5)}`)])] : []
+      const routes = [...chapters.filter(p => p !== '/blog' || posts.length), ...posts]
+      const errors = []
+      if (!posts.length && html.has('blog.html')) errors.push('blog.html: a blog without posts')
+      for (const route of [...routes, '/404']) {
+        const file = routeFile(route)
+        if (!html.has(file)) errors.push(`${route}: dist/${file} is missing`)
+        else if (!html.get(file).some(e => e.name === 'h1' && e.attrs.id === 'page-title')) errors.push(`${file}: no <h1 id="page-title"> in the HTML`)
+      }
+      if (existsSync(join(DIST, '.vite'))) errors.push('dist/.vite would be published: run scripts/postbuild.mjs')
+      return { errors, notes: [`${routes.length - posts.length} chapters${posts.length ? ` + ${posts.length} posts` : ''} + 404`] }
+    },
+  },
+  {
+    name: 'Every church fact is filled in ({time}, {times}, {end}, {early}, {address})',
+    run({ pages }) {
+      // A blog post is printed as it was typed, whatever is in it.
+      return { errors: pages.filter(p => !p.file.startsWith('blog')).flatMap(({ file, html }) => openTokens(html).map(t => `${file}: ${t}`)) }
+    },
+  },
+  {
+    name: 'Every <img> has alt, width and height',
+    run({ pages }) {
+      return { errors: pages.flatMap(({ file, page }) => incompleteImages(page).map(i => `${file}: ${i.src} has no ${i.missing.join(', ')}`)) }
+    },
+  },
+  {
+    name: 'Every image, script and stylesheet named in the pages exists',
+    run({ pages }) {
+      const css = readdirSync(join(DIST, 'assets')).filter(f => f.endsWith('.css')).map(f => ({ file: `assets/${f}`, files: localFiles(readFileSync(join(DIST, 'assets', f), 'utf8')) }))
+      return {
+        errors: [...pages.map(({ file, page }) => ({ file, files: pageFiles(page) })), ...css].flatMap(({ file, files }) => files.filter(u => !existsSync(join(DIST, u))).map(u => `${file}: ${u} does not exist`)),
+      }
+    },
+  },
+  {
+    name: 'Size budgets',
+    run({ pages }) {
+      const results = []
+      const assets = readdirSync(join(DIST, 'assets'))
+      const home = pages.find(p => p.file === 'index.html')
+      if (home) results.push(budget('shared JavaScript', sum(pageAssets(home.page).js), BUDGET.sharedJs))
+      const light = assets.filter(f => /^light-.*\.js$/.test(f)).map(f => `assets/${f}`)
+      results.push(light.length ? budget('light (sky, line, page turn)', sum(light), BUDGET.light) : { errors: ['no light-*.js chunk: has src/light moved into the shared bundle?'] })
+      if (home && pageAssets(home.page).js.some(u => /\/light-/.test(u))) results.push({ errors: ['the light chunk is loaded up front; it must stay a lazy import'] })
+      const heaviest = pages.map(p => ({ file: p.file, size: sum(pageAssets(p.page).css) })).sort((a, b) => b.size - a.size)[0]
+      if (heaviest) results.push(budget(`CSS (heaviest page, ${heaviest.file})`, heaviest.size, BUDGET.css))
+      const each = assets.filter(f => /\.(js|css)$/.test(f)).map(f => `${f} ${gz(`assets/${f}`).toFixed(1)}`)
+      return merge([...results, { notes: [`each file, KB gzip: ${each.join(' · ')}`] }])
+    },
+  },
+  {
+    name: 'Words waiting for the church to confirm (src/content/data/to-confirm.json)',
+    run() {
+      const warnings = openQuestions(JSON.parse(readFileSync(join(CONTENT, 'data/to-confirm.json'), 'utf8')))
+      return { warnings, notes: warnings.length ? [`${warnings.length} still open (they do not stop the build)`] : [] }
     },
   },
 ]
