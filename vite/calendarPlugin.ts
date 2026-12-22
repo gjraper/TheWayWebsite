@@ -16,7 +16,7 @@
 import type { Plugin } from 'vite'
 import { calendarFiles, type ChurchEvent, type ICSOptions } from '../src/lib/calendar'
 
-export interface CalendarPluginOptions extends Pick<ICSOptions, 'url' | 'dtstamp' | 'refresh'> {
+export interface CalendarPluginOptions extends Pick<ICSOptions, 'url' | 'dtstamp' | 'refresh' | 'cancelledLabel'> {
   events: readonly ChurchEvent[]
   /** Name of the subscribable feed (`X-WR-CALNAME` in all.ics). */
   feedName: string

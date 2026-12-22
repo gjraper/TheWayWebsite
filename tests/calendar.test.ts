@@ -123,9 +123,20 @@ describe('occurrences', () => {
     ])
   })
 
-  it('honours until (inclusive) and exceptions', () => {
-    const e: ChurchEvent = { ...sunday, until: '2026-12-27', exceptions: ['2026-12-20'] }
-    expect(dates(occurrences([e], '2026-12-01', '2027-02-01'))).toEqual(['2026-12-06', '2026-12-13', '2026-12-27'])
+  it('honours until (inclusive)', () => {
+    expect(dates(occurrences([{ ...sunday, until: '2026-12-20' }], '2026-12-01', '2027-02-01'))).toEqual(['2026-12-06', '2026-12-13', '2026-12-20'])
+  })
+
+  const called = (events: ChurchEvent[]) => occurrences(events, '2026-12-14', '2026-12-31').map(o => `${o.date}${o.cancelled ? ' off' : ''}`)
+  it('keeps a called-off date in its place, and says that it is off', () => {
+    expect(called([{ ...sunday, exceptions: ['2026-12-20'] }])).toEqual(['2026-12-20 off', '2026-12-27'])
+    expect(called([{ ...christmasEve, cancelled: true }])).toEqual(['2026-12-24 off'])
+    expect(called([{ ...sunday, cancelled: true }])).toEqual(['2026-12-20 off', '2026-12-27 off'])
+  })
+  it('a called-off date on which nothing would have been is nothing', () => {
+    expect(called([{ ...sunday, until: '2026-12-20', exceptions: ['2026-12-22', '2026-12-27'] }])).toEqual(['2026-12-20'])
+    expect(called([{ ...christmasEve, exceptions: ['2026-12-24'] }])).toEqual(['2026-12-24']) // only `cancelled` calls off a single event
+    expect(called([{ ...christmasEve, cancelled: false }])).toEqual(['2026-12-24'])
   })
 
   it('one-off events appear only on their date', () => {
@@ -327,6 +338,20 @@ describe('toICS', () => {
     expect(day).toContain('EXDATE;VALUE=DATE:20270320\r\n')
   })
 
+  it('writes a cancelled event as a newer version of the same event, and says it in the name', () => {
+    const plain = toICS([christmasEve], { dtstamp: '2026-12-02', cancelledLabel: 'Cancelled' }).split('\r\n')
+    const off = toICS([{ ...christmasEve, cancelled: true }], { dtstamp: '2026-12-02', cancelledLabel: 'Cancelled' }).split('\r\n')
+    expect(off.filter(l => !plain.includes(l))).toEqual(['SEQUENCE:1', 'STATUS:CANCELLED', 'SUMMARY:Cancelled: Christmas Eve Service'])
+    expect(plain.filter(l => !off.includes(l))).toEqual(['SUMMARY:Christmas Eve Service'])
+  })
+
+  it('a series whose first date is called off still starts there (EXDATE takes it out)', () => {
+    const out = toICS([{ ...firstFriday, exceptions: ['2027-01-01'] }], { dtstamp: '2026-12-02' })
+    expect(out).toContain('DTSTART;TZID=America/Chicago:20270101T190000\r\n')
+    expect(out).toContain('EXDATE;TZID=America/Chicago:20270101T190000\r\n')
+    expect(out).not.toMatch(/STATUS|SEQUENCE/)
+  })
+
   it('is deterministic for a given dtstamp', () => {
     expect(toICS([sunday], { dtstamp: '2026-12-02' })).toBe(toICS([sunday], { dtstamp: '2026-12-02' }))
   })
@@ -335,6 +360,10 @@ describe('toICS', () => {
     const withUrl = toICS([{ ...sunday, url: 'https://www.facebook.com/thewaypraise/' }], { dtstamp: '2026-12-02' })
     expect(withUrl).toContain('\r\nURL:https://www.facebook.com/thewaypraise/\r\n')
     expect(toICS([sunday], { dtstamp: '2026-12-02' })).not.toMatch(/\r\nURL:/)
+    // The page's address is for events without one of their own: iCalendar allows a single URL.
+    const url = 'https://www.example.org/calendar'
+    expect(toICS([sunday], { dtstamp: '2026-12-02', url })).toContain(`\r\nURL:${url}\r\n`)
+    expect(toICS([{ ...sunday, url: 'https://www.facebook.com/thewaypraise/' }], { dtstamp: '2026-12-02', url }).match(/\r\nURL:/g)).toHaveLength(1)
   })
 
   it('rejects unsafe ids', () => {

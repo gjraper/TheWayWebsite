@@ -43,8 +43,10 @@ export interface ChurchEvent {
   repeat?: Repeat
   /** YYYY-MM-DD, inclusive — last possible date of a repeating series. */
   until?: string
-  /** YYYY-MM-DD dates on which a repeating event does not take place. */
+  /** YYYY-MM-DD dates on which a repeating event does not take place. They stay on the page, as cancelled. */
   exceptions?: string[]
+  /** Called off altogether. It stays on the page and in the .ics files, marked as cancelled. */
+  cancelled?: boolean
   /**
    * Unconfirmed (pencilled in). Shown on the Calendar page (marked "to be confirmed"), but
    * excluded from the .ics files (`calendarFiles`) and the page's schema.org JSON-LD, so
@@ -57,6 +59,8 @@ export interface Occurrence {
   event: ChurchEvent
   /** YYYY-MM-DD */
   date: string
+  /** It was to be on this date and does NOT take place. Whoever shows it must say so. */
+  cancelled?: true
 }
 
 export interface MonthGridDay {
@@ -136,7 +140,7 @@ function dateInZone(instant: Date, timeZone: string): string {
 /* Expanding events into occurrences                                                           */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Dates (within the inclusive range) on which `event` takes place, ascending. */
+/** Dates (within the inclusive range) of `event`, called-off ones included, ascending. */
 function eventDates(event: ChurchEvent, from: string, to: string): string[] {
   const first = event.date
   parseDate(first) // validate
@@ -144,10 +148,9 @@ function eventDates(event: ChurchEvent, from: string, to: string): string[] {
   const lower = first > from ? first : from
   if (lower > last) return []
 
-  const skip = new Set(event.exceptions ?? [])
   const out: string[] = []
   const push = (d: string) => {
-    if (d >= lower && d <= last && !skip.has(d)) out.push(d)
+    if (d >= lower && d <= last) out.push(d)
   }
 
   const repeat = event.repeat
@@ -175,14 +178,18 @@ const startKey = (e: ChurchEvent) => (e.allDay || !e.start ? '' : e.start)
 
 /**
  * Every occurrence of `events` between `from` and `to` (inclusive, "YYYY-MM-DD"), expanding
- * repeats and honouring `until` and `exceptions`. Sorted by date, then start time, then title.
+ * repeats and honouring `until`. Sorted by date, then start time, then title. A date that was called
+ * off is in its place with `cancelled: true`: a visitor who looks for it must find out that it is off.
  */
 export function occurrences(events: readonly ChurchEvent[], from: string, to: string): Occurrence[] {
   parseDate(from)
   parseDate(to)
   const out: Occurrence[] = []
   for (const event of events) {
-    for (const date of eventDates(event, from, to)) out.push({ event, date })
+    for (const date of eventDates(event, from, to)) {
+      const off = event.cancelled || (event.repeat && event.exceptions?.includes(date))
+      out.push(off ? { event, date, cancelled: true } : { event, date })
+    }
   }
   return out.sort(
     (a, b) =>
@@ -197,7 +204,8 @@ export function occurrences(events: readonly ChurchEvent[], from: string, to: st
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
 
 /**
- * The next `count` occurrences on or after `from`, looking ahead at most `horizonDays`.
+ * The next `count` occurrences on or after `from` (called-off ones too, marked `cancelled`),
+ * looking ahead at most `horizonDays`.
  */
 export function upcoming(
   events: readonly ChurchEvent[],
@@ -295,7 +303,7 @@ export function weekdayNames(width: 'long' | 'short' | 'narrow' = 'short', local
 export interface ICSOptions {
   /** Calendar name shown by subscribing apps (`X-WR-CALNAME`). Use for the whole feed. */
   calName?: string
-  /** Page URL added to every event (`URL`). */
+  /** Page URL (`URL`) of every event that has none of its own. */
   url?: string
   /**
    * `DTSTAMP` for every event: "YYYY-MM-DD" (midnight UTC) or "YYYYMMDDTHHMMSSZ".
@@ -304,6 +312,8 @@ export interface ICSOptions {
   dtstamp?: string
   /** Suggested refresh interval for subscribers, e.g. "PT12H" (`REFRESH-INTERVAL`, `X-PUBLISHED-TTL`). */
   refresh?: string
+  /** The word put before the name of a cancelled event, for calendar apps that ignore its STATUS. */
+  cancelledLabel?: string
 }
 
 const PRODID = '-//The Way Praise and Worship//Website//EN'
@@ -414,7 +424,7 @@ function normaliseStamp(stamp: string | undefined): string {
 function firstInstance(event: ChurchEvent): string {
   if (event.repeat?.freq !== 'monthly') return event.date
   const horizon = addDays(event.date, 400)
-  return eventDates({ ...event, exceptions: [] }, event.date, horizon)[0] ?? event.date
+  return eventDates(event, event.date, horizon)[0] ?? event.date
 }
 
 function validate(event: ChurchEvent): void {
@@ -432,6 +442,9 @@ function veventLines(event: ChurchEvent, stamp: string, opts: ICSOptions): strin
   const timed = !event.allDay && !!event.start
   const date = firstInstance(event)
   const lines = ['BEGIN:VEVENT', `UID:${event.id}@${UID_DOMAIN}`, `DTSTAMP:${stamp}`]
+  // The same event, one version further (none = 0): a calendar that already has it must take this one,
+  // also when both were written on the same day and so have the same DTSTAMP.
+  if (event.cancelled) lines.push('SEQUENCE:1', 'STATUS:CANCELLED')
 
   if (timed) {
     lines.push(`DTSTART;TZID=${TIMEZONE}:${icsLocal(date, event.start!)}`)
@@ -450,12 +463,13 @@ function veventLines(event: ChurchEvent, stamp: string, opts: ICSOptions): strin
     }
   }
 
-  lines.push(`SUMMARY:${escapeText(event.title)}`)
+  const label = event.cancelled && opts.cancelledLabel
+  lines.push(`SUMMARY:${escapeText(label ? `${label}: ${event.title}` : event.title)}`)
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`)
   if (event.description) lines.push(`DESCRIPTION:${escapeText(event.description)}`)
-  if (event.url) lines.push(`URL:${event.url}`)
+  const url = event.url ?? opts.url // an event may have only one
+  if (url) lines.push(`URL:${url}`)
   if (event.category) lines.push(`CATEGORIES:${event.category.toUpperCase()}`)
-  if (opts.url) lines.push(`URL:${opts.url}`)
   lines.push('END:VEVENT')
   return lines
 }
