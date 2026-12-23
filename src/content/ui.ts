@@ -30,6 +30,12 @@ export const ui = {
     today: site.service.today,
     tomorrow: `Tomorrow at ${site.service.timeShort}`,
     inDays: 'In {n} days',
+    /** When it is a special service: two halves, and only between them may the line break. {time} is an hour such as “5pm”, {title} its name on the calendar. */
+    special: {
+      today: ['Today at {time}:', '{title}'],
+      tomorrow: ['Tomorrow at {time}:', '{title}'],
+      days: ['In {n} days:', '{title}, {time}'],
+    },
     /** Said as well when the Sunday that would have been next is called off. */
     off: 'No service this Sunday, {date}.',
     offToday: 'No service today, {date}.',

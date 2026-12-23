@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createHead } from '@unhead/vue/client'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { defineComponent, type Component } from 'vue'
+import { createSSRApp, defineComponent, type Component } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { SHAPES } from '@/light/shapes'
 import { routes } from '@/router/routes'
 import HomePage from '@/pages/HomePage.vue'
 import VisitPage from '@/pages/VisitPage.vue'
 import WatchPage from '@/pages/WatchPage.vue'
+import CalendarPage from '@/pages/CalendarPage.vue'
 import CalendarNext from '@/components/CalendarNext.vue'
 import FacebookEmbed from '@/components/FacebookEmbed.vue'
 import JoinUs from '@/components/JoinUs.vue'
@@ -21,6 +23,7 @@ import { sermons } from '@/content/sermons'
 import { sisterChurches } from '@/content/sisterChurches'
 import { fullAddress, site } from '@/content/site'
 import { ui } from '@/content/ui'
+import type { SpecialService } from '@/lib/calendar'
 
 // Tests look for content, roles and structure, not class names: the design may change under them.
 async function mountPage(component: Component, path = '/') {
@@ -117,8 +120,10 @@ describe('Home', () => {
 
 const sundaysOff = vi.hoisted(() => [] as string[])
 vi.mock('@/content/sundaysOff', () => ({ sundaysOff }))
+const specialServices = vi.hoisted(() => [] as SpecialService[])
+vi.mock('@/content/specialServices', () => ({ specialServices }))
 describe('Next service line', () => {
-  afterEach(() => { vi.useRealTimers(); sundaysOff.length = 0 })
+  afterEach(() => { vi.useRealTimers(); sundaysOff.length = 0; specialServices.length = 0 })
   it.each([
     ['2026-12-21T15:00:00Z', `${ui.service.inDays.replace('{n}', '6')}: Sunday, December 27, ${site.service.timeShort}`],
     ['2026-12-26T18:00:00Z', ui.service.tomorrow],
@@ -147,6 +152,32 @@ describe('Next service line', () => {
     }
     // Staff's own heading there is “Join Us This Sunday”.
     expect(read(await mountPage(JoinUs))).toContain(words.replace('{date}', 'December 27'))
+  })
+
+  it.each([
+    ['2026-12-21T09:00:00-06:00', 'In 3 days: Christmas Eve Service, 5pm'],
+    ['2026-12-23T16:00:00-06:00', 'Tomorrow at 5pm: Christmas Eve Service'],
+    ['2026-12-24T10:00:00-06:00', 'Today at 5pm: Christmas Eve Service'],
+    ['2026-12-24T17:30:00-06:00', ui.service.live],
+  ])('names a special service that comes before the Sunday (at %s), on Home and large on the Calendar', async (now, words) => {
+    specialServices.push({ date: '2026-12-24', start: '17:00', title: 'Christmas Eve Service' })
+    vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] })
+    const home = await mountPage(HomePage), calendar = await mountPage(CalendarPage, '/calendar')
+    expect(read(home.find('header'))).toContain(`${ui.service.label} ${words}`)
+    expect(read(calendar.find('header'))).toMatch(/24 ?Next service ?Thursday, December 24/)
+    expect(read(calendar.find('header')).endsWith(words)).toBe(true)
+    home.unmount()
+    calendar.unmount()
+  })
+  it('prints the name of a special service as it was typed, and only once the day is known', async () => {
+    specialServices.push({ date: '2026-12-24', start: '17:30', title: 'Carols $& {time}' })
+    vi.useFakeTimers({ now: new Date('2026-12-24T10:00:00-06:00'), toFake: ['Date'] })
+    expect(await renderToString(createSSRApp(ServiceTime))).toContain(site.service.timeLabel)
+    const w = mount(ServiceTime)
+    expect(read(w)).toContain(site.service.timeLabel) // as the server's
+    await w.vm.$nextTick()
+    expect(read(w)).toContain('Today at 5:30pm: Carols $& {time}')
+    w.unmount()
   })
 })
 

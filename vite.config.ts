@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 // Relative imports only below: the `@/` alias doesn't exist while the config itself is loaded.
-import { TIMEZONE, todayIn } from './src/lib/calendar'
+import { specialServicesFrom, TIMEZONE, todayIn } from './src/lib/calendar'
 import about from './src/content/data/about.json'
 import calendar from './src/content/data/calendar.json'
 import sisterChurches from './src/content/data/sister-churches.json'
@@ -32,6 +32,8 @@ const PAGES = { visit: visit.page, about: about.page, calendar: calendar.page, w
 
 /** Sundays still to come that are called off. "Next service" is on every page and needs only these, not all the events. */
 const SUNDAYS_OFF = (events.find(e => e.id === 'sunday-worship')?.exceptions ?? []).filter(d => d >= BUILD_DATE)
+/** … and the special services that may come before a Sunday, such as Christmas Eve. */
+const SPECIAL_SERVICES = specialServicesFrom(events, BUILD_DATE)
 
 export default defineConfig({
   plugins: [
@@ -54,6 +56,7 @@ export default defineConfig({
     __PAGES__: JSON.stringify(PAGES),
     __BLOG__: JSON.stringify(posts.length > 0),
     __SUNDAYS_OFF__: JSON.stringify(SUNDAYS_OFF),
+    __SPECIAL_SERVICES__: JSON.stringify(SPECIAL_SERVICES),
   },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

@@ -12,6 +12,8 @@ declare const __BLOG__: boolean
 
 /** Sundays (YYYY-MM-DD) without a service, from the build date on, picked out of the events by vite.config.ts. */
 declare const __SUNDAYS_OFF__: string[]
+/** Services beside the Sunday one, from the build date on, picked out of the events in the same way. */
+declare const __SPECIAL_SERVICES__: import('./src/lib/calendar').SpecialService[]
 
 /** Written by vite/blogPlugin.ts. */
 declare module 'virtual:blog' {

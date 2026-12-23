@@ -60,7 +60,7 @@ Good to know for everyone who uses it:
   publish, that date stays on the website's calendar, crossed out, with the word "Cancelled", so nobody
   comes to a locked church. This is so for one date of an event that repeats, for a Sunday, and for an
   event with a single date. "Put it back" undoes it.
-  When it is a Sunday, the website also says so wherever it names the next service, and names the Sunday after it.
+  When it is a Sunday, the website also says so wherever it names the next service, and names the next one that takes place.
   *Removing* an event is something else ("Take it off the calendar altogether", at the end of the event's own
   screen): then it is gone from the calendar without a word. Remove only what was a mistake; cancel what
   people may be planning to come to.

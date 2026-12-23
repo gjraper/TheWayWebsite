@@ -10,7 +10,7 @@ import { useNextService } from '@/composables/useNextService'
  * reader's clock writes the day in once mounted (its room is kept, so nothing jumps). When this Sunday
  * is called off, that is said first.
  */
-const { next, day, notice } = useNextService()
+const { next, day, special, notice } = useNextService()
 const words = computed(() => {
   const n = next.value
   if (!n) return site.service.timeLabel
@@ -28,7 +28,8 @@ const words = computed(() => {
     <p class="next__words ui">
       <span class="next__label">{{ ui.service.label }}</span>
       <span v-if="day" class="subheading">{{ day }}</span>
-      <span :class="next ? 'next__when' : 'subheading'">{{ words }}</span>
+      <span v-if="special" class="next__when"><span class="next__half">{{ special[0] }}</span> <span class="next__half">{{ special[1] }}</span></span>
+      <span v-else :class="next ? 'next__when' : 'subheading'">{{ words }}</span>
     </p>
   </div>
 </template>
@@ -47,6 +48,8 @@ const words = computed(() => {
 }
 .next__words { display: grid; gap: var(--s-1); margin-block-start: var(--s-4); font-size: var(--t-ui); }
 .next__label, .next__off { color: var(--accent); }
+.next__when { max-width: 21em; }
+.next__half { display: inline-block; }
 .next__off { max-width: 16em; margin-block-start: var(--s-7); }
 .next__off + .next { margin-block-start: var(--s-6); }
 @media (min-width: 60rem) {
@@ -55,4 +58,10 @@ const words = computed(() => {
   .next__off { position: absolute; bottom: 100%; max-width: none; margin-block: 0 var(--s-5); }
   .next__day { font-size: min(var(--x-xl) * 0.9, 36svh); } /* in a low window the line passes over it, too */
 }
+/* On a small laptop the line comes down close beside these words, closer still in a low window: what is long takes two lines there. */
+@media (min-width: 60rem) and (max-width: 79.99rem) {
+  .next__words .subheading { max-width: 31vw; }
+  .next__when { max-width: 15em; }
+}
+@media (min-width: 60rem) and (max-width: 79.99rem) and (max-height: 38rem) { .next__words .subheading { max-width: 28.8vw; } }
 </style>
