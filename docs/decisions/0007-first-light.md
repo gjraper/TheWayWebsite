@@ -1,6 +1,6 @@
 # 0007 — "First Light" replaces "The Book of The Way"
 
-- **Status:** Proposed (built on `feature/first-light`; Greg decides)
+- **Status:** Accepted for `develop` (Greg, 2026-12-22). It goes live on `main` when Greg says so
 - **Date:** 2026-12-21 · Supersedes 0006 (page curl) and the visual language of the first redesign
 
 ## Context

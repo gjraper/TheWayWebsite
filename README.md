@@ -101,6 +101,7 @@ QA verifier, release manager, agent factory) are described in [docs/AGENTS.md](d
 - [docs/DESIGN.md](docs/DESIGN.md) — the First Light design language: colour, type, the line, the light, motion
 - [docs/CONTENT.md](docs/CONTENT.md) — where every piece of copy lives; tone of voice
 - [docs/DESK.md](docs/DESK.md) — the Desk: what it does, trying it, setting it up, when something goes wrong
+- [docs/DOMAIN.md](docs/DOMAIN.md) — the plan for a web address of the church's own
 - [docs/AGENTS.md](docs/AGENTS.md) — the agent factory: roster, routing, hand-off contract
 - [docs/PLAN.md](docs/PLAN.md) — plan, status, backlog, open questions
 - [docs/decisions/](docs/decisions/) — architecture decision records

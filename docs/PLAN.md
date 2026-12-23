@@ -3,8 +3,9 @@
 > Status log. Tick items in the same commit that completes them. `/status` summarises this file.
 > Production is `main` on Vercel; nothing goes there without Greg's explicit OK.
 
-**Current phase:** First Light, on `feature/first-light` (committed, not pushed yet). The previous
-design, "The Book of The Way", stays untouched on `feature/animejs-animations`.
+**Current phase:** First Light is on `develop` (asked for by Greg on 2026-12-22), and Vercel shows it on
+a preview link. Production still shows the old site. The previous design, "The Book of The Way", stays
+untouched on `feature/animejs-animations`.
 
 ## First Light ([ADR 0007](decisions/0007-first-light.md), [DESIGN.md](DESIGN.md))
 
@@ -16,15 +17,22 @@ design, "The Book of The Way", stays untouched on `feature/animejs-animations`.
 - [x] `check:dist`: size budgets, pre-rendered routes, images, missing files, CSP hash, words still to confirm
 - [x] Docs describe First Light
 - [x] Plan Your Visit, About Us, Calendar, Watch & Listen, Sister Churches, 404 rebuilt in First Light
-- [x] Shared JavaScript back under 60 KB (57.5): About, Watch and Sister Churches load lazily like the Calendar
+- [x] Shared JavaScript back under 60 KB: About, Watch and Sister Churches load lazily like the Calendar
 - [x] The line runs into the footer and writes the logo on every page (Greg's idea, 2026-12-21; replaces the cross that ended Home)
-- [ ] Remove what the old design left behind: `Colophon`, `CrossRef`, `Plate`, `RedLetter`, `RibbonNav`, `RunningHead`, `TurnCorners`, `Verse` in `src/components/`; `public/images/textures/`; `the-way-ink.png`, `the-way-gilt.png`, `the-way-480.jpg` in `public/images/logo/`
+- [x] On its way the line writes a cross and musical notes (chosen by Greg, 2026-12-22; DESIGN.md §4)
+- [x] It writes near the lower edge of the screen, at any speed (Greg, 2026-12-22)
+- [x] Fast on old machines, looking the same ([ADR 0009](decisions/0009-light-on-old-machines.md))
+- [ ] **Greg chooses the backdrop**: A (the hills, as now), B (North Austin at dawn: the skyline far off, trees, low houses and offices) or C (B with the UT Tower and West Campus). All three can be tried on the branch `feature/austin-backdrop`. If it is B or C: take out the switch (`src/light/ab.ts`), slim the hills out of `sky.ts` so that the light chunk is under 12 KB again, measure the contrast of all pages, and describe it in DESIGN.md §1
+- [ ] Remove what the old design left behind: `Colophon`, `CrossRef`, `Plate`, `RedLetter`, `RibbonNav`, `RunningHead`, `TurnCorners`, `Verse` in `src/components/`; `public/images/textures/`; `the-way-ink.png`, `the-way-gilt.png`, `the-way-480.jpg` in `public/images/logo/`; and the guide to the removed animation library, `.agents/skills/animejs/`
 - [ ] Update `CLAUDE.md`, `.claude/agents/` and `.claude/commands/` (they still describe the Book). A patch is prepared; it needs Greg's OK because these files steer Claude
 - [ ] Full `/verify`: every route at 390, 820 and 1440 px, calm motion, no JavaScript, print
-- [ ] Safari and Firefox; a real iPhone and a real Android phone
+- [ ] A real iPhone and a real Android phone, the older the better. (Safari's engine and Firefox were tested on this Mac on 2026-12-22; Safari here is 18.1, from October 2024, so the newest one is still to be seen)
+- [ ] Larger text on a small phone: when a reader sets it to 125 % or more, some long words in titles ("extravagant", "December", "International") are wider than the screen, and the page can be pushed sideways. At normal size nothing is
+- [ ] Small things the last check found (2026-12-22), none of them new: on paper "Praise & Worship" at the top of Home is almost invisible (the print rules in `base.css` darken `.logo`, not `.lettering`); without JavaScript the bar has light letters on light ground further down a page (`SiteNav.vue`); a link clicked while the page is being painted over leaves the focus on `body`; switching motion off in the middle of the five truths on About loses the reader's place
 - [ ] Lighthouse: Performance ≥ 95, Accessibility 100, Best Practices 100, SEO 100
-- [ ] **Greg decides** whether First Light replaces the Book
-- [ ] Release: PR → `develop`, preview on phone and desktop, PR `develop` → `main` with Greg's OK, smoke test
+- [x] Into `develop`
+- [ ] **Greg looks at the preview**, on the phone too, and decides whether it goes live
+- [ ] Release: PR `develop` → `main` with Greg's OK, smoke test
 
 ## The Desk and the blog ([DESK.md](DESK.md), [ADR 0008](decisions/0008-the-desk.md))
 
@@ -44,13 +52,14 @@ calendar and write blog posts. Asked for by Greg on 2026-12-21.
 
 ## Copy to confirm (Greg / pastor)
 
-23 questions are open. They are in `src/content/data/to-confirm.json`; `npm run check:dist` lists them, and
+22 questions are open. They are in `src/content/data/to-confirm.json`; `npm run check:dist` lists them, and
 the Desk shows them on its first screen with "Yes, this is right" and "Change it".
 
 - [ ] **Events**: midweek Bible study, monthly prayer night, community meal, Christmas Eve, Watch Night: do they happen, when, where? Until confirmed they show "To be confirmed" and stay out of the calendar files. **Christmas Eve is first**
-- [ ] **Plan Your Visit**: arrival time, order of service, parking, children, step-free entrance and restrooms, sign-up, music, giving, prayer after the service
+- [ ] **Plan Your Visit**: arrival time, order of service, children, step-free entrance and restrooms, sign-up, music, giving, prayer after the service
 - [ ] **Recent messages**: all four are placeholders; real titles, dates, speakers and video links
 - [ ] **Watch & Listen**: can people comment and ask for prayer during the stream?
+- [ ] **Google listing for The Way**: Google Maps does not know the church (looked up on 2026-12-22), so "Get Directions" opens the bare address, and its pin stands on the building next door, where 1a Iglesia Apostolica de la Fe en Cristo Jesus meets. Greg's rule: the link leads to the business or stays as it is, never to a bare pin. So the church makes a free Google Business Profile, sets the pin on the main building, and then `address.mapsUrl` in `church.json` becomes the link of that listing. The sister churches keep theirs
 
 ## Carried over from the hand-off
 
@@ -62,7 +71,7 @@ the Desk shows them on its first screen with "Yes, this is right" and "Change it
 
 ## Backlog / ideas
 
-- Domain, sitemap and `Sitemap:` line in `robots.txt` (see open questions)
+- Sitemap and `Sitemap:` line in `robots.txt`, once there is a domain ([DOMAIN.md](DOMAIN.md), step 7)
 - New app icon: the favicon is still the wooden cross from the old site; the brushed T of the logo would match
 - `Church` JSON-LD for service time and address (`Event` JSON-LD is done on /calendar)
 - Share image per chapter
@@ -72,12 +81,11 @@ the Desk shows them on its first screen with "Yes, this is right" and "Change it
 
 ## Open questions for Greg
 
-1. **Production domain** — not obtained yet (Greg will provide it). When it arrives: set `site.url`
-   in `src/content/site.ts` (or `VITE_SITE_URL` on Vercel), add a sitemap + `Sitemap:` line in
-   `robots.txt`, and re-verify the Open Graph tags.
+1. **Production domain** — not obtained yet. The plan, step by step, with prices and who does what:
+   [DOMAIN.md](DOMAIN.md). Greg decides on the name, who owns it and where to buy it.
 2. **Contact / prayer form** — do you want one? Which provider, and who receives the messages?
 3. **Online giving** — which provider, if any?
-4. **First Light or the Book** — which design goes live?
+4. **Going live** — when may First Light replace the old site on `main`?
 
 ---
 
