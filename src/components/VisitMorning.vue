@@ -94,7 +94,7 @@ onBeforeUnmount(() => watching?.disconnect())
 .morning__intro { margin-block-start: var(--s-5); }
 
 .timeline { list-style: none; padding: 0; }
-.timeline__step { display: grid; align-content: start; justify-items: start; min-height: var(--step); }
+.timeline__step { display: grid; align-content: start; justify-items: start; min-height: var(--step); padding-block-end: var(--s-6); } /* (in a low window the text fills the step) */
 .timeline__step:last-child { min-height: var(--last); }
 .timeline__time { margin-block-start: var(--s-3); font-weight: 340; }
 .timeline__time:empty { display: none; }
@@ -132,7 +132,7 @@ onBeforeUnmount(() => watching?.disconnect())
 /* Phones: the clock stands on the dark hills below the steps. */
 @media screen and (max-width: 47.99rem) and (min-height: 34rem) {
   [data-motion='full'] .clock.is-running { display: block; position: sticky; bottom: 3svh; z-index: 2; pointer-events: none; }
-  .clock__face { margin-inline-end: 11vw; }
+  .clock__face { margin-inline-end: 11vw; font-size: min(var(--x-xl), 30vw); } /* (with larger text "10:30" would be wider than the screen) */
 }
 
 .morning__sunrise { position: absolute; inset: auto 0 0; height: calc(var(--foot) + var(--last) + 16svh); pointer-events: none; }
@@ -154,7 +154,7 @@ onBeforeUnmount(() => watching?.disconnect())
   .clock__face { display: block; font-size: var(--clock); }
   .clock.is-running .clock__face { position: sticky; z-index: 2; top: calc(47svh - var(--h)); }
 }
-@media (max-width: 767px) { .timeline__text { max-width: 88%; } .morning { --step: 50svh; --last: 62svh; } }
+@media (max-width: 47.99rem) { .timeline__text { max-width: 88%; } .morning { --step: 50svh; --last: 62svh; } }
 @media (max-width: 59.99rem) { .timeline__title { font-size: var(--h-l); } }
 @media print { .clock { display: none; } .timeline { margin-inline-end: 0; } }
 </style>

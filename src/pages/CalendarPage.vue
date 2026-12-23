@@ -272,7 +272,7 @@ useHead({
         </p>
       </div></div>
       <span class="way way--turn" data-way="84 half:0.9" data-way-s="97" aria-hidden="true" />
-      <span class="way way--out" data-way="89" data-way-s="98" aria-hidden="true" />
+      <span class="way way--out" data-way="89" data-way-s="97" aria-hidden="true" />
     </section>
 
     <NextChapter />
@@ -307,7 +307,7 @@ useHead({
 .calendar .calendar__opening { padding-block: 11.5rem 5.5rem; min-height: 0; }
 @media (min-width: 60rem) {
   /* (in a low window the line still passes over the date) */
-  .calendar .calendar__opening { padding-block-end: 18.5svh; min-height: max(88svh, 38rem); }
+  .calendar .calendar__opening { padding-block-end: max(18.5svh, 7rem); min-height: max(88svh, 38rem); }
 }
 
 /* With "No service this Sunday" the words reach down over the sunrise on a phone: a bank of night stands behind them. */
@@ -324,7 +324,7 @@ useHead({
 .month__poster { position: relative; }
 .month__title { margin-inline-start: -0.04em; }
 .month__title :deep(.w:nth-child(2)) { font-size: var(--h-s); letter-spacing: -0.02em; line-height: 1; color: var(--fg-soft); vertical-align: baseline; }
-@media (max-width: 959px) { .month__title :deep(.w:nth-child(2)) { display: block; margin-block-start: calc(0.35em - var(--tail)); margin-inline-start: 0.1em; } }
+@media (max-width: 59.99rem) { .month__title :deep(.w:nth-child(2)) { display: block; margin-block-start: calc(0.35em - var(--tail)); margin-inline-start: 0.1em; } }
 .month__title--leaving { display: none; position: absolute; inset: 0 auto auto 0; }
 .month__controls { display: flex; align-items: center; gap: var(--s-3); margin-block-start: var(--s-5); }
 .month__nav { width: 3.5rem; justify-content: center; padding: 0; font-size: var(--h-s); }
@@ -336,22 +336,29 @@ useHead({
 .month__legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); }
 .month__draft::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.55em; border: 1.5px solid currentColor; border-radius: 50%; }
 .spine--top { top: 0; }
+/* over the first letter of the month's name, which grows with the window */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .month .spine--top { top: -1.5rem; } }
 .spine--in { top: 9rem; }
 .spine--mid { top: 50%; }
 .spine--out { top: calc(100% - 9rem); }
 .spine--end { top: 100%; }
+/* past the last words before it turns */
+.upcoming .spine--end { top: calc(100% + 0.9rem); }
 /* In a narrow window the channel is slim, and the line swings out towards the great word beside it. */
-@media (min-width: 60rem) and (max-width: 70rem) { .upcoming :is(.spine--top, .spine--in) { margin-inline-start: -1.1rem; } }
+@media (min-width: 60rem) and (max-width: 70rem) {
+  .month .spine { margin-inline-start: -0.6rem; }
+  .upcoming :is(.spine--top, .spine--in) { margin-inline-start: -1.1rem; }
+}
 @media (min-width: 48rem) {
   /* The controls stand over the Sundays, the name over the week. */
   .month__bar { display: grid; grid-template-columns: var(--right) 1fr; align-items: end; padding: 0; margin-block-end: var(--s-7); }
   .month__poster { grid-area: 1 / 2; }
   .month__title { white-space: nowrap; margin-inline-start: 0; font-size: var(--x-l); line-height: 0.88; letter-spacing: -0.045em; }
   .month__title :deep(.w:nth-child(2)) { margin-block-start: calc(0.6em - var(--tail)); }
-  .month__controls { grid-area: 1 / 1; flex-wrap: wrap; max-width: 76%; margin: 0; }
+  .month__controls { grid-area: 1 / 1; flex-wrap: wrap; max-width: 72%; margin: 0; } /* "Today" below the arrows: beside them it would reach the line */
   .month__today { margin: 0; }
 }
-@media (min-width: 60rem) { .month__nav { width: 4.5rem; min-height: 4.5rem; } }
+@media (min-width: 60rem) { .month__controls { max-width: 76%; } .month__nav { width: 4.5rem; min-height: 4.5rem; } }
 
 /* A new month: the old name rolls out as the new one rolls in, and the days follow in date order. */
 [data-motion='full'] .is-turned .month__title :deep(.w > span) { animation: month-in 440ms calc(var(--i) * 40ms) var(--ease-out) backwards; }
@@ -394,7 +401,7 @@ useHead({
 .is-again .upcoming__facts { margin-block-start: var(--s-1); }
 .upcoming__date { display: grid; color: var(--fg-soft); }
 .upcoming__date i { font-style: normal; }
-@media (max-width: 959px) { .upcoming__date i { display: none; } }
+@media (max-width: 69.99rem) { .upcoming__date i { display: none; } }
 .upcoming__facts { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin-block-start: var(--s-3); font-size: var(--t-ui); }
 .upcoming__category { color: var(--fg-soft); }
 .upcoming__location :deep(svg) { display: inline; vertical-align: -0.12em; }
@@ -423,8 +430,8 @@ useHead({
   .subscribe__text { max-width: 19em; }
   .subscribe__links { flex-direction: column; align-items: flex-start; }
 }
-@media (max-width: 767px) {
-  .way--turn { top: 3.5rem; }
+@media (max-width: 47.99rem) {
+  .way--turn { top: 4.1rem; }
   .subscribe { padding-block-start: 9rem; }
   /* two lines long here: an underline that can wrap */
   .subscribe__links .link { background: none; text-decoration: underline; }

@@ -1,4 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createGl } from '@/light/gl'
 import { createLine, cutSheets, noise, pixelEdge, samplePath as columns, type Pt } from '@/light/line'
 import { createPace, LEVELS } from '@/light/pace'
 import { EYE, follow, headFor, plan as schedule, squeeze } from '@/light/pen'
@@ -24,6 +26,12 @@ function expectSound(samples: Samples) {
   })
 }
 const nearest = (samples: Samples, p: Pt) => Math.min(...samples.map(s => Math.hypot(s.x - p.x, s.y - p.y)))
+/** The sharpest bend of a way: the radius, px, of the smallest circle through three of its samples. */
+const sharpest = (s: Samples) => Math.min(...s.slice(2, -2).map((b, i) => {
+  const a = s[i]!, c = s[i + 4]!, side = (p: typeof a, q: typeof a) => Math.hypot(p.x! - q.x!, p.y! - q.y!)
+  const twice = Math.abs((b.x! - a.x!) * (c.y! - a.y!) - (b.y! - a.y!) * (c.x! - a.x!))
+  return side(a, b) * side(b, c) * side(a, c) / (2 * twice)
+}))
 
 describe('samplePath (the route of the line)', () => {
   const route = [at(900, 0), at(80, 700), at(1300, 1500), at(1250, 2600), at(500, 3300)]
@@ -71,6 +79,84 @@ describe('samplePath (the route of the line)', () => {
     // out on the page nothing changes
     const middle = [at(500, 0), at(520, 1500), at(480, 3000)]
     expect(samplePath(middle, 100, W)).toEqual(samplePath(middle, 100))
+  })
+
+  it('on a phone it stays on the page beside the words, however wide the bends before and after', () => {
+    // how far it goes past the points at the edge, and back over the words
+    const beside = (W: number, phone = true, left = false) => {
+      const edge = W * 0.97, run = [at(W * 0.6, 0), at(edge, W * 2), at(edge, W * 4), at(edge, W * 7), at(W * 0.6, W * 8)]
+      const s = samplePath(left ? run.map(p => ({ ...p, x: W - p.x })) : run, W * 0.09, phone ? W : 0)
+      const x = s.filter(p => p.y! > W * 2 && p.y! < W * 7).map(p => (left ? W - p.x! : p.x!) - edge)
+      return { out: Math.max(...x), back: -Math.min(...x) }
+    }
+    for (const W of [320, 390, 767]) for (const left of [false, true]) {
+      expect(beside(W, true, left).out, `${W} px, ${left ? 'left' : 'right'}`).toBeLessThan(W * 0.03) // that is all the margin there is
+      expect(beside(W, true, left).back, `${W} px, ${left ? 'left' : 'right'}`).toBeLessThan(1)
+    }
+    // from 768 px up it swings as it always did
+    expect(beside(768).out).toBeGreaterThan(768 * 0.03)
+    // without the rule it would be gone
+    expect(beside(390, false).out).toBeGreaterThan(390 * 0.03)
+  })
+
+  it('takes a point at 95 % for the edge, and goes by the layout, not by the width of the page', () => {
+    const out = (x: number, width: number, phone?: boolean) => Math.max(...samplePath([at(width * 0.5, 0), at(width * x, 900), at(width * x, 1800), at(width * 0.5, 2700)], width * 0.09, width, phone).map(p => p.x)) - width * x
+    // straight down through the points at the edge (all that is left is the tremble), a swing through those further in
+    expect(out(0.95, 400)).toBeLessThan(10)
+    expect(out(0.94, 400)).toBeGreaterThan(20)
+    // a window of 775 px with a scrollbar: the page is 760 px wide, but laid out for a wide window
+    expect(out(0.95, 760, true)).toBeLessThan(22)
+    expect(out(0.95, 760, false)).toBeGreaterThan(40)
+  })
+
+  it('has no knuckle on a phone where the tremble begins to go outwards only', () => {
+    // a long slanted way out to the edge: how much its direction changes within some 12 px, away from both ends
+    for (let late = 0; late <= 300; late += 60) {
+      const s = samplePath([at(200, 0), at(200, 900 + late), at(740, 2700 + late), at(740, 3600 + late)], 69, 767).filter(p => p.y > 1200 + late && p.y < 2500 + late)
+      const knuckle = Math.max(...s.slice(2, -2).map((b, i) => { const a = s[i]!, c = s[i + 4]!; return Math.abs(Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x)) * 180 / Math.PI }))
+      expect(knuckle, `degrees, ${late} px later`).toBeLessThan(3)
+    }
+  })
+
+  it('but it leaves the logo in a round swing, up and over, though that is at the edge as well', () => {
+    for (const W of [390, 412, 430]) {
+      const s = samplePath([at(W * 0.9, 300), at(W * 0.957, 290), at(W * 0.966, 600), at(W * 0.966, 1000)], W * 0.09, W).filter(p => p.y! < 330)
+      expect(sharpest(s), `${W} px`).toBeGreaterThan(4)
+    }
+  })
+
+  it('swings into a clef near the edge of a phone, too', () => {
+    for (const W of [320, 340, 360]) {
+      const s = samplePath([at(W * 0.97, 0), at(W * 0.97, 500), at(W * 0.68, 700, { shape: 'clef', size: (64 + W * 0.15) * 1.4 }), at(W * 0.97, 1000)], W * 0.09, W)
+      const start = s.findIndex(p => p.firm === 1)
+      expect(sharpest(s.slice(start - 60, start + 3)), `${W} px`).toBeGreaterThan(9)
+    }
+  })
+
+  it('stays round where it turns: the hand trembles on the long ways, not in a bend', () => {
+    // the same turn after ways of different length: the tremble has a different phase in each
+    for (const [W, r] of [[1440, 110], [844, 76], [390, 35]] as const) for (let run = 600; run < 1800; run += 100) {
+      const turn = [at(W * 0.6, 0), at(W * 0.6, run), at(W * 0.35, run + W * 0.12), at(W * 0.6, run + W * 0.24), at(W * 0.6, run + W * 0.24 + 1500)]
+      const bend = (sway: number) => sharpest(samplePath(turn, sway, W).filter(p => p.y > run && p.y < run + W * 0.24))
+      expect(bend(r) / bend(0), `${W} px wide, after ${run} px`).toBeGreaterThan(0.7)
+    }
+    // … and there it does tremble
+    const long = samplePath([at(500, 0), at(500, 1500), at(500, 3000)], 110).map(p => p.x)
+    expect(Math.max(...long) - Math.min(...long)).toBeGreaterThan(20)
+  })
+
+  it('ties no two loops of quite the same size', () => {
+    const s = samplePath([at(200, 0), ...[1, 2, 3, 4].map(n => at(n % 2 ? 900 : 200, n * 900, { loop: true })), at(900, 4500)], 100)
+    // how far the line goes back up is the height of a loop
+    const loops = [1, 2, 3, 4].map((n) => {
+      const part = s.filter(p => p.y > n * 900 - 50 && p.y < n * 900 + 320)
+      let low = -Infinity, back = 0
+      for (const p of part) { low = Math.max(low, p.y); back = Math.max(back, low - p.y) }
+      return back
+    }).sort((a, b) => a - b)
+    expect(loops[0]).toBeGreaterThan(60)
+    loops.slice(1).forEach((h, i) => expect(h / loops[i]!).toBeGreaterThan(1.01))
+    expect(loops.at(-1)! / loops[0]!).toBeLessThan(1.5)
   })
 
   it('a pen ending swells, full of ink, into the first stroke of the logo', () => {
@@ -204,6 +290,54 @@ describe('createLine', () => {
     for (const dt of [16, -5, -5, 0, 64, 16]) expect(() => moving.frame(300, 800, dt)).not.toThrow()
     moving.destroy()
     expect(host.querySelector('.way-line')).toBeNull()
+  })
+
+  describe('takes the points and the rules of the layout it stands in', () => {
+    afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+    /** From where to where across the page its sheets reach, %. `layout`: how wide the window is for the style sheets, `text`: the reader’s usual text size. */
+    function sheets(marks: string[], layout: number, innerWidth: number, page: number, text = 16) {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: layout >= Number(/^\(min-width: (\d+)rem\)$/.exec(query)![1]) * text }))
+      vi.stubGlobal('innerWidth', innerWidth)
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({}, { get: () => () => {}, set: () => true }) as never)
+      const host = document.createElement('div')
+      host.innerHTML = marks.map(m => `<i data-way="${m}" data-way-s="97"></i>`).join('')
+      host.querySelectorAll('i').forEach((el, i) => { el.getBoundingClientRect = () => new DOMRect(0, i * 900, 1, 1) })
+      host.getBoundingClientRect = () => new DOMRect(0, 0, page, 3000)
+      const line = createLine(host, () => true)
+      line.frame(0, 3000, 16)
+      const found = Array.from(host.querySelectorAll('canvas'), c => [parseFloat(c.style.left), parseFloat(c.style.left) + parseFloat(c.style.width)] as const)
+      line.destroy()
+      expect(found.length).toBeGreaterThan(3)
+      return found
+    }
+
+    it.each([
+      ['a phone', 390, 390, 390, 97],
+      ['the widest layout for phones', 767, 767, 767, 97],
+      ['the narrowest wide one', 768, 768, 768, 10],
+      ['a wide one, though the page beside its scrollbar is narrower than 768 px', 775, 775, 760, 10],
+      ['one for phones with a scrollbar', 767, 767, 752, 97],
+      ['a tablet, enlarged with two fingers: Safari then calls the window narrower than it is', 820, 745, 820, 10],
+      ['one for phones, 959 px at a zoom of 125 %: between two whole numbers', 767.2, 767, 767.2, 97],
+      ['one for phones on a laptop whose reader has chosen larger text', 959, 959, 959, 97, 20],
+      ['the narrowest wide one with larger text', 960, 960, 960, 10, 20],
+    ])('%s', (_, layout, innerWidth, page, at, text?: number) => {
+      for (const [left, right] of sheets(['10', '10', '10', '10'], layout, innerWidth, page, text)) expect(Math.abs((left + right) / 2 - at)).toBeLessThan(6)
+    })
+
+    it('asks what every style sheet asks: the layout changes at 48rem, never at a number of px', () => {
+      const styles = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(file => /\.(vue|css)$/.test(file) && !/RibbonNav|RunningHead|TurnCorners/.test(file)) // (those three are left over from the old design, on no page)
+      const asks = (file: string) => readFileSync(`src/${file}`, 'utf8').match(/@media[^{]*width[^{]*/g) ?? []
+      expect(styles.flatMap(file => asks(file).filter(rule => /\dpx/.test(rule)).map(rule => `${file}: ${rule}`))).toEqual([])
+      // Whoever gives the line other points on phones lays the words out anew at this very width.
+      const both = styles.filter(file => readFileSync(`src/${file}`, 'utf8').includes('data-way-s') && asks(file).length)
+      expect(both.length).toBeGreaterThan(10)
+      expect(both.filter(file => !asks(file).some(rule => /\((min-width: 48|max-width: 47\.99)rem\)/.test(rule)))).toEqual([])
+    })
+
+    it('swings through a point at the edge in a wide layout, however narrow the page beside its scrollbar', () => {
+      expect(Math.max(...sheets(['50', '95', '95', '50'], 775, 775, 760).map(([, right]) => right))).toBe(100)
+    })
   })
 })
 
@@ -545,6 +679,34 @@ describe('ridges (the outlines of the hills, worked out once)', () => {
   it('shows more of the same hills in a wider window, not other hills', () => {
     const a = ridge(1.7, 0), b = ridge(3.4, 0)
     for (let j = 0; j < 1024; j += 64) expect(a[j]).toBeCloseTo(b[Math.round(j / 2)]!, 1)
+  })
+})
+
+describe('createGl (what the sky and the page turn are painted with)', () => {
+  afterEach(() => { vi.restoreAllMocks() })
+
+  it('hands one to four numbers to the shader in use, each time to the place of that name', () => {
+    const sent: unknown[] = []
+    let programs = 0
+    const does: Record<string, (...given: unknown[]) => unknown> = { createProgram: () => `shader ${programs++}`, getUniformLocation: (program, name) => `${name} of ${program}` }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({}, {
+      get: (_, key: string) => does[key] ?? ((...given: unknown[]) => { if (key.startsWith('uniform')) sent.push([key, ...given]); return {} }),
+    }) as never)
+    const painter = createGl(document.createElement('canvas'), ['', ''], {}, () => {})!
+    painter.use(0)
+    painter.set('hour', .5)
+    painter.set('size', 640, 360)
+    painter.use(1)
+    painter.set('hour', .7)
+    painter.set('sun', 1, 2, 3)
+    painter.set('ink', 1, 2, 3, 4)
+    expect(sent).toEqual([
+      ['uniform1fv', 'hour of shader 0', [.5]],
+      ['uniform2fv', 'size of shader 0', [640, 360]],
+      ['uniform1fv', 'hour of shader 1', [.7]],
+      ['uniform3fv', 'sun of shader 1', [1, 2, 3]],
+      ['uniform4fv', 'ink of shader 1', [1, 2, 3, 4]],
+    ])
   })
 })
 

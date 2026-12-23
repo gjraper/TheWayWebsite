@@ -17,12 +17,12 @@ const next = computed(() => neighbours(route.path).next ?? chapters[0]!)
 
 <template>
   <RouterLink :to="next.path" class="next-chapter" :class="ground && 'next-chapter--ground ground ground--torn'" :data-sky="ground ? undefined : '0.16,0.3'" data-tone="night">
-    <span class="next-chapter__way" data-way="93,0" data-way-s="96,0" aria-hidden="true" />
+    <span class="next-chapter__way" data-way="93,0" data-way-s="97,0" aria-hidden="true" />
     <span class="next-chapter__in over">
       <span class="ui next-chapter__label">{{ ui.next }}</span>
       <SplitText class="poster poster--l next-chapter__title" data-reveal="words" :text="next.id === 'home' ? ui.nav.welcome : next.title" />
     </span>
-    <span class="next-chapter__way next-chapter__way--mid" data-way="94" data-way-s="96" aria-hidden="true" />
+    <span class="next-chapter__way next-chapter__way--mid" data-way="94" data-way-s="97" aria-hidden="true" />
     <span class="next-chapter__way next-chapter__way--end" data-way="50" data-way-s="54" aria-hidden="true" />
   </RouterLink>
 </template>
@@ -42,7 +42,16 @@ const next = computed(() => neighbours(route.path).next ?? chapters[0]!)
 .next-chapter__label { display: block; margin-block-end: var(--s-4); font-size: var(--t-l); color: var(--accent); }
 .next-chapter__title { display: block; transition: transform var(--dur-3) var(--ease-out); }
 .next-chapter:hover .next-chapter__title { transform: translateX(1.5vw); }
-.next-chapter__way { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
+.next-chapter__way { position: absolute; top: 2rem; left: 0; width: 1px; height: 1px; } /* (not at the very edge: the turn before it needs the height) */
 .next-chapter__way--mid { top: 62%; }
 .next-chapter__way--end { top: 86%; }
+/* a low window: past a long title first, then across */
+@media (max-width: 47.99rem) { .next-chapter__way--mid { top: max(62%, 50% + 4.5rem); } }
+@media (min-width: 48rem) and (max-height: 40rem) { .next-chapter__way--mid { top: 70%; } }
+/* a phone held sideways: a little more ground, or the turn below the title is a sharp point */
+@media (max-height: 30rem) {
+  .next-chapter { --foot: calc(var(--s-9) + 3rem); padding-block-end: var(--foot); }
+  .next-chapter__way--mid { top: calc(100% - var(--foot) + 0.5rem); }
+  .next-chapter__way--end { top: calc(100% - 3.5rem); }
+}
 </style>

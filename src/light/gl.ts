@@ -16,7 +16,7 @@ export interface Gl {
 
 /** `live(false)` = the context was lost (GPU reset, memory reclaimed); `live(true)` = there is a new one, everything in it has to be made again. */
 export function createGl(canvas: HTMLCanvasElement, fragments: string[], opts: WebGLContextAttributes, live: (on: boolean) => void): Gl | null {
-  const gl = canvas.getContext('webgl', { antialias: false, depth: false, stencil: false, powerPreference: 'low-power', ...opts })
+  const gl = canvas.getContext('webgl', { antialias: false, depth: false, powerPreference: 'low-power', ...opts })
   if (!gl) return null
   let programs: WebGLProgram[] = []
   let used = 0
@@ -62,11 +62,7 @@ export function createGl(canvas: HTMLCanvasElement, fragments: string[], opts: W
     set(name, ...v) {
       const key = used + name
       if (!places.has(key)) places.set(key, gl.getUniformLocation(programs[used]!, name))
-      const l = places.get(key)!
-      if (v.length === 1) gl.uniform1f(l, v[0]!)
-      else if (v.length === 2) gl.uniform2f(l, v[0]!, v[1]!)
-      else if (v.length === 3) gl.uniform3f(l, v[0]!, v[1]!, v[2]!)
-      else gl.uniform4f(l, v[0]!, v[1]!, v[2]!, v[3]!)
+      gl[`uniform${v.length as 1 | 2 | 3 | 4}fv` as const](places.get(key)!, v)
     },
     draw(w = canvas.width, h = canvas.height) {
       gl.viewport(0, 0, w, h)

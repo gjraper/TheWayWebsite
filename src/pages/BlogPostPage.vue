@@ -159,7 +159,7 @@ useHead({
 .post__next .heading { transition: transform var(--dur-3) var(--ease-out), color var(--dur-1); }
 .post__next:hover .heading { color: var(--accent); transform: translateX(0.6vw); }
 
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .head { --room: 0.94; }
   .post__text, .post__more { padding-inline-end: var(--s-5); } /* the line has this margin */
 }

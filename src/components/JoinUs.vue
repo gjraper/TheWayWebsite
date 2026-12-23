@@ -33,7 +33,7 @@ const { notice } = useNextService()
 </template>
 
 <style scoped>
-.join { min-height: 112svh; color: var(--fg); padding-block: clamp(8rem, 22svh, 15rem) 28svh; }
+.join { --foot: max(28svh, 11rem); min-height: 112svh; color: var(--fg); padding-block: clamp(8rem, 22svh, 15rem) var(--foot); }
 .join__in { display: grid; gap: var(--s-7); }
 .join__title { max-width: 10ch; }
 /* Break by sense: keep the last two words ("This Sunday") on one line. */
@@ -45,4 +45,11 @@ const { notice } = useNextService()
 .join__way { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
 .join__way--turn { top: 62%; }
 .join__way--under { top: calc(100% - 17svh); }
+/* large phones: the text ends before the line */
+@media (min-width: 25.5rem) and (max-width: 47.99rem) { .join__body { padding-inline-end: var(--s-4); } }
+/* phones: down the edge past the links, which may stand side by side, and across below them */
+@media (max-width: 47.99rem) {
+  .join__way--turn { top: calc(100% - var(--foot)); }
+  .join__way--under { top: calc(100% - var(--foot) / 2); }
+}
 </style>

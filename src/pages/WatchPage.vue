@@ -21,7 +21,7 @@ usePageMeta(chapter)
 <template>
   <!-- Night, with stars. When and where, before anything else. -->
   <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.02,0.12" tall class="night">
-    <span class="way way--side" data-way="94" data-way-s="97" aria-hidden="true" />
+    <span class="way way--side" data-way="94" data-way-s="98.2" aria-hidden="true" />
     <div class="night__go enter-soft">
       <p class="ui night__next"><ServiceTime /></p>
       <ExternalLink :href="watch.live.link.href" class="button"><IconFacebook /> {{ watch.live.link.label }} <IconArrow /></ExternalLink>
@@ -38,7 +38,7 @@ usePageMeta(chapter)
         <ExternalLink :href="watch.live.link.href" class="button floor__button"><IconFacebook /> {{ watch.live.link.label }} <IconArrow /></ExternalLink>
       </div>
     </div>
-    <span class="way way--b" data-way="97" data-way-s="99" aria-hidden="true" />
+    <span class="way way--b" data-way="97" data-way-s="97" aria-hidden="true" />
   </section>
 
   <!-- Out of the room: wherever this Sunday finds you, the same sky. -->
@@ -47,11 +47,11 @@ usePageMeta(chapter)
       <SplitText v-for="(v, i) in watch.live.verses" :key="i" as="p" class="heading anywhere__text" :data-ink="i === 0 ? '' : undefined" :text="v" />
     </div>
     <div class="anywhere__gap" aria-hidden="true">
-      <span class="way way--c" data-way="94" data-way-s="99" />
+      <span class="way way--c" data-way="94" data-way-s="97" />
       <!-- "You can sing along." -->
       <span class="way way--c2" data-way="81 clef" data-way-s="68 clef:1.4" />
       <!-- narrow screens: back to the edge, clear of the next heading -->
-      <span class="way way--c3" data-way="99" />
+      <span class="way way--c3" data-way="97" />
     </div>
     <div class="wrap page">
       <h2 id="facebook-heading" class="heading page__heading" data-reveal="words"><SplitText :text="watch.facebook.heading" /></h2>
@@ -63,22 +63,22 @@ usePageMeta(chapter)
         :iframe-title="watch.facebook.iframeTitle"
         :fallback-label="watch.facebook.fallbackLabel"
       />
-      <span class="way way--behind" data-way="82" data-way-s="99" aria-hidden="true" />
+      <span class="way way--behind" data-way="82" data-way-s="97" aria-hidden="true" />
     </div>
-    <span class="way way--out" data-way="52" data-way-s="99" aria-hidden="true" />
+    <span class="way way--out" data-way="52" data-way-s="97" aria-hidden="true" />
   </section>
 
   <!-- Daylight: Sunday is over, the messages are still here. -->
   <section class="again ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="messages-heading">
-    <span class="way way--in" data-way="45" data-way-s="99" aria-hidden="true" />
-    <span class="way way--d" data-way="2.4" data-way-s="99" aria-hidden="true" />
+    <span class="way way--in" data-way="45" data-way-s="97" aria-hidden="true" />
+    <span class="way way--d" data-way="2.4" data-way-s="97" aria-hidden="true" />
     <div class="wrap">
       <h2 id="messages-heading" class="poster again__heading" data-reveal="words"><SplitText :text="watch.messages.heading" /></h2>
       <p class="lead soft again__intro" data-reveal="rise">{{ watch.messages.intro }}</p>
       <WatchMessages />
       <p class="again__all"><ExternalLink :href="watch.messages.allVideos.href" class="link"><IconFacebook /> {{ watch.messages.allVideos.label }}</ExternalLink></p>
     </div>
-    <span class="way way--e" data-way="2.4" data-way-s="99" aria-hidden="true" />
+    <span class="way way--e" data-way="2.4" data-way-s="97" aria-hidden="true" />
     <span class="way way--f" data-way="66 pair:0.9" data-way-s="70 eighth:0.9" aria-hidden="true" />
   </section>
 
@@ -94,6 +94,7 @@ usePageMeta(chapter)
 /* The title is as wide as a tablet: the line passes further out, and turns in below the words. */
 .night :deep(.opening__way--side) { display: none; }
 .way--side { top: 24%; }
+@media (max-width: 47.99rem), (max-height: 38rem) { .way--side { top: 0; } } /* where the title begins */
 .night :deep(.opening__way--out) { top: 100%; }
 
 /* --- The room --- */
@@ -111,9 +112,10 @@ usePageMeta(chapter)
 .anywhere { position: relative; padding-block: 22svh var(--s-9); color: var(--fg); }
 .anywhere__text { max-width: min(15em, 90%); line-height: 1.08; font-weight: 520; }
 .anywhere__gap { position: relative; height: max(20rem, 38svh); visibility: hidden; }
+@media (max-width: 47.99rem) { .anywhere__gap { height: max(20rem, 38svh, 12rem + 24vw); } } /* the clef grows with the page */
 .way--c { top: 0; }
 .way--c2 { top: 46%; }
-.way--c3 { top: calc(46% + 9rem); }
+.way--c3 { top: calc(46% + 5.3rem + 14.3vw); } /* below the foot of the clef */
 .way--behind { top: 82%; }
 .way--out { top: calc(100% - var(--s-7)); }
 .page { display: grid; gap: var(--s-7); }
@@ -129,8 +131,8 @@ usePageMeta(chapter)
 .again__all { margin-block-start: var(--s-7); }
 .way--in { top: var(--s-5); }
 .way--d { top: var(--s-9); }
-.way--e { top: calc(100% - 20svh); }
-.way--f { top: calc(100% - 11svh); }
+.way--e { top: calc(100% - max(20svh, 8.8vw + 5rem)); }
+.way--f { top: calc(100% - max(11svh, 8.8vw + 1rem)); } /* its foot stands above the next mark (2rem down in NextChapter), however low the window */
 @media (min-width: 48rem) {
   /* room for the line to swing across, above the heading and below the list */
   .again { padding-block: calc(var(--s-9) + var(--s-8)) 34svh; }

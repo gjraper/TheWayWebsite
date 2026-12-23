@@ -74,7 +74,7 @@ const others = chapters.slice(1)
     <figure class="room__photo" data-scrub="1,0">
       <div class="room__frame" data-reveal="sweep"><ResponsiveImage :name="home.plate.image" :alt="home.plate.alt" sizes="(min-width: 60rem) 80vw, 100vw" /></div>
       <!-- narrow screens: the line crosses over behind the photograph, so it comes out clear of the caption -->
-      <span class="way way--behind" data-way="93" aria-hidden="true" />
+      <span class="way way--behind" data-way="93" data-way-s="97" aria-hidden="true" />
       <figcaption class="ui soft">{{ home.plate.caption }}</figcaption>
     </figure>
     <div class="wrap room__words">
@@ -181,6 +181,7 @@ const others = chapters.slice(1)
 .way--b1 { top: calc(var(--above) + 5rem); }
 .way--b2 { top: 60%; }
 .way--c { top: calc(100% - var(--below) / 2); }
+@media (min-width: 48rem) and (max-width: 49.99rem) { .way--b2 { top: calc(100% - var(--below)); } } /* the last line may be a full one here: past it first */
 
 /* --- Room --- */
 .way--d { top: 16%; }
@@ -196,21 +197,25 @@ const others = chapters.slice(1)
 .way--e { top: 12%; }
 .way--e2 { top: 56%; }
 .way--f { top: calc(85% + 5.5rem); }
-.way--f2 { top: calc(90% + 7rem); }
+.way--f2 { top: calc(90% + 4.5rem + 9.75vw); } /* below the foot of the note, which grows with the page */
 .way--behind { top: 55%; }
 @media (min-width: 48rem) { .way--behind, .way--f2 { display: none; } }
 @media (min-width: 60rem) {
   .room__story { margin-inline-start: 50%; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .heart__text { max-width: 9.4em; }
-  .heart { --above: 26svh; --below: 46svh; }
+  .heart { --above: max(26svh, 10rem); --below: max(46svh, 16rem); }
   .way--b { top: calc(var(--above) - 7.5rem); }
-  .way--b1 { top: calc(var(--above) - 1.25rem); }
-  .way--b2 { top: 66%; }
+  .way--b1 { top: calc(var(--above) + max(-1.25rem, 8.4vw - 4.5rem)); } /* below the foot of the notes, which grow with the page */
+  .way--b2 { top: calc(100% - var(--below)); }
   .way--e2 { top: 74%; }
   .way--f { top: 90%; }
+  /* reading text leaves the line its margin */
+  .room__story { padding-inline-end: var(--s-4); }
+  .room__quote { padding-inline-end: var(--s-2); }
+  .room__photo figcaption { padding-inline-end: var(--s-6); }
 }
 
 /* --- Gather --- */
@@ -257,7 +262,7 @@ const others = chapters.slice(1)
 .index__list { list-style: none; padding: 0; }
 .index__item { position: relative; display: grid; gap: var(--s-2) var(--s-7); align-items: center; padding-block: clamp(0.7rem, 1.5vw, 1.4rem); text-decoration: none; }
 .index__name { transition: transform var(--dur-3) var(--ease-out), color var(--dur-1); }
-.index__line { color: var(--fg-soft); text-wrap: balance; }
+.index__line { padding-inline-end: var(--s-6); color: var(--fg-soft); text-wrap: balance; } /* (the line comes down at its end) */
 .index__item:hover .index__name { color: var(--accent); transform: translateX(1.2vw); }
 .way--h { top: 20%; }
 @media (min-width: 60rem) {

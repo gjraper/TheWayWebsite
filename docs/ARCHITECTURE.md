@@ -86,6 +86,7 @@ Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame`
 - A sheet begins only where a stroke of the brush begins anyway, never while two pens write, and on a place where a canvas pixel, a CSS px and a screen pixel meet (`pixelEdge`): so there is no seam and nothing is resampled.
 - What can be seen is always drawn in the same frame. Finished sheets are opened one a frame, one screen ahead, and let go at one and a half.
 - The path is columns of numbers (`Float64Array`), not objects: thousands of them held a slow phone up on every page.
+- `samplePath` goes through the points in a smooth curve (`curve`; on a phone straight down through those at the edge), then lets the hand tremble (`wander`). The tremble fades where the way turns, measured over some way to either side (about 110 px on a phone, 280 on a laptop): it would push both arms of a bend inwards and make a point of it.
 
 ### The sky
 
@@ -177,7 +178,7 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 | Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 57.1 KB (about 2 KB more if every field were filled to its limit) |
 | `light-*.js` (lazy) | ≤ 12 KB | 11.9 KB: full. Whoever adds something takes something out |
 | `wipe-*.js` (the page turn; lazy) | ≤ 2 KB | 1.3 KB |
-| CSS, heaviest page | ≤ 25 KB | 10.9 KB (`/calendar`) |
+| CSS, heaviest page | ≤ 25 KB | 11.4 KB (`/calendar`) |
 
 - Vue's Options API is compiled out (`vite.config.ts`): write `<script setup>` only.
 - **Lazy pages.** Home and the 404 come with the first load; every other page is its own chunk with its own words (2–7 KB JS each), so no edit there can push the shared JavaScript over its budget. `prefetchLazyPages()` fetches them when the browser is idle, so turns stay instant. vue-router resolves lazy components *before* `beforeResolve`, so the paint only starts once the page is there. Pages that just print a date import `src/lib/dates.ts`, **never** `src/lib/calendar.ts`. The chunk builds its `Intl` formatters when it loads (`warmFormatters()`), not mid page turn.
@@ -195,6 +196,7 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 - **SSR-safe:** no `window`/`document` at module top level or unguarded in `setup`; no `new Date()` during render.
 - Every page has exactly one `h1#page-title[tabindex="-1"]` (`ChapterOpening` provides it), headings that never skip a level, and, except Home and the 404, ends with `<NextChapter />`. `tests/pages.test.ts` checks every route.
 - No copy in components; no colours, fonts or sizes outside `tokens.css` (use `var(--token)`).
+- **Widths in `rem`:** the layout changes at `min-width: 48rem` (below it: `max-width: 47.99rem`) and at `60rem` (`59.99rem`), never at a number of px, so that a reader with larger text gets the layout that fits. `line.ts` asks the same question to choose between `data-way` and `data-way-s`; were they to disagree, the line would run through words. A test checks it.
 - Every interactive element is keyboard-reachable with a visible focus style and at least `--touch` tall.
 - External links go through `ExternalLink` (`rel="noopener"`, new tab, announced).
 - Anything `vite.config.ts` imports, directly or not (`src/lib/{calendar,dates,serviceWords,postHtml}.ts`, `src/content/{schema,site,fill,events,ui}.ts`, `src/content/pages/blog.ts`), uses relative imports: the `@/` alias does not exist there.

@@ -7,7 +7,7 @@
  *
  * The route comes from the markup: `data-way="x"` (or "x,y") on any element inside the page adds
  * a point at x % of the page width and y % of that element's height. Words: `own` measures x on the
- * element itself (`data-way-s` replaces it below 768 px), `loop` ties a loop there, `pen` ends the line inside the
+ * element itself (`data-way-s` replaces it below 48rem), `loop` ties a loop there, `pen` ends the line inside the
  * first stroke of the footer's logo, which then writes itself (`data-pen` on [data-way-logo]). Colour follows the ground underneath (data-tone). Spec: DESIGN.md §4.
  */
 
@@ -35,6 +35,10 @@ const STROKE = 24
 const BRISTLES = 13
 const STEP = 3
 
+const far = (x: number, y: number) => Math.sqrt(x * x + y * y)
+/** How much a column grows from `n` samples before number i to `m` after it. */
+const gain = (column: Float64Array, i: number, n: number, m = n) => column[Math.min(column.length - 1, i + m)] - column[Math.max(0, i - n)]
+
 function blank(length: number): Path {
   const p = { length } as Path
   for (const k of COLUMNS) p[k] = new Float64Array(length)
@@ -43,8 +47,11 @@ function blank(length: number): Path {
   return p
 }
 
-/** Smooth curve through points (centripetal-ish Catmull-Rom → samples every STEP px) on a page `width` wide (0 = no margins to mind). Pure; unit-tested. */
-export function samplePath(points: Pt[], loopR: number, width = 0): Path {
+/**
+ * Smooth curve through points (centripetal-ish Catmull-Rom → samples every STEP px) on a page `width` wide (0 = no margins to mind).
+ * `phone`: laid out for a phone (a scrollbar can make the page narrower than the window that decides it). Pure; unit-tested.
+ */
+export function samplePath(points: Pt[], loopR: number, width = 0, phone = width < 768): Path {
   const pts: Pt[] = []
   const pairs: { from: number; to: number; pts: Pt[] }[] = []
   points.forEach((p, i) => {
@@ -58,19 +65,13 @@ export function samplePath(points: Pt[], loopR: number, width = 0): Path {
     }
     pts.push(p)
     if (!p.loop) return
-    // A brush loop: down through the point, round and across itself, like the y of the logo.
-    const dir = (points[i + 1]?.x ?? p.x) >= p.x ? 1 : -1
-    const r = loopR
-    pts.push(
-      { x: p.x - dir * r * 0.25, y: p.y + r * 1.5, tone: p.tone },
-      { x: p.x - dir * r * 1.15, y: p.y + r * 1.75, tone: p.tone },
-      { x: p.x - dir * r * 1.05, y: p.y + r * 0.95, tone: p.tone },
-      { x: p.x + dir * r * 0.5, y: p.y + r * 0.8, tone: p.tone },
-    )
+    // A brush loop: down through the point, round and across itself, like the y of the logo. No two are quite the same size (its number among the points decides).
+    const r = loopR * (1 + 0.14 * Math.sin(i * 2.4)), side = (points[i + 1]?.x ?? p.x) < p.x ? -r : r
+    for (const [x, y] of [[-0.25, 1.5], [-1.15, 1.75], [-1.05, 0.95], [0.5, 0.8]] as const) pts.push({ x: p.x + side * x, y: p.y + r * y, tone: p.tone })
   })
-  const { out, at } = curve(pts)
+  const { out, at } = curve(pts, phone ? width : 0)
   steady(out)
-  wander(out, Math.min(26, loopR * 0.3), width)
+  wander(out, Math.min(26, loopR * 0.3), width, phone)
   // the line swells into the first stroke of the logo
   const pen = points[points.length - 1]?.pen
   const { s, solid, w } = out, run = s[out.length - 1]
@@ -87,12 +88,16 @@ export function samplePath(points: Pt[], loopR: number, width = 0): Path {
   return line
 }
 
-/** The curve itself: samples from the first point to the last, and which sample stands `at` each point. */
-function curve(pts: Pt[]): { out: Path; at: number[] } {
+/**
+ * The curve itself: samples from the first point to the last, and which sample stands `at` each point. `phone`: the width of a narrow page.
+ * Its margin is hardly wider than the line, so at the edge (the outer 5 %) the curve runs straight down through a point: a swing would take it off the page for a whole screen.
+ * (0.449: a point at 95 % still counts, the one at 94.8 % in the footer does not. Nor do those of a shape: the line swings into a clef.)
+ */
+function curve(pts: Pt[], phone = 0): { out: Path; at: number[] } {
   const written = (a: Pt, b: Pt) => a.hw !== undefined && b.hw !== undefined
   const steps = pts.slice(1).map((b, i) => {
     const a = pts[i]!
-    return Math.max(2, Math.ceil((Math.hypot(b.x - a.x, b.y - a.y) * 1.15) / (written(a, b) ? STEP / 2 : STEP)))
+    return Math.max(2, Math.ceil((far(b.x - a.x, b.y - a.y) * 1.15) / (written(a, b) ? STEP / 2 : STEP)))
   })
   const out = blank(steps.reduce((n, k) => n + k, 1)), at = [0]
   const { x, y, s, tone, firm, hw } = out
@@ -101,11 +106,11 @@ function curve(pts: Pt[]): { out: Path; at: number[] } {
   steps.forEach((n, i) => {
     const p1 = pts[i]!, p2 = pts[i + 1]!
     const p0 = pts[i - 1] ?? beyond(p1, p2), p3 = pts[i + 2] ?? beyond(p2, p1)
-    const root = (a: Pt, b: Pt) => Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)) ** 0.5
+    const root = (a: Pt, b: Pt) => Math.max(1, far(b.x - a.x, b.y - a.y)) ** 0.5
     const d0 = root(p0, p1), d1 = root(p1, p2), d2 = root(p2, p3)
     // centripetal tangents, scaled to this span
     const tan = (a: Pt, b: Pt, c: Pt, da: number, db: number, k: 'x' | 'y') =>
-      ((b[k] - a[k]) / da - (c[k] - a[k]) / (da + db) + (c[k] - b[k]) / db) * d1
+      phone && k === 'x' && b.y > a.y && !b.hw && Math.abs(b.x / phone - 0.5) > 0.449 ? 0 : ((b[k] - a[k]) / da - (c[k] - a[k]) / (da + db) + (c[k] - b[k]) / db) * d1
     const m1x = tan(p0, p1, p2, d0, d1, 'x'), m1y = tan(p0, p1, p2, d0, d1, 'y')
     const m2x = tan(p1, p2, p3, d1, d2, 'x'), m2y = tan(p1, p2, p3, d1, d2, 'y')
     const { x: x1, y: y1 } = p1, { x: x2, y: y2 } = p2
@@ -115,7 +120,7 @@ function curve(pts: Pt[]): { out: Path; at: number[] } {
       const a = 2 * t3 - 3 * t2 + 1, b = t3 - 2 * t2 + t, c = -2 * t3 + 3 * t2, d = t3 - t2
       x[o] = a * x1 + b * m1x + c * x2 + d * m2x
       y[o] = a * y1 + b * m1y + c * y2 + d * m2y
-      if (o) { const dx = x[o] - x[o - 1], dy = y[o] - y[o - 1]; s[o] = s[o - 1] + Math.sqrt(dx * dx + dy * dy) }
+      if (o) s[o] = s[o - 1] + far(x[o] - x[o - 1], y[o] - y[o - 1])
       tone[o] = p1.tone + (p2.tone - p1.tone) * t
       if (shape) { firm[o] = 1; hw[o] = Math.max(0.3, a * w1 + b * (w2 - w0) / 2 + c * w2 + d * (w3 - w1) / 2) }
     }
@@ -127,32 +132,31 @@ function curve(pts: Pt[]): { out: Path; at: number[] } {
 /**
  * No hand draws a ruler-straight line: let it wander, more on long runs than near its ends.
  * In the margin the words are close by: there it only wanders outwards, towards the edge of the page.
+ * And hardly at all where the way turns: both arms of a turn would move inwards, and the turn become a point.
  */
-function wander({ x, y, s, firm, length }: Path, sway: number, width: number): void {
-  const run = s[length - 1]
-  let ax = x[0], ay = y[0], bx = ax, by = ay // where the last two samples stood before they wandered
+function wander({ x, y, s, firm, length }: Path, sway: number, width: number, phone: boolean): void {
+  const run = s[length - 1], wasX = x.slice(), wasY = y.slice(), reach = Math.round(sway * 4)
   for (let i = 0; i < length; i++) {
-    const cx = x[i], cy = y[i], next = Math.min(length - 1, i + 2)
-    const dx = x[next] - ax, dy = y[next] - ay, l = Math.sqrt(dx * dx + dy * dy) || 1
+    const dx = gain(wasX, i, 2), dy = gain(wasY, i, 2), l = far(dx, dy) || 1
+    // how straight the way is here, a few hundred px of it: as the crow flies ÷ along the line
+    const straight = far(gain(wasX, i, reach), gain(wasY, i, reach)) / (gain(s, i, reach) || 1)
     const free = Math.sin(s[i] / 190 + 1) * 0.6 + Math.sin(s[i] / 83) * 0.25
     const nx = -dy / l
-    const right = cx > width / 2
-    const margin = width && Math.min(1, Math.max(0, 2 - ((right ? width - cx : cx) / width) * 16)) // 1 up to 1/16 of the page, 0 from 1/8
-    const k = sway * (1 - firm[i]) * Math.min(1, s[i] / 500, (run - s[i]) / 400) * (free + ((right ? nx : -nx) * (free + 0.85) ** 2 / 3.4 - free) * margin)
-    x[i] = cx + nx * k
-    y[i] = cy + (dx / l) * k
-    ax = bx; ay = by; bx = cx; by = cy
+    const right = x[i] > width / 2
+    const edge = (right ? width - x[i] : x[i]) / width
+    const margin = width && Math.min(1, Math.max(0, phone ? 1.25 - edge * 4 : 2 - edge * 16)) // 1 up to 1/16 of the page; 0 from 1/8, on phones from 5/16: a slower change, or the line has a knuckle there
+    const k = sway * straight ** 3 * (1 - firm[i]) * Math.min(1, s[i] / 500, (run - s[i]) / 400) * (free + ((right ? nx : -nx) * (free + 0.85) ** 2 / 3.4 - free) * margin)
+    x[i] += nx * k
+    y[i] += (dx / l) * k
   }
 }
 
 /** Which way is across the brush, at every sample of one stroke. */
 function brushAcross({ x, y, nx, ny, firm, length }: Path): void {
   for (let i = 0; i < length; i++) {
-    const a = Math.max(0, i - 1)
-    let b = Math.min(length - 1, i + 1)
     // Where the pen turns straight back (the arms of the cross) the brush does not twist: a blunt end.
-    if (i && firm[i] === 1 && (x[i] - x[a]) * (x[b] - x[i]) + (y[i] - y[a]) * (y[b] - y[i]) < 0) b = i
-    const dx = x[b] - x[a], dy = y[b] - y[a], l = Math.sqrt(dx * dx + dy * dy) || 1
+    const on = i && firm[i] === 1 && gain(x, i, 1, 0) * gain(x, i, 0, 1) + gain(y, i, 1, 0) * gain(y, i, 0, 1) < 0 ? 0 : 1
+    const dx = gain(x, i, 1, on), dy = gain(y, i, 1, on), l = far(dx, dy) || 1
     nx[i] = -dy / l
     ny[i] = dx / l
   }
@@ -289,6 +293,7 @@ export function createLine(host: HTMLElement, calm: () => boolean): Line {
 
   function measure() {
     const box = host.getBoundingClientRect(), vh = window.innerHeight
+    const phone = !matchMedia('(min-width: 48rem)').matches // the very question the style sheets ask: also with a scrollbar, with larger text, and at 767.2 px in a zoomed window
     hostTop = box.top + window.scrollY
     width = box.width
     ratio = window.devicePixelRatio || 1
@@ -298,7 +303,7 @@ export function createLine(host: HTMLElement, calm: () => boolean): Line {
     host.querySelectorAll<HTMLElement>('[data-way]').forEach((el) => {
       const r = el.getBoundingClientRect()
       if (!r.height && !r.width) return
-      const [spot = '', ...words] = ((width < 768 && el.dataset.wayS) || el.dataset.way!).split(' ')
+      const [spot = '', ...words] = ((phone && el.dataset.wayS) || el.dataset.way!).split(' ')
       const [xs, ys = '50'] = spot.split(',')
       const tone = el.closest('[data-tone]')?.getAttribute('data-tone') === 'night' ? 0 : 1
       // "self" x: measured on the element (the tail of the logo); otherwise on the page.
@@ -322,12 +327,12 @@ export function createLine(host: HTMLElement, calm: () => boolean): Line {
     const sign = ends && logo ? logo.getBoundingClientRect() : null, seen = sign ? sign.top - box.top + sign.height * 0.6 - low : undefined
 
     // Mostly nothing has moved: the fonts were there already, a page turn is over, a phone's toolbar slid away.
-    const now = JSON.stringify([ratio, width, points], (k, v) => (k === 'x' || k === 'y' || k === 'size' ? Math.round(v) : v)), room = [vh, end, seen].join()
+    const now = JSON.stringify([ratio, width, points], (k, v) => (k > 'w' ? Math.round(v) : v)), room = [vh, end, seen].join() // (x and y to the pixel)
     if (now === route && room === limits) return
     const eye = window.scrollY - hostTop + vh * EYE
     const first = !line.length, moved = now !== route, behind = Math.max(0, headFor(when.due, eye) - head)
     if (moved) {
-      line = points.length > 1 ? samplePath(points, Math.min(110, width * 0.09), width) : blank(0)
+      line = points.length > 1 ? samplePath(points, Math.min(110, width * 0.09), width, phone) : blank(0)
       const { length, y } = line, cuts = cutSheets(line)
       half = new Float64Array(length)
       fat = new Float64Array(length)
@@ -457,11 +462,8 @@ export function createLine(host: HTMLElement, calm: () => boolean): Line {
       if (!sheet.canvas && !open(sheet)) { write(null); return false }
       const canvas = sheet.canvas!, ctx = sheet.ctx!
       if (want < sheet.drawn) {
-        // The reader went back up: only this one sheet is written again, as far as that.
-        ctx.save()
-        ctx.resetTransform()
-        ctx.clearRect(0, 0, canvas.width, canvas.height)
-        ctx.restore()
+        // The reader went back up: only this one sheet is written again, as far as that. (Wherever on the page it lies.)
+        ctx.clearRect(-99, -99, 1e6, 1e6)
         sheet.drawn = sheet.from
       }
       paint(ctx, sheet.drawn, want)

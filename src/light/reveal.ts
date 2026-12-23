@@ -18,7 +18,6 @@ export interface Reveals {
   scan(root: HTMLElement, covered: boolean): void
   measure(): void
   frame(scrollY: number, vh: number): void
-  clear(): void
 }
 
 /** Words still to be read: dimmer, but never too dim to read (3:1 at poster size). */
@@ -74,7 +73,6 @@ export function createReveals(calm: () => boolean): Reveals {
 
   return {
     measure,
-    clear,
     scan(root, covered) {
       clear()
       if (calm()) return

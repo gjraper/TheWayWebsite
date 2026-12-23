@@ -37,6 +37,7 @@ Results, before → after, in the same scroll through Home:
 | Canvases of the line on a large screen | 108 MB | 5 MB |
 
 The line was compared pixel by pixel on every page and is the same. The hills moved by a few pixels on purpose: each machine used to have its own.
+(On the day after, the line got rounder bends and, on phones, a way that stays on the page. That was for its looks, not for speed; DESIGN.md §4.)
 
 ## Alternatives considered
 

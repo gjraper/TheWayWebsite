@@ -26,7 +26,7 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
       <div class="photo__frame over" data-reveal="sweep"><ResponsiveImage :name="page.plate.image" :alt="page.plate.alt" sizes="(min-width: 48rem) 90vw, 125vw" /></div>
       <figcaption class="photo__words ui soft over"><span>{{ page.plate.caption }}</span> <span>{{ page.plate.credit }}</span></figcaption>
     </figure>
-    <span class="way way--beside" data-way="98" data-way-s="98.6" aria-hidden="true" />
+    <span class="way way--beside" data-way="98" data-way-s="97" aria-hidden="true" />
     <div class="wrap together__words">
       <h2 id="together-heading" class="heading" data-reveal="words"><SplitText :text="page.together.heading" /></h2>
       <div class="together__text" data-reveal="rise">
@@ -43,11 +43,13 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
   <section class="voices ground ground--torn-end" data-tone="morning">
     <!-- The line went off the page beside the address; it comes back once the ground is clear. -->
     <span class="way way--off" data-way="103" data-way-s="105" aria-hidden="true" />
-    <span class="way way--out" data-way="96" data-way-s="99" aria-hidden="true" />
+    <span class="way way--out" data-way="96" data-way-s="97" aria-hidden="true" />
     <blockquote class="wrap red-letter">
       <p class="poster voices__first" data-reveal="words"><SplitText :text="voices" /></p>
       <p v-if="shared" class="heading heading--m voices__rest" data-reveal="rise">{{ shared }}</p>
     </blockquote>
+    <!-- phones: down to the last word at the edge, then across to the notes -->
+    <span class="way way--past" data-way="97" aria-hidden="true" />
     <!-- Different voices: two notes under one beam. -->
     <span class="way way--notes" data-way="82 pair" data-way-s="66 pair" aria-hidden="true" />
     <span class="way way--edge" data-way="92" data-way-s="95" aria-hidden="true" />
@@ -72,7 +74,7 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
 .photo__frame :deep(img) { object-position: 50% 62%; scale: calc(1.14 - var(--p, 1) * 0.14); }
 .photo__words { margin-block-start: var(--s-3); padding-inline: var(--gutter); }
 .photo__words span { display: block; text-wrap: balance; }
-.way--ground { top: 0; }
+.way--ground { top: 3rem; } /* (closer to the point above it the line has a knee) */
 .way--behind { top: 40%; }
 .way--beside { top: 68%; }
 .way--hour { top: 30%; }
@@ -84,19 +86,29 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
   .together__words { grid-template-columns: 1fr 1fr; }
   .together__text { padding-block-start: 0.5em; }
 }
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .photo__frame { width: 94%; aspect-ratio: 4 / 5; }
   /* the pulpit and the pastor at the keyboard stay in the narrow picture */
   .photo__frame :deep(img) { object-position: 72% 50%; }
 }
 
 /* --- Different voices, one spirit --- */
-.voices { position: relative; padding-block: var(--s-8) clamp(15rem, 36svh, 22rem); }
+.voices { --gap: clamp(17rem, 36svh, 22rem); position: relative; padding-block: var(--s-8) var(--gap); }
 .voices__first { max-width: 9em; }
 .voices__rest { max-width: 22em; margin-block-start: var(--s-6); }
 .way--off { top: 0; }
 .way--out { top: 40%; }
 .way--notes { top: calc(100% - 12.5rem); }
-@media (max-width: 767px) { .way--notes { top: calc(100% - 9.5rem); } }
+@media (max-width: 47.99rem) {
+  .way--out { top: 22%; }
+  .way--past { top: calc(100% - var(--gap)); }
+  .way--notes { top: calc(100% - 9.5rem); }
+}
+@media (min-width: 48rem) { .way--past { display: none; } }
+/* room for the notes in a low window */
+@media (min-width: 30rem) and (max-width: 62rem) and (max-height: 55rem) {
+  .voices { --gap: 22rem; }
+  .way--notes { top: calc(100% - 10.5rem); }
+}
 .way--edge { top: calc(100% - 1rem); }
 </style>
