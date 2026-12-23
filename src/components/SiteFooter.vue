@@ -14,7 +14,7 @@ const year = __BUILD_YEAR__
 <template>
   <footer class="site-footer ground ground--torn" data-tone="night">
     <!-- narrow screens: the line runs down beside the details first -->
-    <span class="site-footer__side" data-way="93.5" data-way-s="90" aria-hidden="true" />
+    <span class="site-footer__side" data-way="93.5" data-way-s="97" aria-hidden="true" />
     <div class="wrap site-footer__top">
     <div class="site-footer__grid">
       <div class="site-footer__visit">
@@ -35,7 +35,8 @@ const year = __BUILD_YEAR__
           <li v-for="c in chapters" :key="c.id"><RouterLink :to="c.path">{{ c.id === 'home' ? ui.nav.welcome : c.title }}</RouterLink></li>
         </ul>
       </nav>
-      <span class="site-footer__side site-footer__side--end" data-way="88" data-way-s="89" aria-hidden="true" />
+      <span class="site-footer__side site-footer__side--low" data-way="97" aria-hidden="true" />
+      <span class="site-footer__side site-footer__side--end" data-way="88" data-way-s="0 own" aria-hidden="true" />
     </div>
     <!-- The end of the way: the line comes down as the stem of the T and writes the rest. -->
     <div class="site-footer__logo">
@@ -57,6 +58,10 @@ const year = __BUILD_YEAR__
 .site-footer__logo > span { position: absolute; inset: 0; }
 .site-footer__side { position: absolute; top: clamp(6rem, 17svh, 10rem); width: 1px; height: 1px; }
 .site-footer__side--end { top: calc(100% + var(--s-3)); }
+/* phones: down the edge, then in one sweep round the last word ("Sister Churches", in the second of two columns) to the logo */
+.site-footer__side--low { top: calc(100% - 9rem); }
+.site-footer__side--end { left: min(max(94%, 50% + var(--s-6) / 2 + 8rem), 94.8vw - var(--gutter)); } /* (nearer the edge the line would come straight down) */
+@media (min-width: 48rem) { .site-footer__side--low { display: none; } }
 .site-footer__grid { position: relative; z-index: 2; display: grid; gap: var(--s-6) var(--s-7); }
 .site-footer__next { margin-block-start: var(--s-3); color: var(--fg-soft); }
 .site-footer__next :deep(.service-time__label) { display: block; }
@@ -64,6 +69,7 @@ address { font-style: normal; }
 h2 { margin-block-end: var(--s-2); color: var(--fg-soft); font-size: var(--t-ui-s); }
 ul { list-style: none; padding: 0; columns: 2; column-gap: var(--s-6); }
 li { break-inside: avoid; }
+@media (max-width: 22rem) { ul { column-gap: var(--s-4); } }
 li a, address a, .site-footer__grid > div a { display: inline-block; padding-block: 0.55rem; text-decoration-color: transparent; }
 li a:hover, address a:hover, .site-footer__grid > div a:hover { text-decoration-color: currentColor; }
 .site-footer__base { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); margin-block-start: var(--s-7); color: var(--fg-soft); }

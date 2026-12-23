@@ -25,7 +25,7 @@ usePageMeta(chapter)
       <figcaption class="wrap ui soft"><span class="lawn__caption">{{ about.plate.caption }}</span></figcaption>
     </figure>
     <span class="way way--under" data-way="24" data-way-s="60" aria-hidden="true" />
-    <span class="way way--out" data-way="13" data-way-s="95" aria-hidden="true" />
+    <span class="way way--out" data-way="13" data-way-s="97" aria-hidden="true" />
     <div class="wrap beliefs__in">
       <h2 id="beliefs-heading" class="poster beliefs__heading" data-reveal="words"><SplitText :text="about.beliefs.heading" /></h2>
       <p v-for="(v, i) in about.beliefs.verses" :key="i" class="heading heading--m beliefs__text" data-reveal="rise">{{ v }}</p>
@@ -104,12 +104,15 @@ usePageMeta(chapter)
 .way--rise { top: 3rem; }
 .way--closing { top: calc(100% - var(--gap)); }
 .way--cross { top: calc(100% - var(--gap) * 0.5); }
-@media (min-width: 48rem) { .closing { --gap: clamp(21rem, 34svh, 22rem); } } /* room for the cross in a low window */
+/* room for the cross in a low window */
+@media (min-width: 30rem) { .closing { --gap: clamp(17rem, 34svh, 22rem); } }
+@media (min-width: 48rem) { .closing { --gap: clamp(21rem, 34svh, 22rem); } }
 
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   /* reading text leaves the line its margin */
   .beliefs__text, .closing__text, .story__opening, .story__bio { padding-inline-end: var(--s-4); }
 }
+@media (min-width: 48rem) and (max-width: 59.99rem) { .closing__text { padding-inline-end: 8%; } }
 
 /* --- Our Story --- */
 .story { position: relative; padding-block: var(--s-6) var(--s-9); }
@@ -122,8 +125,9 @@ usePageMeta(chapter)
 .way--turn { top: 88%; }
 .way--quote { top: 12%; }
 .way--after { top: 100%; }
+@media (max-height: 38rem) { .way--quote { top: 2%; } }
 @media (min-width: 48rem) {
-  .story__quote { max-width: min(12em, 84%); margin-block-start: clamp(var(--s-9), 38svh, 24rem); }
+  .story__quote { max-width: min(12em, 84%); margin-block-start: clamp(var(--s-9) + var(--s-6), 38svh, 24rem); }
 }
 @media (min-width: 60rem) {
   .story__pastor { grid-template-columns: 1fr 2fr; align-items: baseline; gap: 0; }

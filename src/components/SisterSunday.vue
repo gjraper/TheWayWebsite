@@ -32,7 +32,7 @@ onBeforeUnmount(() => seen?.disconnect())
 
 <template>
   <section class="sunday" data-sky="0.82,1" data-tone="morning" aria-labelledby="community-heading">
-    <span class="way way--in" data-way="98.2" data-way-s="98.6" aria-hidden="true" />
+    <span class="way way--in" data-way="98.2" data-way-s="97" aria-hidden="true" />
     <div class="wrap sunday__head">
       <h2 id="community-heading" class="heading" data-reveal="words"><SplitText :text="page.community.heading" /></h2>
       <p class="lead">{{ page.community.intro }}</p>
@@ -40,7 +40,7 @@ onBeforeUnmount(() => seen?.disconnect())
 
     <ol ref="list" class="sunday__list">
       <li v-for="(c, i) in congregations" :id="c.id" :key="c.id" class="church">
-        <span class="way way--top" :data-way="i % 2 ? 1.8 : 98.2" :data-way-s="i % 2 ? 1.6 : 98.4" aria-hidden="true" />
+        <span class="way way--top" :data-way="i % 2 ? 1.8 : 98.2" :data-way-s="i % 2 ? 2.4 : 97" aria-hidden="true" />
         <div class="wrap church__in">
           <h3 class="poster poster--l church__name" :lang="c.lang">{{ c.name }}</h3>
           <div class="church__facts">
@@ -51,8 +51,8 @@ onBeforeUnmount(() => seen?.disconnect())
             </p>
           </div>
         </div>
-        <!-- After the last name the line leaves the page, so the address never cuts it off. -->
-        <span class="way way--foot" :data-way="i === congregations.length - 1 ? 103 : i % 2 ? 1.8 : 98.2" :data-way-s="i === congregations.length - 1 ? 105 : i % 2 ? 1.6 : 98.4" aria-hidden="true" />
+        <!-- After the last name the line leaves the page, so the address never cuts it off (on phones only beside the address itself: `way--off` on the page). -->
+        <span class="way way--foot" :data-way="i === congregations.length - 1 ? 103 : i % 2 ? 1.8 : 98.2" :data-way-s="i % 2 ? 2.4 : 97" aria-hidden="true" />
       </li>
     </ol>
 
@@ -90,7 +90,7 @@ onBeforeUnmount(() => seen?.disconnect())
 .way--foot { top: 91%; }
 
 /* --- The address is the ground they stand on --- */
-.house { position: relative; z-index: 3; }
+.house { position: relative; z-index: 3; margin-block-end: -1px; } /* (no seam of sky below it) */
 .house__in {
   display: grid;
   gap: var(--s-3) var(--s-6);
@@ -126,9 +126,13 @@ onBeforeUnmount(() => seen?.disconnect())
 .house__hour.is-now::after { transform: none; }
 [data-motion='full'] .house__hour::after { transition: transform var(--dur-3) var(--ease-out); }
 
-@media (max-width: 767px) {
-  /* the line is back at the edge before the name begins, on short phones too */
+@media (max-width: 47.99rem), (max-height: 38rem), (max-width: 59.99rem) and (max-height: 48rem) {
+  /* the line is back at the edge before the name begins, in low windows too */
   .way--top { top: calc(var(--nav-h) * 0.75); }
+  /* and leaves it soon after the last word: a long way down is a soft way across */
+  .church:not(:last-child) .way--foot { top: calc(100% - 11rem); }
+}
+@media (max-width: 47.99rem) {
   /* one line on every phone */
   .house__address { font-size: min(var(--h-l), 10.4vw); }
 }

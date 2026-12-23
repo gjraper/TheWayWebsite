@@ -157,7 +157,7 @@ const isRedLetter = (date: string, weekday: number) =>
 .is-off .month-grid__title { color: var(--fg-soft); }
 .month-grid__event--worship, .month-grid__event--special { color: var(--accent); }
 
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .month-grid__words {
     position: absolute;
     width: 1px; height: 1px;

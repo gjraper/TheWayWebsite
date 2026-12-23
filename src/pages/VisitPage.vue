@@ -37,11 +37,11 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
         <SplitText class="where__join" :text="sentence.gather" />{{ ' ' }}<SplitText class="where__fact red-letter" :text="sentence.time" />
       </p>
       <div class="where__gap" aria-hidden="true">
-        <span class="way way--b" data-way="93.5" data-way-s="96" />
+        <span class="way way--b" data-way="95" data-way-s="97" />
         <span class="way way--b2" data-way="54" data-way-s="44 loop" />
       </div>
       <div class="where__place">
-        <span class="way way--c" data-way="12 loop" data-way-s="94" aria-hidden="true" />
+        <span class="way way--c" data-way="12 loop" data-way-s="97" aria-hidden="true" />
         <p class="heading where__address" :class="{ 'where__address--long': sentence.street.length > 18 }" data-reveal="words">
           <SplitText class="where__join" :text="sentence.at" />{{ ' ' }}<SplitText :text="sentence.street" />{{ ' ' }}<SplitText class="where__fact" :text="sentence.city" />
         </p>
@@ -52,7 +52,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
         <p class="lead soft where__online">{{ visit.whenWhere.online }}</p>
       </div>
     </div>
-    <span class="way way--d" data-way="9" data-way-s="92" aria-hidden="true" />
+    <span class="way way--d" data-way="9" data-way-s="97" aria-hidden="true" />
   </section>
 
   <VisitMorning />
@@ -105,10 +105,11 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 .where__time { margin-block-start: var(--s-8); margin-inline-start: -0.04em; }
 .where__join { color: var(--fg-soft); font-weight: 340; }
 .where__fact { display: block; }
-.where__gap { position: relative; height: clamp(7rem, 19vw, 19rem); margin-inline: calc(50% - 50vw); }
+.where__gap { position: relative; height: clamp(7rem, 19vw, 19rem); }
 .where__actions { margin-block-start: var(--s-7); }
 .where__online { max-width: 22em; margin-block-start: var(--s-6); }
 .way--a { top: 2%; }
+@media (min-width: 75rem) { .way--a { top: calc(2% + 4.5rem); } } /* (closer to the point above it the line has a knee) */
 .way--a2 { top: 24%; }
 .way--b { top: 6%; }
 .way--b2 { top: 50%; }
@@ -134,17 +135,19 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 .way--i2 { top: calc(6% + 14rem); }
 .way--j { top: 82%; }
 
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .where__top .lead, .where__online, .note__text, .online__text { max-width: 92%; }
   .where__gap { height: 10rem; }
   .way--b { top: 0; }
   .way--b2 { top: 24%; }
   .way--i { top: -3.5rem; }
-  .way--i2 { top: 2.5rem; }
+  .way--i2 { top: calc(8.8vw + 0.5rem); } /* below the foot of the note, which grows with the page */
   .questions__list { margin-inline-end: var(--s-3); } /* the marks stand clear of the line */
 }
+@media (min-width: 37.5rem) and (max-width: 47.99rem) { .way--b { top: 2.25rem; } .way--b2 { top: 42%; } } /* past the comma first */
 @media (min-width: 48rem) {
   .where__top { grid-template-columns: 32% 1fr; column-gap: 0; }
+  .where__top .heading { padding-inline-end: var(--s-6); } /* (on two lines rather than close to the paragraph) */
   .where__place, .online__in { margin-inline-start: 32%; }
   .notes__list { padding-inline-end: 7%; }
   .note { grid-template-columns: 40% minmax(0, 1fr); column-gap: 0; align-items: baseline; }

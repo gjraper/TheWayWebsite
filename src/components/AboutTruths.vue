@@ -112,5 +112,10 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
   .truth { max-width: 82%; }
 }
 @media (min-width: 60rem) { .truths__lead { margin-inline-start: 33.333%; } }
+/* On a very wide screen the line hangs lower as it crosses: as a plain list, the truths make room for it. */
+@media (min-width: 125rem) {
+  :root:not(.has-sky[data-motion='full']) .truths__intro { margin-block-end: calc(var(--s-8) + 3rem); }
+  :root:not(.has-sky[data-motion='full']) .truths__way--in { top: -3rem; }
+}
 @media print { .truths { background: var(--morning); color: var(--ink); } }
 </style>

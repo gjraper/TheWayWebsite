@@ -45,7 +45,7 @@ onMounted(() => { if (latest) warm(latest.slug) })
   </section>
 
   <section v-if="earlier.length" class="earlier ground ground--torn-end" data-tone="morning" aria-labelledby="earlier-heading">
-    <span class="way way--beside" data-way="96" data-way-s="98" aria-hidden="true" />
+    <span class="way way--beside" data-way="96" data-way-s="97" aria-hidden="true" />
     <div class="wrap">
       <h2 id="earlier-heading" class="heading earlier__heading" data-reveal="words"><SplitText :text="blogWords.earlier" /></h2>
       <ol class="earlier__list">
@@ -56,7 +56,7 @@ onMounted(() => { if (latest) warm(latest.slug) })
         </li>
       </ol>
     </div>
-    <span class="way way--end" data-way="96" data-way-s="98" aria-hidden="true" />
+    <span class="way way--end" data-way="96" data-way-s="97" aria-hidden="true" />
   </section>
 
   <NextChapter />

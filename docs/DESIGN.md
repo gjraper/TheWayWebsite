@@ -58,7 +58,7 @@ All of it is in `src/light/`, which is loaded after the page (one loop; the page
 | Attribute | Effect |
 |---|---|
 | `data-sky="from,to"` | On a see-through section: the part of the morning it covers |
-| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for screens under 768 px, where the line keeps to the edge (94–97; it sways up to 9 px outwards there, so more is cut off) beside text and only swings across empty gaps. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
+| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for the phones' layout (under `48rem`: 768 px at the usual text size), where the line keeps to the edge beside text (97, or 2.4 on the left; 95 to 97.4 where it comes from a swing or a shape; further out it is cut off, because it sways up to 9 px outwards there; 98.2 only beside a chapter's title) and only swings across empty gaps. On a phone the line runs straight down through a point in the outer 5 % of the page, never past it (unless it comes up to it from below, as it does behind the logo); for a round corner put the points either side of it far apart. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
 | `data-reveal="rise"` | Rises and fades in on arrival, once |
 | `data-reveal="words"` | A `<SplitText>` inside comes up word by word (headings) |
 | `data-reveal="sweep"` | Swept in by a brush (photographs; put it on a wrapper, never on a parent of other reveals) |
@@ -101,14 +101,19 @@ At a few places the line does not tie a loop but writes something, because of wh
 - **One stroke, with one exception.** In the `duet` the line divides at the top right corner: the beam runs to the left, both notes come down side by side,
   level with each other and in step with the reader's scrolling, and only the right one carries the line on, from its lower right corner. Once on the site is enough: it is the first thing the line writes.
 - A shape stands with its middle on the waypoint and is 64 px + 15 % of the page width tall (112 px on the
-  smallest phone, at most 280). Leave it that height and a quarter more, free of words on every side.
+  smallest phone, at most 280). Leave it that height and a quarter more, free of words on every side. Room given in `svh` runs short in a low window:
+  give it a least size too, and look at a phone held sideways (667 × 375) and a low laptop window (1366 × 625).
+- **Place a point by the words it has to pass,** not by a share of a box that grows with the window: `calc(100% - var(--gap))`, the height of the menu, the top of the title.
 - It is written as soon as enough of it has come up from the lower edge (the `duet` waits for nothing): at the pace of a hand if the
   reader rests, faster if they scroll on, so that it is finished before it has gone far up the screen. Calm motion: it is just there.
 - **The cross is Latin, upright and plain,** and means something where it stands. Never more than one on a page, never as a bullet
   or a divider, never at the end of a page: that is where the logo is written.
 - **Notes go where there is music or several voices**, and no two on a page are alike. `eighth` and `clef` look best when the line comes from the right; the `duet` needs it to.
-- Most turns stay plain curves and loops, or the shapes stop being special. The five loops beside the five truths are a count: leave them.
-- After a shape beside words, give the line one more waypoint at the edge, so that it is clear of the next heading.
+- Most turns stay plain curves and loops, or the shapes stop being special. The five loops beside the five truths are a count: leave them. No two loops come out quite the same size.
+- After a shape beside words, give the line one more waypoint at the edge, so that it is clear of the next heading. Put it one or two rem lower
+  than the foot of the shape, or the line has no room to turn and leaves the page. The foot is 0.65 of the height below the middle: for a note at
+  0.9 on a phone that is `8.8vw + 2.3rem`, so the next waypoint goes to `8.8vw + 4rem` below the note's.
+- **A bend is round.** The hand trembles on the long ways and is steady where it turns. Give the line room for it: two waypoints less than about 3 rem apart, with a change of direction between them, make a knee.
 - Close to the edge (the outer 9 % of the page) the line only wanders outwards, away from the words.
 
 Rules

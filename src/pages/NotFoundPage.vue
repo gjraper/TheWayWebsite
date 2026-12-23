@@ -22,12 +22,14 @@ const orbit = [
 <template>
   <!-- Night, and the line has lost its way: it wanders, turns round twice and leaves the page. -->
   <section class="lost" data-sky="0.05" data-tone="night" aria-labelledby="page-title">
-    <span class="way way--in" data-way="49" data-way-s="-6" aria-hidden="true" />
-    <span class="way way--down" data-way="50.5" data-way-s="30" aria-hidden="true" />
+    <span class="way way--in" data-way="0 own" data-way-s="-6" aria-hidden="true" />
+    <span class="way way--down" data-way="0 own" data-way-s="30" aria-hidden="true" />
     <span class="orbit" aria-hidden="true"><span v-for="at in orbit" :key="at" :data-way="`${at} own`" /></span>
     <span class="way way--out" data-way="106" data-way-s="108" aria-hidden="true" />
     <!-- It stays away until the reader scrolls on: no loose end waits on the first screen. -->
     <span class="way way--away" data-way="108" data-way-s="110" aria-hidden="true" />
+    <!-- low windows, and those hardly wide enough for two columns: over the first words of the footer, not through them -->
+    <span class="way way--over" data-way="60" aria-hidden="true" />
     <div class="over lost__in">
       <h1 id="page-title" tabindex="-1" class="poster poster--l enter lost__title"><SplitText :text="ui.notFound.title" /></h1>
       <div class="enter-soft lost__body">
@@ -51,23 +53,32 @@ const orbit = [
 .lost__title { outline: none; max-width: 8ch; margin-inline-start: -0.04em; }
 .lost__body { display: grid; gap: var(--s-5); margin-block-start: var(--s-6); }
 .way { position: absolute; left: 0; width: 1px; height: 1px; }
-.way--in { top: -4%; }
-.way--down { top: 10%; }
+.way--in { top: -4%; left: 49%; }
+.way--down { top: 10%; left: 50.5%; }
 .way--out { top: 60%; }
 .way--away { top: 92%; }
+.way--over { display: none; top: calc(100% + 2.5rem); }
 .orbit { position: absolute; top: 17%; right: 8%; width: min(52svh, 32vw); aspect-ratio: 1; }
 .orbit > span { position: absolute; inset: 0; }
+/* the menu reaches past the middle here: the line comes in below it, from the left */
+@media (min-width: 60rem) and (max-width: 83.99rem) {
+  .way--in { top: max(var(--nav-h) * 1.1, 13svh); left: -4%; }
+  .way--down { top: max(var(--nav-h) * 1.1, 13svh); left: 42%; }
+}
+@media (min-width: 64rem) and (max-height: 56rem), (min-width: 64rem) and (max-width: 68rem) { .way--over { display: block; } }
 /* upright tablets: the ring is higher up, so the way out is too */
-@media (min-width: 768px) and (orientation: portrait) {
+@media (min-width: 48rem) and (orientation: portrait) {
   .way--out { top: 38%; }
 }
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
+  /* the ring keeps its room in a low window */
+  .lost { padding-block-start: max(var(--nav-h) + var(--s-6), 36svh); }
   .way--in { top: 12%; }
   .way--down { top: 14%; }
   .way--out { top: 41%; }
   .orbit { top: 17%; right: 10%; width: min(24svh, 50vw); }
 }
-@media (max-width: 767px) and (max-height: 42rem) {
+@media (max-width: 47.99rem) and (max-height: 42rem) {
   .orbit { top: 15%; width: 18svh; }
   .way--out { top: 33%; }
 }

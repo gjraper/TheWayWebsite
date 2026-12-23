@@ -13,13 +13,14 @@ withDefaults(defineProps<{ title: string; epigraph?: string; sky?: string; tall?
     <!-- Over the title, then down the open side of the sky. -->
     <span class="opening__way" data-way="-4" aria-hidden="true" />
     <span class="opening__way opening__way--over" data-way="56" data-way-s="62" aria-hidden="true" />
-    <span class="opening__way opening__way--side" data-way="91" data-way-s="97" aria-hidden="true" />
+    <span class="opening__way opening__way--far" data-way="80" data-way-s="84" aria-hidden="true" />
+    <span class="opening__way opening__way--side" data-way="91" data-way-s="98.2" aria-hidden="true" />
     <div class="opening__in over">
       <h1 id="page-title" tabindex="-1" class="poster poster--l enter opening__title"><SplitText :text="title" /></h1>
       <p v-if="epigraph" class="lead opening__epigraph enter-soft">{{ epigraph }}</p>
       <slot />
     </div>
-    <span class="opening__way opening__way--out" data-way="80" data-way-s="97" aria-hidden="true" />
+    <span class="opening__way opening__way--out" data-way="0 own" data-way-s="98.2" aria-hidden="true" />
   </header>
 </template>
 
@@ -38,5 +39,17 @@ withDefaults(defineProps<{ title: string; epigraph?: string; sky?: string; tall?
 .opening__way { position: absolute; left: 0; top: 24%; width: 1px; height: 1px; }
 .opening__way--over { top: 19%; }
 .opening__way--side { top: 50%; }
-.opening__way--out { top: 94%; }
+@media (max-width: 75rem) { .opening__way--side { top: max(50%, 100% - 28rem); } } /* beside the title on a tall tablet, too */
+.opening__way--out { top: 94%; left: 80%; }
+.opening__way--far { display: none; }
+/* A low window: the title stands right under the bar. The line passes between them, and turns down only beyond the last letter. */
+@media (max-height: 38rem) {
+  .opening__way { top: calc(var(--nav-h) + 1.4rem); }
+  .opening__way--over { top: calc(var(--nav-h) + 0.7rem); }
+  .opening__way--far { display: block; top: calc(var(--nav-h) + 0.7rem); }
+  .opening__way--side { top: calc(var(--nav-h) + var(--s-7)); }
+  .opening__way--out { top: 94%; }
+}
+/* … and in a narrow one the last line of the title reaches almost as far */
+@media (min-width: 48rem) and (max-width: 59.99rem) and (max-height: 38rem) { .opening__way--side { top: calc(var(--nav-h) + var(--s-7) + 3.5rem); } .opening__way--out { left: 86%; } }
 </style>
