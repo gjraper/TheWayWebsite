@@ -47,7 +47,7 @@ const others = chapters.slice(1)
         </p>
       </div>
     </div>
-    <!-- Down the margin, past the facts, before it turns in to tie its loop. -->
+    <!-- Down the margin, past the facts, before it turns in to write its notes. -->
     <span class="way way--a" data-way="96.4" data-way-s="96.6" aria-hidden="true" />
     <span class="way way--a2" data-way="96.4" data-way-s="96.6" aria-hidden="true" />
   </header>
@@ -170,9 +170,10 @@ const others = chapters.slice(1)
 /* (at least enough room for the notes and the cross in a low window) */
 .heart { --above: max(26svh, 14rem); --below: max(46svh, 24rem); position: relative; padding-block: var(--above) var(--below); color: var(--fg); }
 /* A bank of night stands behind the words while they pass over the sunrise. */
-.heart__bank { position: absolute; inset: 0; }
-.heart__bank > span { position: sticky; top: 0; display: block; height: min(100svh, 100%); background: var(--bank-stage); }
-[data-motion='calm'] .heart__bank { background: var(--bank-calm); }
+.heart__bank { position: absolute; inset: 0; visibility: hidden; }
+.heart__bank > span { position: sticky; top: 0; display: block; height: min(100svh, 100%); }
+.heart__bank > span::before { content: ''; position: absolute; inset: 0; background: var(--bank-stage); visibility: visible; will-change: opacity; }
+[data-motion='calm'] .heart__bank { background: var(--bank-calm); visibility: visible; }
 [data-motion='calm'] .heart__bank > span { display: none; }
 .heart__heading { margin-block-end: var(--s-6); color: var(--accent); }
 .heart__text { max-width: 17em; font-size: var(--h-l); line-height: 1.06; font-weight: 520; }

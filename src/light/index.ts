@@ -1,14 +1,14 @@
 /**
- * The light: everything that moves, in one lazy chunk (~10 KB gzip, no libraries) with ONE
- * animation loop. It reads the page's data-attributes and drives the sky, the line, the
- * reveals and the painted page turn. Pages never import anything from here. ARCHITECTURE.md §4.
+ * The light: everything that moves, in a lazy chunk (~12 KB gzip, no libraries) with ONE
+ * animation loop. It reads the page's data-attributes and drives the sky, the line and the
+ * reveals; the painted page turn comes in a small chunk of its own. Pages never import anything
+ * from here. ARCHITECTURE.md §4.
  */
 import { isCalm, onMotionChange } from '@/composables/motionPref'
-import { onPageSettled, onPageSwapped, setPainter } from '@/composables/usePageTurn'
+import { onPageLeave, onPageSettled, onPageSwapped, setPainter } from '@/composables/usePageTurn'
 import { createLine, type Line } from './line'
 import { createReveals } from './reveal'
 import { createSky } from './sky'
-import { createWipe } from './wipe'
 
 interface Band { top: number; bottom: number; from: number; to: number }
 
@@ -19,8 +19,14 @@ export function start(): void {
   const skyCanvas = document.querySelector<HTMLCanvasElement>('.sky')!
   const sky = createSky(skyCanvas, isCalm, (on) => { root.classList.toggle('has-sky', on); measure() })
   const reveals = createReveals(isCalm)
-  const wipe = createWipe(document.querySelector<HTMLCanvasElement>('.wipe')!, (on) => { if (!on) wipe?.cancel(); setPainter(on ? wipe : null) })
-  setPainter(wipe)
+
+  // The brush for the page turn comes in a file of its own, and is got ready once there is time. Until it is here, or if it never comes, pages just change.
+  import('./wipe').then(({ createWipe }) => {
+    const wipe = createWipe(document.querySelector<HTMLCanvasElement>('.wipe')!, (on) => { if (!on) wipe.cancel(); setPainter(on ? wipe : null) })
+    setPainter(wipe)
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500))
+    idle(() => wipe.prepare(), { timeout: 4000 })
+  }, () => {})
 
   let line: Line | null = null
   let bands: Band[] = []
@@ -39,7 +45,7 @@ export function start(): void {
     })
     reveals.measure()
     line?.measure()
-    // Draw at once: measuring empties the line's canvases, and no frame may show it missing.
+    // Draw at once: when something has moved, no frame may show the ink where it was.
     awake = 3
     cancelAnimationFrame(raf)
     frame(performance.now())
@@ -61,20 +67,22 @@ export function start(): void {
 
   function frame(now: number) {
     raf = 0 // first, so that an error in one frame can never stop the next
-    const dt = Math.min(64, now - last || 16)
+    const ms = now - last || 16
+    const dt = Math.min(64, ms)
     last = now
     const y = window.scrollY
     reveals.frame(y, vh)
     const drawing = line?.frame(y, vh, dt) ?? false
+    let alive = false
     if (sky) {
       sky.visible = bands.some(b => b.top < y + vh && b.bottom > y)
       if (sky.visible) sky.target = dayAt(y)
       else sky.jump(dayAt(y))
-      sky.frame(now, dt)
+      alive = sky.frame(now, dt, ms)
     }
     if (drawing) awake = 3
     // Clouds keep the loop alive only while the sky is on screen; otherwise it sleeps.
-    if (!document.hidden && ((sky?.visible && !isCalm()) || awake-- > 0)) raf = requestAnimationFrame(frame)
+    if (!document.hidden && (alive || awake-- > 0)) raf = requestAnimationFrame(frame)
   }
   function wake() {
     awake = 3
@@ -102,6 +110,8 @@ export function start(): void {
   window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') sky?.pointer((e.clientX / window.innerWidth) * 2 - 1) }, { passive: true })
   void document.fonts?.ready.then(measure)
   onMotionChange(() => open(false))
+  // While a page is turning, the clouds behind it hold still.
+  onPageLeave(() => { if (sky) sky.busy = true })
   onPageSwapped(open)
-  onPageSettled(measure)
+  onPageSettled(() => { if (sky) sky.busy = false; measure() })
 }

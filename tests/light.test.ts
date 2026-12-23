@@ -1,11 +1,20 @@
-import { describe, expect, it, vi } from 'vitest'
-import { createLine, samplePath, type Pt } from '@/light/line'
-import { EYE, follow, headFor, plan, squeeze } from '@/light/pen'
-import { createReveals, passage } from '@/light/reveal'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createLine, cutSheets, noise, pixelEdge, samplePath as columns, type Pt } from '@/light/line'
+import { createPace, LEVELS } from '@/light/pace'
+import { EYE, follow, headFor, plan as schedule, squeeze } from '@/light/pen'
+import { createReveals, passage, stepsReached } from '@/light/reveal'
 import { SHAPES, type ShapeName } from '@/light/shapes'
+import { hourOf, ridges } from '@/light/sky'
 
 const at = (x: number, y: number, more: Partial<Pt> = {}): Pt => ({ x, y, tone: 0, ...more })
+/** The line is kept in columns; one object per sample is easier to ask questions of. */
+const samplePath = (...route: Parameters<typeof columns>) => {
+  const { x, y, nx, ny, s, tone, w, solid, firm, hw, from, pens, second, length } = columns(...route)
+  return Array.from({ length }, (_, i) => ({ x: x[i], y: y[i], nx: nx[i], ny: ny[i], s: s[i], tone: tone[i], w: w[i], solid: solid[i], firm: firm[i], hw: hw[i], from: from[i], pens: pens[i], second: second[i] === 1 }))
+}
 type Samples = ReturnType<typeof samplePath>
+type Rest<T extends unknown[]> = T extends [unknown, ...infer R] ? R : never
+const plan = (s: Samples, ...more: Rest<Parameters<typeof schedule>>) => schedule({ length: s.length, y: s.map(p => p.y), firm: s.map(p => p.firm), pens: s.map(p => p.pens) }, ...more)
 
 function expectSound(samples: Samples) {
   expect(samples.length).toBeGreaterThan(1)
@@ -344,5 +353,310 @@ describe('createReveals', () => {
     reveals.scan(root, true) // under the painted page turn
     expect(armed()).toEqual([false, true, true, true])
     vi.unstubAllGlobals()
+  })
+})
+
+describe('the sheets (every short length of the line has a small canvas of its own)', () => {
+  afterEach(() => { vi.restoreAllMocks() })
+
+  /** A tall page with the line down one side, and canvases that only count: how much ink each has got, and how often one was wiped. */
+  function page(calm: boolean) {
+    const tall = 6000
+    const ink = new Map<HTMLCanvasElement, number>()
+    const seen = { wiped: 0 }
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const nothing = () => {}
+      return {
+        setTransform: nothing, resetTransform: nothing, save: nothing, restore: nothing, beginPath: nothing, moveTo: nothing, stroke: nothing,
+        lineTo: () => ink.set(this, (ink.get(this) ?? 0) + 1),
+        clearRect: () => { seen.wiped++; ink.set(this, 0) },
+      }
+    } as never)
+    const host = document.createElement('div')
+    host.innerHTML = '<i data-way="90"></i>'.repeat(4)
+    const put = (y: number) => host.querySelectorAll('i').forEach((el, i) => { el.getBoundingClientRect = () => new DOMRect(0, y + (i * tall) / 3, 1, 1) })
+    host.getBoundingClientRect = () => new DOMRect(0, 0, 1000, tall)
+    put(0)
+    const line = createLine(host, () => calm)
+    return { line, ink, seen, put, canvases: () => Array.from(host.querySelectorAll('canvas')) }
+  }
+  const total = (ink: Map<HTMLCanvasElement, number>) => Array.from(ink.values()).reduce((n, v) => n + v, 0)
+  const top = (c: HTMLCanvasElement) => parseFloat(c.style.top), bottom = (c: HTMLCanvasElement) => top(c) + parseFloat(c.style.height)
+
+  it('no ink is painted twice, and no sheet lies on the page without ink', () => {
+    const once = page(true)
+    once.line.frame(0, 6000, 16) // a window as tall as the page: everything can be seen
+    const all = total(once.ink)
+    expect(once.canvases().length).toBeGreaterThan(20)
+    vi.restoreAllMocks()
+    const { line, ink, seen, canvases } = page(false)
+    for (let i = 0; i < 60; i++) line.frame(1 - EYE * 6000, 6000, 16) // only the very first sample is in reach: no stroke yet
+    expect(canvases()).toEqual([])
+    for (let y = 0; y < 9000; y += 12) {
+      line.frame(y, 6000, 16)
+      for (const c of canvases()) expect(ink.get(c)).toBeGreaterThan(0)
+    }
+    expect(total(ink)).toBe(all)
+    expect(seen.wiped).toBe(0)
+    // later ink lies on top
+    canvases().forEach((c, i, list) => { if (i) expect(top(c)).toBeGreaterThan(top(list[i - 1]!)) })
+  })
+
+  it('what can be seen is painted at once, the rest one sheet after the other', () => {
+    const { line, canvases } = page(true)
+    expect(line.frame(3000, 800, 16)).toBe(true)
+    const first = canvases()
+    let y = 3000 // no gap anywhere on the screen
+    for (const c of first) if (top(c) <= y) y = Math.max(y, bottom(c))
+    expect(y).toBeGreaterThan(3800)
+    let frames = 0
+    while (frames < 99 && line.frame(3000, 800, 16)) expect(canvases().length - first.length).toBeLessThanOrEqual(++frames)
+    expect(frames).toBeGreaterThan(1)
+    expect(frames).toBeLessThan(20)
+    // far away from the reader nothing is kept
+    line.frame(0, 800, 16)
+    for (const c of canvases()) expect(top(c)).toBeLessThan(800 * 2.6)
+  })
+
+  it('going back up wipes only the sheet where the brush stands', () => {
+    const { line, seen } = page(false)
+    for (let i = 0; i < 400; i++) line.frame(3000, 800, 16)
+    let y = 3000
+    while (y > 1000) { const before = seen.wiped; line.frame(y -= 30, 800, 16); expect(seen.wiped - before).toBeLessThanOrEqual(1) }
+    expect(seen.wiped).toBeGreaterThan(5) // (the pen takes its ink back a good piece at a time)
+  })
+
+  it('nothing moved: nothing to do. Something moved: the old ink stays until the new is there', () => {
+    const { line, ink, canvases, put } = page(true)
+    for (let i = 0; i < 30; i++) line.frame(2000, 800, 16)
+    const before = canvases(), painted = total(ink)
+    line.measure()
+    line.frame(2000, 800, 16)
+    expect(canvases()).toEqual(before)
+    expect(total(ink)).toBe(painted)
+    put(40)
+    line.measure()
+    expect(canvases()).toEqual(before)
+    line.frame(2000, 800, 16)
+    expect(canvases().length).toBeGreaterThan(3)
+    expect(canvases().filter(c => before.includes(c))).toEqual([])
+  })
+})
+
+describe('cutSheets', () => {
+  it('cuts only where strokes begin anyway, and never while two pens are at work', () => {
+    const path = columns([at(900, 0), at(600, 1600, { shape: 'duet', size: 260 }), at(900, 3000)], 100)
+    const cuts = cutSheets(path)
+    expect(cuts[0]).toBe(0)
+    expect(cuts.at(-1)).toBe(path.length)
+    expect(cuts.length).toBeGreaterThan(8)
+    cuts.slice(1, -1).forEach((c, i) => {
+      expect(c % 24).toBe(0)
+      expect(path.pens[c]).toBe(1)
+      expect(path.s[c] - path.s[cuts[i]!]).toBeGreaterThanOrEqual(240)
+    })
+    expect(cutSheets(columns([at(10, 50), at(10, 60)], 100)).length).toBe(2)
+  })
+})
+
+describe('pixelEdge (where a sheet may begin and end)', () => {
+  it('finds an edge that canvas, page and screen have in common', () => {
+    for (const ratio of [1, 1.1, 1.25, 1.5, 1.75, 2, 2.2, 2.625, 3]) {
+      const size = 1 / Math.min(ratio, 1.75)
+      for (const v of [0, 0.4, 13.2, 777.7]) for (const dir of [1, -1] as const) {
+        const n = pixelEdge(v, dir, size, ratio), whole = (x: number) => Math.abs(x - Math.round(x))
+        expect((n - v) * dir).toBeGreaterThanOrEqual(0)
+        expect(Math.abs(n - v)).toBeLessThan(41)
+        expect(whole(n)).toBe(0)
+        expect(whole(n * size), `px at ${ratio}`).toBeLessThan(0.011)
+        expect(whole(n * size * ratio), `screen pixels at ${ratio}`).toBeLessThan(0.011)
+      }
+    }
+  })
+})
+
+describe('noise (the bristles)', () => {
+  it('is always the same, soft, and between 0 and 1', () => {
+    const plain = (x: number, seed: number) => {
+      const h = (n: number) => { const v = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return v - Math.floor(v) }
+      const i = Math.floor(x), f = x - i
+      return h(i) + (h(i + 1) - h(i)) * (f * f * (3 - 2 * f))
+    }
+    for (let x = 0, last = noise(0, 7); x < 40; x += 0.05) {
+      const v = noise(x, 7)
+      expect(v).toBe(plain(x, 7))
+      expect(Math.abs(v - last)).toBeLessThan(0.08)
+      last = v
+    }
+  })
+})
+
+describe('stepsReached (a pinned scene that goes on step by step)', () => {
+  it('counts from none to all of them, each a little after its place begins', () => {
+    expect(stepsReached(0, 5)).toBe(0)
+    expect(stepsReached(0.02, 5)).toBe(0)
+    expect(stepsReached(0.03, 5)).toBe(1)
+    expect(stepsReached(0.22, 5)).toBe(1)
+    expect(stepsReached(0.23, 5)).toBe(2)
+    expect(stepsReached(1, 5)).toBe(5)
+    expect(stepsReached(-1, 5)).toBe(0)
+    expect(stepsReached(2, 5)).toBe(5)
+  })
+})
+
+describe('hourOf (what the hour does to the sky)', () => {
+  it('knows its colours at half past five, at nine and in between', () => {
+    expect(hourOf(0).top).toEqual([0.016, 0.045, 0.105])
+    expect(hourOf(0.25).hor!.map(v => +v.toFixed(6))).toEqual([0.95, 0.43, 0.2])
+    expect(hourOf(1).top!.map(v => +v.toFixed(6))).toEqual([0.36, 0.66, 0.86])
+    hourOf(0.375).low!.forEach((v, i) => expect(v).toBeCloseTo([0.685, 0.445, 0.35][i]!))
+  })
+  it('has stars only before dawn and rays only between dawn and full day', () => {
+    const at = (d: number) => { const [, rays, stars] = hourOf(d).q!; return { rays: rays! > 0, stars: stars! > 0 } }
+    expect(at(0.1)).toEqual({ rays: false, stars: true })
+    expect(at(0.2)).toEqual({ rays: true, stars: true })
+    expect(at(0.5)).toEqual({ rays: true, stars: false })
+    expect(at(1)).toEqual({ rays: false, stars: false })
+  })
+  it('is a finite number at every hour, wherever the pointer is', () => {
+    for (let d = 0; d <= 1; d += 0.01) for (const v of Object.values(hourOf(d, d * 2 - 1)).flat()) expect(Number.isFinite(v)).toBe(true)
+  })
+  it('moves in small steps: nothing jumps while the reader scrolls', () => {
+    for (let d = 0; d < 0.995; d += 0.005) {
+      const a = Object.values(hourOf(d)).flat(), b = Object.values(hourOf(d + 0.005)).flat()
+      a.forEach((v, i) => expect(Math.abs(v - b[i]!)).toBeLessThan(0.08))
+    }
+  })
+})
+
+describe('ridges (the outlines of the hills, worked out once)', () => {
+  /** Ridge `i` along the window: 0 (its foot) … 1 (as high as it could be). */
+  const ridge = (wide: number, i: number) => { const p = ridges(wide), row = i * 1024 * 4; return Array.from({ length: 1024 }, (_, j) => (p[row + j * 4]! + p[row + j * 4 + 1]! / 255) / 255) }
+
+  it('has no steps in it, whatever the window (Safari’s driver used to put some in)', () => {
+    for (const wide of [0.56, 1.7, 2.5, 3.7]) for (const i of [0, 1, 2]) {
+      const r = ridge(wide, i)
+      expect(Math.min(...r)).toBeGreaterThan(0)
+      expect(Math.max(...r)).toBeLessThan(1)
+      // From one texel to the next: not more than a slope of its finest noise.
+      for (let j = 1; j < r.length; j++) expect(Math.abs(r[j]! - r[j - 1]!)).toBeLessThan(0.012 * Math.max(1, wide))
+    }
+  })
+  it('shows more of the same hills in a wider window, not other hills', () => {
+    const a = ridge(1.7, 0), b = ridge(3.4, 0)
+    for (let j = 0; j < 1024; j += 64) expect(a[j]).toBeCloseTo(b[Math.round(j / 2)]!, 1)
+  })
+})
+
+describe('createPace (how finely the sky is painted on this machine)', () => {
+  interface Machine { hz?: number; /** graphics time, ms: one paint of the sky at its best, and the rest of the page */ sky?: number | ((t: number) => number); page?: number; /** time in script and layout, ms */ script?: (t: number) => number; seconds?: number; start?: number; excuse?: number; /** the chip has said what a paint costs: at rest its clock is slow, so it says too much */ asked?: boolean }
+  /** A display that waits for the next beat, and a graphics chip that may be one frame behind. Late: share of frames after the first two seconds, %. */
+  function run({ hz = 60, sky = 2, page = 3, script = () => 3, seconds = 30, start = 0, excuse = 0, asked = false }: Machine) {
+    const pace = createPace(start), beat = 1000 / hz
+    const levels: number[] = []
+    let t = 0, chip = 0, painted = -1e9, late = 0, frames = 0
+    pace.excuse(excuse)
+    if (asked) pace.cost((typeof sky === 'number' ? sky : sky(0)) * 2.5 + 1.5)
+    while (t < seconds * 1000) {
+      const { scale, every } = LEVELS[pace.level]!
+      const paint = t - painted >= every
+      if (paint) painted = t
+      const cost = typeof sky === 'number' ? sky : sky(t)
+      chip = Math.max(chip, t + script(t)) + page + (paint ? cost * (scale / LEVELS[0].scale) ** 2 : 0)
+      let next = t + beat
+      while (next < t + script(t) || next < chip - beat) next += beat
+      pace.frame(next - t)
+      if (t > 2000) { frames++; if (next - t > Math.max(21, beat * 1.4)) late++ }
+      if (levels.at(-1) !== pace.level) levels.push(pace.level)
+      t = next
+    }
+    return { level: pace.level, levels, late: (late / frames) * 100 }
+  }
+  let seed = 1
+  const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+
+  it('paints ever fewer pixels, ever more seldom', () => {
+    LEVELS.forEach((l, i) => { if (i) { expect(l.scale).toBeLessThan(LEVELS[i - 1]!.scale); expect(l.every).toBeGreaterThanOrEqual(LEVELS[i - 1]!.every) } })
+  })
+  it('leaves a machine that keeps up alone, however fast its display', () => {
+    for (const hz of [60, 75, 90, 120, 144]) expect(run({ hz }).levels).toEqual([0])
+  })
+  it('does not mind hiccups: loading, a tile that opens, a page that turns', () => {
+    expect(run({ script: t => (t % 1000 < 34 ? 28 : 4) }).levels).toEqual([0])
+    expect(run({ script: () => (chance() < 0.04 ? 45 : 3) }).levels).toEqual([0])
+    expect(run({ excuse: 1500, script: t => (t < 1400 && chance() < 0.5 ? 40 : 3) }).levels).toEqual([0])
+  })
+  it('steps down quickly where the sky is too much, and the frames are on time again', () => {
+    for (const sky of [40, 60, 90, 140]) {
+      const r = run({ sky })
+      expect(r.level).toBeGreaterThan(0)
+      expect(r.late, `${sky} ms a paint`).toBeLessThan(3)
+    }
+    // even when it is only a little too much: every third frame late
+    expect(run({ sky: 14, page: 12 }).late).toBeLessThan(3)
+  })
+  it('takes no more than it must: a chip half as fast as needed loses one step, not three', () => {
+    expect(run({ sky: 40 }).level).toBe(1)
+  })
+  it('goes back up when the sky was not the reason', () => {
+    const r = run({ script: () => (chance() < 0.5 ? 22 : 12) })
+    expect(r.level).toBe(0)
+    expect(Math.max(...r.levels)).toBe(1)
+  })
+  it('takes 30 frames a second for normal on a phone that saves power', () => {
+    const r = run({ hz: 30, seconds: 60 })
+    expect(r.levels).toEqual([0, 1, 0]) // one try, and never again
+  })
+  it('comes back up when the trouble is over', () => {
+    const r = run({ sky: t => (t < 5000 ? 60 : 3), seconds: 60 })
+    expect(Math.max(...r.levels)).toBeGreaterThan(0)
+    expect(r.level).toBe(0)
+  })
+  it('never goes above the level it was started at', () => {
+    expect(run({ start: LEVELS.length - 1 }).levels).toEqual([LEVELS.length - 1])
+  })
+  it('never blames a sky that the chip paints with ease, whatever else holds the page up', () => {
+    const bursts = (t: number) => (t % 4000 < 250 ? 30 : 4)
+    expect(run({ script: bursts, asked: true, seconds: 120 }).levels).toEqual([0])
+    expect(run({ script: () => (chance() < 0.5 ? 22 : 12), asked: true }).levels).toEqual([0])
+    expect(run({ hz: 30, asked: true, seconds: 60 }).levels).toEqual([0])
+    // a chip with less to spare: no further than to where it is easy
+    expect(Math.max(...run({ sky: 5, script: bursts, asked: true, seconds: 120 }).levels)).toBeLessThanOrEqual(1)
+  })
+  it('starts where a weak chip can keep up, once it has said what a paint costs, and does not try what cannot be', () => {
+    for (const sky of [44, 90, 140]) {
+      const r = run({ sky, asked: true, seconds: 120 })
+      expect(r.levels[0]).toBeGreaterThan(0)
+      expect(r.levels).not.toContain(0)
+      expect(r.late, `${sky} ms a paint`).toBeLessThan(1)
+    }
+  })
+  it('goes back up at once when it was wrong about the sky', () => {
+    const pace = createPace()
+    for (let i = 0; i < 8; i++) pace.frame(34)
+    expect(pace.level).toBeGreaterThan(0)
+    pace.cost(2)
+    expect(pace.level).toBe(0)
+  })
+  it('asks again when frames are late although the sky was cheap', () => {
+    const pace = createPace()
+    expect(pace.unsure).toBe(true)
+    pace.cost(2)
+    expect(pace.unsure).toBe(false)
+    for (let i = 0; i < 8; i++) pace.frame(34)
+    expect(pace).toMatchObject({ level: 0, unsure: true })
+    pace.cost(90) // the phone has got hot
+    expect(pace.level).toBeGreaterThan(0)
+    expect(pace.unsure).toBe(false)
+  })
+  it('asks again after a while when the chip had said that more could not be: it may just have been busy', () => {
+    const pace = createPace()
+    pace.cost(90)
+    const { level } = pace
+    expect(level).toBeGreaterThan(0)
+    for (let i = 0; i < 60 * 25; i++) pace.frame(1000 / 60)
+    expect(pace).toMatchObject({ level, unsure: true })
+    pace.cost(1) // at this level: some 4 ms at the best one
+    expect(pace.level).toBe(0)
   })
 })

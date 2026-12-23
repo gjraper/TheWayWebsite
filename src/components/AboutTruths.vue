@@ -6,7 +6,7 @@ import SplitText from './SplitText.vue'
  * truth comes up word by word and the one before leaves upward. The line runs down the margin and
  * ties one loop for every truth, so the loops are the count.
  *
- * Scrolling only decides WHICH truth is up (--on, from --p); the words then move in their own time,
+ * Scrolling only decides WHICH truth is up (--p counts them); the words then move in their own time,
  * so nobody ever stops on half a sentence. The scene exists only while the light is running
  * (.has-sky) with full motion on a screen tall enough; otherwise, and in print, this is a plain list.
  */
@@ -23,7 +23,7 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
       <p class="heading truths__lead" data-reveal="words"><SplitText :text="intro" /></p>
       <span class="truths__way truths__way--beside" data-way="12" data-way-s="97" aria-hidden="true" />
     </div>
-    <div class="truths__run" :style="{ '--n': truths.length }" data-scrub="0.3,1">
+    <div class="truths__run" :style="{ '--n': truths.length }" :data-scrub="`0.3,1,${truths.length}`">
       <span class="truths__way truths__way--in" data-way="87" data-way-s="97" aria-hidden="true" />
       <span
         v-for="(_, i) in truths" :key="i" class="truths__way truths__way--loop" :style="{ '--at': i }"
@@ -65,10 +65,12 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
     inset: 0 0 auto;
     height: calc(clamp(8rem, 24svh, 15rem) + 5 * var(--h-l) + 4rem);
     background: linear-gradient(transparent 3rem, var(--veil) 42%, var(--veil) 82%, transparent);
+    will-change: opacity; /* a small picture of its own, instead of one of the whole section */
   }
   .has-sky[data-motion='full'] .truths__run { height: calc(100svh + var(--n) * var(--slot)); padding: 0; }
   .has-sky[data-motion='full'] .truths__way--loop { top: calc(var(--at) * (var(--slot) + 30svh / var(--n)) + 46svh); }
   .has-sky[data-motion='full'] .truths__way--out { bottom: 30svh; }
+  /* (What sticks only carries its picture, here and below: Safari paints whatever sticks itself anew in every frame.) */
   .has-sky[data-motion='full'] .truths__stage { position: sticky; top: 0; z-index: 2; height: 100svh; overflow: clip; }
   /* A bank of night behind the words, so they read against the sunrise; clear at the horizon, and under the line. */
   .has-sky[data-motion='full'] .truths__bank {
@@ -77,14 +79,22 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
     top: 0;
     height: 100svh;
     margin-block-end: -100svh;
-    --bank: color-mix(in oklab, var(--night) 42%, transparent);
-    background: linear-gradient(transparent, var(--bank) 24%, var(--bank) 52%, transparent 78%);
+    visibility: hidden;
   }
-  .has-sky[data-motion='full'] .truths__list { height: 100%; padding-block-start: calc(var(--nav-h) + 2.5svh); align-items: start; }
+  .has-sky[data-motion='full'] .truths__bank::before {
+    --bank: color-mix(in oklab, var(--night) 42%, transparent);
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent, var(--bank) 24%, var(--bank) 52%, transparent 78%);
+    visibility: visible;
+    will-change: opacity;
+  }
+  .has-sky[data-motion='full'] .truths__list { height: 100svh; padding-block-start: calc(var(--nav-h) + 2.5svh); align-items: start; will-change: opacity; }
   .has-sky[data-motion='full'] .truth {
     /* 1 from this truth's place in the scroll until the next one's (the last one stays) */
-    --in: clamp(0, (var(--p) * var(--n) - var(--at) - 0.12) * 9999, 1);
-    --out: clamp(0, (var(--p) * var(--n) - var(--at) - 1.12) * 9999, 1);
+    --in: clamp(0, var(--p) - var(--at), 1);
+    --out: clamp(0, var(--p) - var(--at) - 1, 1);
     grid-area: 1 / 1;
   }
   .has-sky[data-motion='full'] .truth--loud { font-size: min(var(--x-xl), 27svh, 19vw); }

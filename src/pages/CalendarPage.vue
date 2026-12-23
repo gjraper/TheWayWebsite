@@ -324,7 +324,7 @@ useHead({
 .month__poster { position: relative; }
 .month__title { margin-inline-start: -0.04em; }
 .month__title :deep(.w:nth-child(2)) { font-size: var(--h-s); letter-spacing: -0.02em; line-height: 1; color: var(--fg-soft); vertical-align: baseline; }
-@media (max-width: 959px) { .month__title :deep(.w:nth-child(2)) { display: block; margin: 0.35em 0 0 0.1em; } }
+@media (max-width: 959px) { .month__title :deep(.w:nth-child(2)) { display: block; margin-block-start: calc(0.35em - var(--tail)); margin-inline-start: 0.1em; } }
 .month__title--leaving { display: none; position: absolute; inset: 0 auto auto 0; }
 .month__controls { display: flex; align-items: center; gap: var(--s-3); margin-block-start: var(--s-5); }
 .month__nav { width: 3.5rem; justify-content: center; padding: 0; font-size: var(--h-s); }
@@ -340,12 +340,14 @@ useHead({
 .spine--mid { top: 50%; }
 .spine--out { top: calc(100% - 9rem); }
 .spine--end { top: 100%; }
+/* In a narrow window the channel is slim, and the line swings out towards the great word beside it. */
+@media (min-width: 60rem) and (max-width: 70rem) { .upcoming :is(.spine--top, .spine--in) { margin-inline-start: -1.1rem; } }
 @media (min-width: 48rem) {
   /* The controls stand over the Sundays, the name over the week. */
   .month__bar { display: grid; grid-template-columns: var(--right) 1fr; align-items: end; padding: 0; margin-block-end: var(--s-7); }
   .month__poster { grid-area: 1 / 2; }
   .month__title { white-space: nowrap; margin-inline-start: 0; font-size: var(--x-l); line-height: 0.88; letter-spacing: -0.045em; }
-  .month__title :deep(.w:nth-child(2)) { margin-block-start: 0.6em; }
+  .month__title :deep(.w:nth-child(2)) { margin-block-start: calc(0.6em - var(--tail)); }
   .month__controls { grid-area: 1 / 1; flex-wrap: wrap; max-width: 76%; margin: 0; }
   .month__today { margin: 0; }
 }

@@ -22,7 +22,7 @@ export const createApp = ViteSSG(
     router.isReady().then(() => {
       const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500))
       idle(() => { void prefetchLazyPages() }, { timeout: 4000 })
-      // Everything that moves is one lazy chunk (src/light). If it never arrives, the page is
+      // Everything that moves (src/light) is loaded afterwards. If it never arrives, the page is
       // simply the page: nothing waits for it and nothing is hidden for it.
       import('./light').then(m => m.start(), () => {})
     }, () => {})

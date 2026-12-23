@@ -17,7 +17,7 @@ const VERCEL = join(ROOT, 'vercel.json')
 const CONTENT = join(ROOT, 'src/content')
 
 /** Gzip budgets in KB (1 KB = 1024 bytes). */
-const BUDGET = { sharedJs: 60, light: 12, css: 25 }
+const BUDGET = { sharedJs: 60, light: 12, turn: 2, css: 25 }
 const kb = bytes => bytes / 1024
 /** A file that is missing weighs nothing here: another check names it. */
 const gz = url => (existsSync(join(DIST, url)) ? kb(gzipSync(readFileSync(join(DIST, url)), { level: 9 }).length) : 0)
@@ -151,9 +151,11 @@ const CHECKS = [
       const assets = readdirSync(join(DIST, 'assets'))
       const home = pages.find(p => p.file === 'index.html')
       if (home) results.push(budget('shared JavaScript', sum(pageAssets(home.page).js), BUDGET.sharedJs))
-      const light = assets.filter(f => /^light-.*\.js$/.test(f)).map(f => `assets/${f}`)
-      results.push(light.length ? budget('light (sky, line, page turn)', sum(light), BUDGET.light) : { errors: ['no light-*.js chunk: has src/light moved into the shared bundle?'] })
-      if (home && pageAssets(home.page).js.some(u => /\/light-/.test(u))) results.push({ errors: ['the light chunk is loaded up front; it must stay a lazy import'] })
+      const chunk = name => assets.filter(f => f.startsWith(`${name}-`) && f.endsWith('.js')).map(f => `assets/${f}`)
+      const light = chunk('light')
+      results.push(light.length ? budget('light (sky, line, reveals)', sum(light), BUDGET.light) : { errors: ['no light-*.js chunk: has src/light moved into the shared bundle?'] })
+      results.push(budget('page turn (lazy)', sum(chunk('wipe')), BUDGET.turn))
+      if (home && pageAssets(home.page).js.some(u => /\/(light|wipe)-/.test(u))) results.push({ errors: ['the light or the page turn is loaded up front; they must stay lazy imports'] })
       const heaviest = pages.map(p => ({ file: p.file, size: sum(pageAssets(p.page).css) })).sort((a, b) => b.size - a.size)[0]
       if (heaviest) results.push(budget(`CSS (heaviest page, ${heaviest.file})`, heaviest.size, BUDGET.css))
       const each = assets.filter(f => /\.(js|css)$/.test(f)).map(f => `${f} ${gz(`assets/${f}`).toFixed(1)}`)

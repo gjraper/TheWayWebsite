@@ -14,28 +14,41 @@ const current = computed(() => chapterIndex(route.path))
 const links = chapters.filter(c => c.id !== 'home')
 
 /* --- The bar: takes the tone of whatever is under it, steps aside while reading down --- */
-const tone = ref<'night' | 'morning'>('night')
+type Tone = 'night' | 'morning'
+const tone = ref<Tone>('night')
 const away = ref(false)
 const solid = ref(false)
 let lastY = 0
 let queued = false
+/** Where each ground begins and ends on the page: measured when the page changes, so that scrolling only has to read how far it is. */
+let grounds: { top: number; bottom: number; tone: Tone }[] = []
+/** (offsets, not boxes on the screen: what still waits to rise into its place counts where it will stand) */
+const topOf = (el: Element | null): number => (el instanceof HTMLElement ? el.offsetTop + topOf(el.offsetParent) : 0)
+function measure() {
+  grounds = Array.from(document.querySelectorAll<HTMLElement>('main [data-tone], .site-footer[data-tone]'), (el) => {
+    const top = topOf(el)
+    return { top, bottom: top + el.offsetHeight, tone: el.dataset.tone as Tone }
+  })
+  look()
+}
 function look() {
   queued = false
   const y = window.scrollY
   away.value = y > 160 && y > lastY + 1 ? true : y < lastY - 1 || y <= 160 ? false : away.value
   solid.value = y > 40
   lastY = y
-  let found: 'night' | 'morning' = 'night'
-  document.querySelectorAll<HTMLElement>('main [data-tone], .site-footer[data-tone]').forEach((el) => {
-    const r = el.getBoundingClientRect()
-    if (r.top <= 40 && r.bottom > 40) found = el.dataset.tone as typeof found
-  })
-  tone.value = found
+  tone.value = grounds.filter(g => g.top <= y + 40 && g.bottom > y + 40).pop()?.tone ?? 'night'
 }
 const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(look) } }
-onMounted(() => { look(); window.addEventListener('scroll', onScroll, { passive: true }) })
-onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
-watch(() => route.path, () => { requestAnimationFrame(look) }, { flush: 'post' })
+let sizes: ResizeObserver | null = null
+onMounted(() => {
+  measure()
+  sizes = new ResizeObserver(measure)
+  sizes.observe(document.body)
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+onBeforeUnmount(() => { sizes?.disconnect(); window.removeEventListener('scroll', onScroll) })
+watch(() => route.path, () => { requestAnimationFrame(measure) }, { flush: 'post' })
 
 /* --- The menu --- */
 const dialog = ref<HTMLDialogElement | null>(null)

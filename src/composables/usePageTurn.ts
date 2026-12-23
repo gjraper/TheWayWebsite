@@ -13,7 +13,7 @@ export function turnDirection(fromPath: string, toPath: string): TurnDirection {
   return b > a ? 'forward' : 'back'
 }
 
-/** Paints over the page and lifts off again (src/light/wipe.ts registers itself here). */
+/** Paints over the page and lifts off again (src/light/wipe.ts; src/light/index.ts registers it here once it has arrived). */
 export interface Painter {
   cover(forward: boolean): Promise<void>
   reveal(): Promise<void>

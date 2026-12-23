@@ -53,23 +53,23 @@ the upper part of the screen at `day` ≤ 0.46, and ink text only at `day` ≥ 0
 
 ## 4. Motion
 
-All of it is in `src/light/` (one lazy chunk, one loop). Pages only write attributes:
+All of it is in `src/light/`, which is loaded after the page (one loop; the page turn is a small file of its own). Pages only write attributes:
 
 | Attribute | Effect |
 |---|---|
 | `data-sky="from,to"` | On a see-through section: the part of the morning it covers |
-| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for screens under 768 px, where the line keeps to the edge (94–97; it sways about 10 px either way, so more is cut off) beside text and only swings across empty gaps. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
+| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for screens under 768 px, where the line keeps to the edge (94–97; it sways up to 9 px outwards there, so more is cut off) beside text and only swings across empty gaps. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
 | `data-reveal="rise"` | Rises and fades in on arrival, once |
 | `data-reveal="words"` | A `<SplitText>` inside comes up word by word (headings) |
 | `data-reveal="sweep"` | Swept in by a brush (photographs; put it on a wrapper, never on a parent of other reveals) |
 | `data-ink` | On a `<SplitText>`: words light up as they are read (≤ 1 per page) |
-| `data-scrub="in,out"` | `--p` goes 0 → 1 while the element crosses the screen (in: its top at `in` × screen height; out: its bottom at `out` × height). Use it in CSS `calc()` on `transform`/`opacity`/`scale`. Always write the resting value as the fallback for calm motion: `var(--p, 1)` |
+| `data-scrub="in,out"` | `--p` goes 0 → 1 while the element crosses the screen (in: its top at `in` × screen height; out: its bottom at `out` × height). Use it in CSS `calc()` on `transform`/`opacity`/`scale`. Always write the resting value as the fallback for calm motion: `var(--p, 1)`. With a third value, `in,out,steps`, `--p` is the number of steps reached instead (0, 1 … `steps`): for a scene with many words, which is then styled again only when one of them has to move |
 | `.stroke` | One dry stroke under a heading; drawn when it has a reveal |
 | `.enter`, `.enter-soft` | Page titles entering (CSS only). Only in the first screen |
 
 ### Where the pen is
 
-- **It writes near the lower edge of the screen**: it rests 7 % above it, and while the reader scrolls it is about 11 % above it, at any speed
+- **It writes near the lower edge of the screen**: it rests 7 % above it, and while the reader scrolls it is about a tenth of the screen above it, at any speed
   (Greg, 2026-12-22: at first it aimed at 72 % and ran after the reader, so that it was half-way up the screen in normal reading and above the
   top of it in a fast scroll). Only a shape, a long way across, or the logo at the end may leave it a little higher.
 - It goes *with* the page. What is left of its own movement: it runs on for a moment when the reader stops, it writes the first stroke out of the logo in
@@ -77,7 +77,7 @@ All of it is in `src/light/` (one lazy chunk, one loop). Pages only write attrib
 - After a jump down the page the ink is simply there.
 - Going back up, ink on the screen stays. It is taken back once it has left the screen at the bottom, and written again on the way down.
 
-The numbers are in `src/light/pen.ts` (`EYE`, `SLACK`); tests hold it to them at 300 to 8000 px a second.
+The numbers are in `src/light/pen.ts` (`EYE`, `SLACK`). Tests check that it rests there, and that at 300 to 8000 px a second it never leaves the lowest third of the screen.
 
 ### Shapes the line writes
 
@@ -89,7 +89,7 @@ At a few places the line does not tie a loop but writes something, because of wh
 | Home | "authentic faith and purposeful living" | `cross` |
 | Home | "we are here to walk that path with you", before the two ways to join | `eighth` |
 | About Us | what the church believes, before its story | `cross` |
-| Plan Your Visit | the second step of the morning | `quarter` |
+| Plan Your Visit | the second step of the morning (not on phones) | `quarter` |
 | Plan Your Visit | the questions ("What is the music like?") | `eighth` (phones: `quarter`) |
 | Watch & Listen | "You can sing along" | `clef` |
 | Watch & Listen | the messages | `pair` (phones: `eighth`) |
@@ -109,7 +109,7 @@ At a few places the line does not tie a loop but writes something, because of wh
 - **Notes go where there is music or several voices**, and no two on a page are alike. `eighth` and `clef` look best when the line comes from the right; the `duet` needs it to.
 - Most turns stay plain curves and loops, or the shapes stop being special. The five loops beside the five truths are a count: leave them.
 - After a shape beside words, give the line one more waypoint at the edge, so that it is clear of the next heading.
-- In the outer eighth of the page the line only wanders outwards, away from the words.
+- Close to the edge (the outer 9 % of the page) the line only wanders outwards, away from the words.
 
 Rules
 1. **Everything is complete without motion.** With no JavaScript, or `data-motion="calm"` (Reduce

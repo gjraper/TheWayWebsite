@@ -144,13 +144,16 @@ onBeforeUnmount(() => watching.forEach(o => o.disconnect()))
 @media (min-width: 48rem) and (min-height: 34rem) {
   /* --last: the clock lets go as the last step reaches the top, so the two leave together */
   .morning { --step: 64svh; --last: 76svh; }
-  .morning__scene { display: grid; grid-template-columns: 1fr auto; column-gap: var(--s-7); }
-  .clock { display: block; }
+  /* The clock has a column of its own beside the steps, two digits wide. (Not a grid: while something sticks inside
+     one, Safari paints all of it anew in every frame.) */
+  .morning__scene { --clock: min(var(--x-xl), 43svh); }
+  .timeline { margin-inline-end: calc(var(--clock) * 1.2 + var(--s-7)); }
+  .clock { display: block; position: absolute; inset: 0 0 0 auto; }
   .clock__colon { display: none; }
-  .clock__face { display: block; font-size: min(var(--x-xl), 43svh); }
+  .clock__face { display: block; font-size: var(--clock); }
   .clock.is-running .clock__face { position: sticky; z-index: 2; top: calc(47svh - var(--h)); }
 }
 @media (max-width: 767px) { .timeline__text { max-width: 88%; } .morning { --step: 50svh; --last: 62svh; } }
 @media (max-width: 59.99rem) { .timeline__title { font-size: var(--h-l); } }
-@media print { .clock { display: none; } }
+@media print { .clock { display: none; } .timeline { margin-inline-end: 0; } }
 </style>

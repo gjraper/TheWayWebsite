@@ -29,8 +29,11 @@
 .wrap { position: relative; z-index: 2; width: min(100% - 2 * var(--gutter), var(--page-max)); margin-inline: auto; }
 .over { position: relative; z-index: 2; }
 
-/* Ground: solid daylight (or night) that rises over the sky with a brushed edge. */
+/* Ground: solid daylight (or night) that rises over the sky with a brushed edge.
+   A ground holds nothing but its colour, a picture costs memory and a plain colour none: so the torn edges
+   are small pictures of their own (will-change), and everything else stands in .wrap or .over, or has a z-index itself. */
 .ground { background: var(--bg); color: var(--fg); }
+.ground--torn::before, .ground--torn-end::after { will-change: opacity; }
 .ground--torn::before {
   content: '';
   position: absolute;
@@ -123,14 +126,17 @@
 .button:active { transform: translateY(1px); }
 
 /* --- Motion (DESIGN.md §4). Only under [data-motion='full']. ----------------- */
-.way-line { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.way-line canvas { position: absolute; left: 0; width: 100%; height: 900px; max-width: none; }
+/* The marks of the line and of the sky are places, not things. (Safari counts what is not hidden as something to paint.) */
+:is([data-way], [data-sky]):empty { visibility: hidden; }
+.way-line { position: absolute; inset: 0; z-index: 1; contain: layout size style; pointer-events: none; } /* no overflow: hidden here: Safari would give everything above it a layer */
+.way-line canvas { position: absolute; max-width: none; }
 
-.w { display: inline-block; overflow: clip; overflow-clip-margin: 0.16em; vertical-align: top; }
+/* The clip leaves room above and below for the tails of letters: padding, taken back by the margin (Safari has no overflow-clip-margin
+   and would cut them off). Not at the sides: there it would make the page wider, and nothing has to be hidden. */
+.w { --tail: 0.16em; display: inline-block; padding-block: var(--tail); margin-block: calc(-1 * var(--tail)); overflow: visible clip; vertical-align: top; }
 .w > span { display: inline-block; }
 
 @media screen { /* on paper everything is simply there */
-  [data-motion='full'] .is-armed { will-change: transform, opacity; }
   [data-motion='full'] .is-armed[data-reveal='rise'] { opacity: 0; transform: translateY(2.6rem); }
   [data-motion='full'] .is-armed.is-in[data-reveal='rise'] {
     opacity: 1; transform: none;

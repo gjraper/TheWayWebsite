@@ -4,13 +4,15 @@
  *   data-reveal="rise | words | sweep"  plays once as the element arrives (CSS does the moving)
  *   data-ink                            words of a <SplitText> light up as they are read
  *   data-scrub="in,out"                 sets --p (0 → 1) while the element crosses the screen
+ *   data-scrub="in,out,steps"           sets --p to the number of steps reached (0, 1 … steps), so that a scene with many
+ *                                       words in it is styled again only when one of them has to move
  *
  * Nothing on screen is ever hidden: an element is only armed while it is still below the fold, or
  * while the painted page turn covers the top of a new page. A reader who came back to the middle of a page
  * has seen what is on the screen and above it: that just stands there. If this file never loads, everything just shows.
  */
 interface Inked { el: HTMLElement; words: HTMLElement[]; top: number; height: number; lit: number }
-interface Scrubbed { el: HTMLElement; top: number; height: number; from: number; to: number; p: number }
+interface Scrubbed { el: HTMLElement; top: number; height: number; from: number; to: number; steps: number; p: number }
 
 export interface Reveals {
   scan(root: HTMLElement, covered: boolean): void
@@ -29,6 +31,9 @@ export function passage(top: number, height: number, scrollY: number, vh: number
   const end = top + height - vh * to
   return end <= start ? (scrollY >= start ? 1 : 0) : clamp((scrollY - start) / (end - start))
 }
+
+/** How many of the steps the reader has reached. One counts a little after its place begins. Pure. */
+export const stepsReached = (p: number, steps: number): number => Math.min(steps, Math.max(0, Math.ceil(p * steps - 0.12)))
 
 export function createReveals(calm: () => boolean): Reveals {
   let inked: Inked[] = []
@@ -85,15 +90,16 @@ export function createReveals(calm: () => boolean): Reveals {
         inked.push({ el, words: Array.from(el.querySelectorAll<HTMLElement>('.w > span')), top: 0, height: 0, lit: -1 })
       })
       root.querySelectorAll<HTMLElement>('[data-scrub]').forEach((el) => {
-        const [from = 1, to = 0] = (el.dataset.scrub || '1,0').split(',').map(Number)
-        scrubbed.push({ el, top: 0, height: 0, from, to, p: -1 })
+        const [from = 1, to = 0, steps = 0] = (el.dataset.scrub || '1,0').split(',').map(Number)
+        scrubbed.push({ el, top: 0, height: 0, from, to, steps, p: -1 })
       })
       measure()
     },
     frame(scrollY, vh) {
       for (const it of scrubbed) {
-        const p = passage(it.top, it.height, scrollY, vh, it.from, it.to)
-        if (Math.abs(p - it.p) < 0.0005 && p !== 0 && p !== 1) continue
+        let p = passage(it.top, it.height, scrollY, vh, it.from, it.to)
+        if (it.steps) p = stepsReached(p, it.steps)
+        else if (Math.abs(p - it.p) < 0.0005 && p !== 0 && p !== 1) continue
         if (p === it.p) continue
         it.p = p
         it.el.style.setProperty('--p', p.toFixed(4))

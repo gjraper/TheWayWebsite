@@ -11,8 +11,8 @@
 export const EYE = 0.93
 /** … and scrolling leaves it behind by no more than this much of the screen. */
 const SLACK = 0.03
-/** What `plan` needs to know of a bit of the line: how far down it is, whether it belongs to a shape, how many pens write there. */
-export interface Bit { y: number; firm: number; pens: number }
+/** What `plan` needs to know of the line, bit by bit: how far down it is, whether it belongs to a shape (1), how many pens write there. */
+export interface Bits { length: number; y: ArrayLike<number>; firm: ArrayLike<number>; pens: ArrayLike<number> }
 
 export interface Plan {
   /** From here on the pen may write this bit … */
@@ -51,14 +51,14 @@ export function squeeze(places: Float32Array, knee: number, end: number): void {
  * @param end the lowest place the pen can get to, at the very end of the page
  * @param logo the place where enough of the logo can be seen for the line to run into it
  */
-export function plan(bits: Bit[], step: number, width: number, vh: number, end: number, logo?: number): Plan {
-  const n = bits.length, slack = vh * SLACK
+export function plan({ length: n, y, firm, pens }: Bits, step: number, width: number, vh: number, end: number, logo?: number): Plan {
+  const slack = vh * SLACK
   const due = new Float32Array(n), must = new Float32Array(n), rest = new Float32Array(n), pace = new Float32Array(n)
   // What turns back up is due together with the lowest point before it.
   let low = -Infinity
-  for (let i = 0; i < n; i++) due[i] = low = Math.max(low, bits[i]!.y)
+  for (let i = 0; i < n; i++) due[i] = low = Math.max(low, y[i]!)
   low = Infinity
-  for (let i = n - 1; i >= 0; i--) rest[i] = low = Math.min(low, bits[i]!.y)
+  for (let i = n - 1; i >= 0; i--) rest[i] = low = Math.min(low, y[i]!)
   // The last stretch slows down until there is a logo to run into.
   if (logo !== undefined) {
     const wait = Math.max(0, logo - due[n - 1]!)
@@ -68,7 +68,7 @@ export function plan(bits: Bit[], step: number, width: number, vh: number, end: 
 
   /** How far the page moves, at least, while the pen writes bit i: at most 5 px of line for 1 px of page, more on a wide page. */
   const run = step / Math.max(5, width / 250)
-  const move = (i: number) => (bits[i]!.firm < 1 ? run : run / 2)
+  const move = (i: number) => (firm[i]! < 1 ? run : run / 2)
 
   /**
    * Bits [from, to) of the plain line. Straight across the page every one of them would be due at once: the pen takes
@@ -89,13 +89,13 @@ export function plan(bits: Bit[], step: number, width: number, vh: number, end: 
 
   let at = 0
   for (let from = 0; from < n; from++) {
-    if (bits[from]!.firm < 1) continue
+    if (firm[from]! < 1) continue
     let to = from, two = false, top = Infinity, bottom = -Infinity
-    for (; to < n && bits[to]!.firm === 1; to++) { two ||= bits[to]!.pens > 1; top = Math.min(top, bits[to]!.y); bottom = Math.max(bottom, bits[to]!.y) }
+    for (; to < n && firm[to] === 1; to++) { two ||= pens[to]! > 1; top = Math.min(top, y[to]!); bottom = Math.max(bottom, y[to]!) }
     // Two pens wait for nothing: they come down with the reader. A shape written by one is written in one go, as soon as
     // enough of it can be seen, and is finished before it has gone far up the screen.
     if (!two) {
-      const start = Math.min(end, Math.max(top + Math.min((bottom - top) * 0.45, vh * 0.16), bits[from]!.y - vh * 0.04))
+      const start = Math.min(end, Math.max(top + Math.min((bottom - top) * 0.45, vh * 0.16), y[from]! - vh * 0.04))
       plain(at, from, start)
       last = Math.max(last, start)
       const done = Math.max(bottom + slack, last + (to - from) * move(from))

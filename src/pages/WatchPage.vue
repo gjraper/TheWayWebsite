@@ -110,7 +110,7 @@ usePageMeta(chapter)
 /* --- Anywhere --- */
 .anywhere { position: relative; padding-block: 22svh var(--s-9); color: var(--fg); }
 .anywhere__text { max-width: min(15em, 90%); line-height: 1.08; font-weight: 520; }
-.anywhere__gap { position: relative; height: max(20rem, 38svh); }
+.anywhere__gap { position: relative; height: max(20rem, 38svh); visibility: hidden; }
 .way--c { top: 0; }
 .way--c2 { top: 46%; }
 .way--c3 { top: calc(46% + 9rem); }

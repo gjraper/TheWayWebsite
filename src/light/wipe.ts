@@ -3,11 +3,15 @@
  * ahead of them), the page changes underneath, and the same strokes lift off the other side.
  * A single small shader, so it costs the same on every page and never clones the DOM.
  */
-import { createPass, NOISE_GLSL } from './gl'
+import { createGl, type Gl } from './gl'
 
 const FRAGMENT = `precision highp float;
 uniform vec2 r;uniform float a,b,s;uniform float z;
-${NOISE_GLSL}
+float h1(float n){return fract(sin(n)*43758.5453);}
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float edge(vec2 u,float p,float lane){float w=n1(u.y*7.+lane*9.+z)*.1+n2(vec2(u.x*3.,u.y*150.+z))*.17+n2(vec2(u.x*9.,u.y*420.))*.05;return p*1.75-.36+w;}
 void main(){
 vec2 u=gl_FragCoord.xy/r;
@@ -30,6 +34,8 @@ vec3 c=mix(dawn,night,in_);
 gl_FragColor=vec4(c*al,al);}`
 
 export interface Wipe {
+  /** Get the brush ready before anyone turns a page, while nothing else is going on. */
+  prepare(): void
   /** Paint over the page. Resolves when the screen is covered. */
   cover(forward: boolean): Promise<void>
   /** Lift off. Resolves when the page is clear. */
@@ -39,10 +45,12 @@ export interface Wipe {
 
 export const COVER_MS = 560
 export const REVEAL_MS = 760
+/** The strokes run across the screen, and along them nothing is finer than a sixtieth of it: so many pixels across are enough, on any screen. */
+const ACROSS = 240
 
-export function createWipe(canvas: HTMLCanvasElement, live: (on: boolean) => void): Wipe | null {
-  const pass = createPass(canvas, FRAGMENT, { alpha: true, premultipliedAlpha: true }, live)
-  if (!pass) return null
+/** `live(false)`: there is nothing to paint with (any more), pages simply change. */
+export function createWipe(canvas: HTMLCanvasElement, live: (on: boolean) => void): Wipe {
+  let pass: Gl | null = null
   let raf = 0
   let token = 0
   let done: (() => void) | null = null
@@ -50,10 +58,9 @@ export function createWipe(canvas: HTMLCanvasElement, live: (on: boolean) => voi
   let lifting = false
   let lifted = 0
   const resize = () => {
-    const s = Math.min(1, 1400 / window.innerWidth)
-    canvas.width = Math.round(window.innerWidth * s)
-    canvas.height = Math.round(window.innerHeight * s)
-    pass.set('r', canvas.width, canvas.height)
+    const h = Math.round(window.innerHeight * Math.min(1, 1400 / window.innerWidth))
+    if (canvas.width !== ACROSS || canvas.height !== h) { canvas.width = ACROSS; canvas.height = h }
+    pass!.set('r', ACROSS, h)
   }
   function run(ms: number, draw: (p: number) => void): Promise<void> {
     cancelAnimationFrame(raf)
@@ -80,26 +87,31 @@ export function createWipe(canvas: HTMLCanvasElement, live: (on: boolean) => voi
       window.setTimeout(() => { if (id === token && done === resolve) { draw(1); pass!.draw(); done = null; resolve() } }, ms + 1200)
     })
   }
+  const prepare = () => { pass ??= createGl(canvas, [FRAGMENT], { alpha: true, premultipliedAlpha: true }, live) }
   return {
+    prepare,
     cover(forward) {
       // Turned again before the paint was gone: it comes back down from where it is.
       if (done && lifting) {
         const from = lifted
         lifting = false
-        return run(COVER_MS * from, p => pass.set('b', lifted = from * (1 - p)))
+        return run(COVER_MS * from, p => pass!.set('b', lifted = from * (1 - p)))
       }
+      prepare()
+      if (!pass?.ready(true)) { live(false); return Promise.resolve() }
+      pass.use(0)
       resize()
       canvas.style.visibility = 'visible'
       pass.set('s', forward ? 0 : 1)
       pass.set('z', forward ? 3.1 : 7.7)
       pass.set('b', 0)
-      return run(COVER_MS, p => pass.set('a', p))
+      return run(COVER_MS, p => pass!.set('a', p))
     },
     reveal() {
-      pass.set('a', 1)
+      pass!.set('a', 1)
       lifting = true
       lifted = 0
-      return run(REVEAL_MS, p => pass.set('b', lifted = p)).then(() => { if (!done) { lifting = false; canvas.style.visibility = 'hidden' } })
+      return run(REVEAL_MS, p => pass!.set('b', lifted = p)).then(() => { if (!done) { lifting = false; canvas.style.visibility = 'hidden' } })
     },
     cancel() { token++; cancelAnimationFrame(raf); done?.(); done = null; lifting = false; canvas.style.visibility = 'hidden' },
   }

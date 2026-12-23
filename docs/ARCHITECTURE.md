@@ -2,7 +2,7 @@
 
 > Source of truth for how the site is built. Every agent reads this before changing code.
 > Keep it current: if you change structure, routing, build or deploy, update this file in the same commit.
-> How it looks and moves is in [DESIGN.md](DESIGN.md); why it changed is in [ADR 0007](decisions/0007-first-light.md).
+> How it looks and moves is in [DESIGN.md](DESIGN.md); why it changed is in [ADR 0007](decisions/0007-first-light.md), how it was made light enough for old machines in [ADR 0009](decisions/0009-light-on-old-machines.md).
 
 ## 1. Stack
 
@@ -16,7 +16,7 @@
 | Language | **TypeScript 6**, `vue-tsc` for type-checking | Safety for agents editing the code |
 | Styling | **Plain CSS with design tokens** (`src/assets/styles/*.css`) + scoped `<style>` in SFCs | No utility framework |
 | Fonts | **@fontsource-variable** (Commissioner with its flare axis, Newsreader), self-hosted, latin subset | No third-party font CDN, no layout shift, privacy |
-| Motion | **Hand-written, no library** (`src/light/`): WebGL sky, 2D-canvas line, one loop, one lazy chunk | ~7 KB instead of 40–170 KB; the page never waits for it (§4) |
+| Motion | **Hand-written, no library** (`src/light/`): WebGL sky, 2D-canvas line, painted page turn, all loaded after the page | ~13 KB instead of 40–170 KB; the page never waits for it (§4) |
 | Icons | Inline SVG components (`src/components/icons/`) | |
 | Images | `scripts/optimize-images.mjs` (sharp) → responsive AVIF/WebP/JPEG; `scripts/brush-art.mjs` paints the brush textures | Professional web delivery |
 | Blog text | **markdown-it** (build time only, HTML off) in `src/lib/postHtml.ts` | Never in the site's JavaScript; the Desk's preview uses the same function |
@@ -28,7 +28,7 @@
 .
 ├── CLAUDE.md                 # Entry point for Claude: you are the orchestrator; read docs first
 ├── .claude/                  # agents/ (specialists, see docs/AGENTS.md), commands/ (slash commands), launch.json (dev server)
-├── docs/                     # ARCHITECTURE (this file), DESIGN, CONTENT, AGENTS, PLAN, decisions/ (ADRs)
+├── docs/                     # ARCHITECTURE (this file), DESIGN, CONTENT, AGENTS, PLAN, DESK, DOMAIN, decisions/ (ADRs)
 ├── assets-src/images/        # ORIGINALS: scenes/ (photos), logo/ (TheWayLogo.jpg and the traced the-way.svg), icon/
 ├── public/                   # Served as-is: images/{scenes,logo,art,icons}, favicon, robots, manifest
 ├── scripts/                  # optimize-images, brush-art, postbuild, check-dist (checks on dist/), serve-csp, lib/
@@ -44,7 +44,7 @@
     ├── router/routes.ts      # Ordered chapters → pages; all but Home and the 404 are lazy
     ├── content/              # ALL copy & facts: data/*.json (editable words), blog/*.json (posts), schema.ts (the rulebook),
     │                         #   and typed fronts: site, chapters, ui, events, sermons, sisterChurches, blog, pages/*
-    ├── light/                # Everything that moves (§4): index (loop), sky, line, reveal, wipe, gl
+    ├── light/                # Everything that moves (§4): index (loop), sky + pace, line + pen + shapes, reveal, wipe, gl
     ├── composables/          # usePageTurn, motionPref, useNextService (the next service, now), useChapterKeys (← → and swipe), usePageMeta (head/SEO)
     ├── lib/                  # Pure code: calendar (engine + .ics), dates (small, shared), nextService (countdown to Sunday), serviceWords (phrases about the time), postHtml (blog text → HTML)
     ├── components/           # ChapterOpening, NextChapter, JoinUs, SplitText, ResponsiveImage, TheLogo, SiteNav, SiteFooter, …
@@ -66,17 +66,54 @@
 
 ## 4. The light (everything that moves)
 
-One lazy chunk, `src/light/`, with **one** `requestAnimationFrame` loop. `main.ts` imports it after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If the chunk never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
+Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame` loop, and a second, small one for the page turn, which has a loop of its own only while a page turns. `main.ts` imports the light after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If it never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
 
 | File | Does | Notes |
 |---|---|---|
-| `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `<main>` changes size and when fonts load. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
-| `sky.ts` | One WebGL fragment shader behind the site; `day` 0 → 1 | Renders fewer pixels on its own when a device cannot keep up. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
-| `line.ts` | Samples a curve through the `data-way` points and paints bristles into 900 px canvas tiles | Tiles scroll with the page (the browser does the work); only tiles near the screen exist; each frame adds only the new ink. `samplePath` and `headFor` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
-| `shapes.ts` | The cross and the notes the line can write, each one stroke of `[x, y, half-width]` in heights of the shape | Pure data and `strokeOf` (which side the line comes from and goes to). `samplePath` puts the stroke in the path; its samples have `firm: 1` and their own width `hw`, and the hand steadies over 150 px on either side. `holdShapes` makes the line wait until 80 % of a shape is up to the reader's eye. Tests check the proportions of the cross |
+| `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `#way` (main and footer) changes size and when fonts load. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
+| `sky.ts` | The WebGL sky behind the site; `day` 0 → 1. One shader paints the noise for its clouds into a picture, once; the other paints the sky | See "The sky" below. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
+| `pace.ts` | How finely, and how often, the sky is painted on this machine | Pure; hears only how long frames take and what a paint costs the graphics chip. See "Old machines" below |
+| `line.ts` | Samples a curve through the `data-way` points and paints bristles on short *sheets* | See "The line" below. `samplePath`, `cutSheets` and `pixelEdge` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
+| `pen.ts` | Where the pen is: near the lower edge of the screen, at any speed | Pure. `plan` decides once per layout when each bit of the line may be written and when it must be there, `follow` moves the pen. DESIGN.md §4, "Where the pen is" |
+| `shapes.ts` | The cross and the notes the line can write, each one stroke of `[x, y, half-width]` in heights of the shape | Pure data and `strokeOf` (which side the line comes from and goes to). `samplePath` puts the stroke in the path; its samples have `firm: 1` and their own width `hw`, and the hand steadies over 150 px on either side. The `duet` has a second pen (`second`), whose samples are sorted into the same path. Tests check the proportions of the cross |
 | `reveal.ts` | Arms `data-reveal` elements, lights `data-ink` words, writes `--p` for `data-scrub` | Only elements **below the fold**, or under a covered screen at the top of a new page, are ever armed, so nothing on screen disappears; after Back, what is on the screen and above it just stands there. CSS does the moving |
-| `wipe.ts` | The painted page turn, one shader over the page | Cost does not depend on the page. A timer finishes it if frames stop (background tab) |
-| `gl.ts` | Full-screen-triangle helper and shader noise | |
+| `wipe.ts` | The painted page turn, one shader over the page | A chunk of its own, fetched right after the light and compiled when the browser is idle. Until it is there, or if it never comes, pages just change. (A page turned in the moment between arriving and compiled waits for the rest of the compiling.) Cost does not depend on the page. A timer finishes it if frames stop (background tab) |
+| `gl.ts` | Full-screen-triangle helper; rebuilds a lost context | |
+
+### The line
+
+- **Sheets.** Every 240 px of the line has a small canvas of its own, just as large as its ink. They lie on the page, so the browser scrolls them for free. A frame adds the new ink to one small picture; a finished sheet is never touched again. (Before, the canvases were as wide as the page and 900 px high, and all of one was copied for every bit of ink: 108 MB on a large screen, now 5.)
+- A sheet begins only where a stroke of the brush begins anyway, never while two pens write, and on a place where a canvas pixel, a CSS px and a screen pixel meet (`pixelEdge`): so there is no seam and nothing is resampled.
+- What can be seen is always drawn in the same frame. Finished sheets are opened one a frame, one screen ahead, and let go at one and a half.
+- The path is columns of numbers (`Float64Array`), not objects: thousands of them held a slow phone up on every page.
+
+### The sky
+
+- **Noise is painted once** into a 1024 × 512 picture and looked up from there. Clouds and hills never change, only the place they are read from moves.
+- **What depends on the hour alone** (all colours, the sun) is worked out in JavaScript once per paint (`hourOf`), not once per pixel.
+- **The hills' outlines** come from `ridges()`, also in JavaScript: a shader's sine of a big number is another one on every driver.
+- **Shaders are compiled while the page goes on.** The canvas is shown (`data-up`) with its first finished picture, and only then does the CSS gradient under it go. A slow driver shows the gradient a little longer, never nothing.
+- Hills are painted front to back and stop at the first solid one. Clouds drift 15 times a second; while the hour moves the sky is painted in every second frame.
+- `hourOf`, `ridges` and `pace.ts` are pure and tested.
+
+### Old machines
+
+The page itself is never made simpler: everyone gets the same line, the same words and the same page turn. Only the sky, which is soft anyway, is painted in fewer pixels where the machine needs it.
+
+- `pace.ts` steps down when frames keep coming late *and* the sky is not cheap here (the chip is asked what a paint costs), takes the step back when it did not help, and tries a step up again when all has been well for a while. Busy moments (loading, turning a page) do not count, nor do pauses in which the loop slept.
+- **No graphics chip** (`failIfMajorPerformanceCaveat`): the same sky, small, painted only when the hour has moved; its clouds stand still.
+- **Layers.** A browser keeps a picture in graphics memory for every layer, and Safari makes far more of them than Chrome. On an iPhone-sized window this page once needed over 1 GB while scrolling. What keeps it small, so please keep it so:
+  - `body::before` and `.sky` come first in the page with `z-index: 0`, and `#way` after them. A negative `z-index`, or `position: relative` on `#way` or `main`, costs Safari a copy of the whole page each.
+  - No `will-change` on things that wait to be revealed. It stands only on small pictures that would otherwise belong to a large one (torn edges, banks of night), and on the truths of About, whose words change while the screen stands still.
+  - What is large and `position: sticky` only carries a picture inside it and has none itself, and nothing sticky is inside a grid: Safari paints it anew in every frame otherwise. (Small ones may carry their own words: the clock on Visit, the strip with the address on Sister Churches.)
+  - A `.ground` holds nothing but its colour; everything on it stands in `.wrap` or `.over`, or is positioned with a `z-index` itself, like the photographs.
+  - Empty marks (`data-way`, `data-sky`) are `visibility: hidden`, and `.way-line` has no `overflow`.
+
+### What only Safari does
+
+- A GLSL global with a starting value (`float left=1.;`) loses it: set it in `main()`.
+- `fract(sin(n) * 43758.5453)` differs from driver to driver. Make chance in JavaScript and hand it over as a picture. (The page turn still does it this way: the edge of its strokes may well be different on every machine.)
+- It has no `overflow-clip-margin`, so the tails of letters were cut off: `.w` (a `SplitText` word) has a padding of `--tail` above and below, and its margin takes it back. A rule that gives a `.w` a margin there has to count that in (`calc(0.6em - var(--tail))`). Not at the sides: room there would make the page wider.
 
 ### The page turn (`src/composables/usePageTurn.ts`)
 
@@ -86,7 +123,7 @@ One lazy chunk, `src/light/`, with **one** `requestAnimationFrame` loop. `main.t
 
 - Direction (`turnDirection`) comes from the chapter order.
 - Calm motion, no WebGL, or a back gesture the system already animates: the page just changes.
-- `usePageTurn` knows the painter only as an interface; `src/light/wipe.ts` registers itself with `setPainter`.
+- `usePageTurn` knows the painter only as an interface; `src/light/index.ts` fetches the brush (`wipe.ts`) and registers it with `setPainter` once it is there.
 - **Only the latest navigation lifts the paint.** Rapid clicks share one cover. A navigation that is cancelled or refused uncovers the old page and brings it back to life (`onPageSwapped` runs for it too). A painter or hook that throws never stops a navigation. All of this is in `tests/pageTurn.test.ts`; keep it that way.
 - If a lazy page cannot be fetched (typically: the site was published again since the tab was opened), the browser loads that address the ordinary way.
 
@@ -137,9 +174,10 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 
 | What | Budget | Now |
 |---|---|---|
-| Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 56.7 KB (about 2 KB more if every field were filled to its limit) |
-| `light-*.js` (lazy) | ≤ 12 KB | 9.5 KB (7.7 KB before the shapes) |
-| CSS, heaviest page | ≤ 25 KB | 10.4 KB (`/calendar`) |
+| Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 57.1 KB (about 2 KB more if every field were filled to its limit) |
+| `light-*.js` (lazy) | ≤ 12 KB | 11.9 KB: full. Whoever adds something takes something out |
+| `wipe-*.js` (the page turn; lazy) | ≤ 2 KB | 1.3 KB |
+| CSS, heaviest page | ≤ 25 KB | 10.9 KB (`/calendar`) |
 
 - Vue's Options API is compiled out (`vite.config.ts`): write `<script setup>` only.
 - **Lazy pages.** Home and the 404 come with the first load; every other page is its own chunk with its own words (2–7 KB JS each), so no edit there can push the shared JavaScript over its budget. `prefetchLazyPages()` fetches them when the browser is idle, so turns stay instant. vue-router resolves lazy components *before* `beforeResolve`, so the paint only starts once the page is there. Pages that just print a date import `src/lib/dates.ts`, **never** `src/lib/calendar.ts`. The chunk builds its `Intl` formatters when it loads (`warmFormatters()`), not mid page turn.
@@ -147,6 +185,7 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 - **Scrolling and page turns hold 60 fps** on mid-range phones (check with CPU throttling ×4). To keep it so:
   - Animate `transform` and `opacity`; `mask-position` only for one-off sweeps.
   - Everything scroll-linked goes through the one loop in `src/light/`: no scroll listeners of your own, no layout reads per frame.
+  - Memory counts as much as time: §4, "Old machines", before you add a `z-index`, `will-change`, `position: sticky` or a canvas.
   - Never `background-attachment: fixed`, live SVG filters, `filter:` on large scrolling elements, `backdrop-filter` or animated `box-shadow` on anything that scrolls.
 - Lighthouse targets: Performance ≥ 95, Accessibility 100, Best Practices 100, SEO 100.
 

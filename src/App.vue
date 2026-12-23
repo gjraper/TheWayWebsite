@@ -38,7 +38,8 @@ useChapterKeys(main)
 </template>
 
 <style>
-main, .way-host { position: relative; }
+/* Neither #way nor main is positioned (the body is, base.css): a positioned box round the whole page over the sky is one
+   more picture of the whole page for Safari to keep. */
 .turn-title {
   position: fixed;
   inset: 0;
