@@ -207,7 +207,7 @@ export const docs: Doc[] = [
           text('location', 'Place', { max: 120, optional: true, tokens: true, help: 'Leave as {address} for the church.' }),
           long('description', 'Description', { max: 400, optional: true }),
           {
-            type: 'choice', key: 'category', label: 'Kind', options: [
+            type: 'choice', key: 'category', label: 'Kind', help: 'A “Special service” or “Worship” on one day, confirmed and with a start time, is named as the next service on every page when its turn comes. Keep its name short: about 30 letters.', options: [
               { value: 'worship', label: 'Worship' }, { value: 'study', label: 'Bible study' }, { value: 'prayer', label: 'Prayer' }, { value: 'community', label: 'Community' }, { value: 'special', label: 'Special service' },
             ],
           },

@@ -17,6 +17,7 @@ import {
   nthWeekdayOfMonth,
   occurrences,
   publishedEvents,
+  specialServicesFrom,
   toICS,
   todayIn,
   upcoming,
@@ -26,6 +27,8 @@ import {
 } from '../src/lib/calendar'
 import * as datesLib from '../src/lib/dates'
 import * as calendar from '../src/lib/calendar'
+import { events } from '../src/content/events'
+import { specialServices } from '../src/content/specialServices'
 
 const sunday: ChurchEvent = {
   id: 'sunday-worship',
@@ -403,5 +406,29 @@ describe('draft events', () => {
   it('drafts still expand into occurrences (they are shown on the page)', () => {
     const draft: ChurchEvent = { ...christmasEve, draft: true }
     expect(dates(occurrences([draft], '2026-12-01', '2026-12-31'))).toEqual(['2026-12-24'])
+  })
+})
+
+describe('specialServicesFrom (what "Next service" may name beside the Sundays)', () => {
+  const from = (events: ChurchEvent[], day = '2026-12-23') => specialServicesFrom(events, day).map(s => s.title)
+  it('keeps the services on a single day from a day on: when, and what they are called', () => {
+    const { date, start, end, title } = christmasEve
+    expect(specialServicesFrom([sunday, christmasEve, allDay], '2026-12-23')).toEqual([{ date, start, end, title }])
+    expect(from([christmasEve, { ...christmasEve, title: 'Evening Worship', category: 'worship', end: undefined }], date)).toEqual([title, 'Evening Worship'])
+  })
+  it.each<[string, Partial<ChurchEvent>]>([
+    ['not certain', { draft: true }],
+    ['called off', { cancelled: true }],
+    ['a series', { repeat: { freq: 'weekly' } }],
+    ['over', { date: '2026-12-22' }],
+    ['without a time', { start: undefined, end: undefined }],
+    ['all day', { allDay: true }],
+    ['a study', { category: 'study' }],
+    ['prayer', { category: 'prayer' }],
+    ['a meal', { category: 'community' }],
+    ['of no kind', { category: undefined }],
+  ])('leaves out what is %s', (_name, more) => expect(from([{ ...christmasEve, ...more }])).toEqual([]))
+  it('reaches the site through the build', () => {
+    expect(specialServices).toEqual(specialServicesFrom(events, __BUILD_DATE__))
   })
 })

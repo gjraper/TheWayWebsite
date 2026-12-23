@@ -55,6 +55,9 @@ export interface ChurchEvent {
   draft?: boolean
 }
 
+/** What "Next service" has to know of a service that is not the Sunday one (content/specialServices.ts). */
+export type SpecialService = Pick<ChurchEvent, 'date' | 'end' | 'title'> & { start: string }
+
 export interface Occurrence {
   event: ChurchEvent
   /** YYYY-MM-DD */
@@ -489,6 +492,16 @@ export function toICS(events: readonly ChurchEvent[], opts: ICSOptions = {}): st
 /** Events that are confirmed (not `draft`) — the only ones published to .ics and JSON-LD. */
 export function publishedEvents<T extends Pick<ChurchEvent, 'draft'>>(events: readonly T[]): T[] {
   return events.filter(e => !e.draft)
+}
+
+/**
+ * Services on a single day, from `from` on, that "Next service" may name: they are certain, they take
+ * place, and there is a time to come at. A prayer night or a meal is on the calendar, but it is no service.
+ */
+export function specialServicesFrom(events: readonly ChurchEvent[], from: string): SpecialService[] {
+  return publishedEvents(events)
+    .filter(e => (e.category === 'special' || e.category === 'worship') && !e.cancelled && !e.repeat && !e.allDay && e.start && e.date >= from)
+    .map(({ date, start, end, title }) => ({ date, start: start!, end, title }))
 }
 
 /**

@@ -15,6 +15,7 @@ import { addMonths, formatMonth, icsPath, parseDate, upcoming } from '@/lib/cale
 // A calendar of our own, so that a change to the real one never breaks these tests.
 vi.mock('@/content/data/events.json', () => import('./fixtures/words/events.json'))
 vi.mock('@/content/data/church.json', () => import('./fixtures/words/church.json'))
+vi.mock('@/content/specialServices', () => ({ specialServices: [] }))
 
 const BUILD = parseDate(__BUILD_DATE__)
 const buildMonth = formatMonth(BUILD.year, BUILD.month)

@@ -99,6 +99,13 @@ post, "Blog" stands after Watch & Listen, and each post has the page `/blog/<fil
 To try the blog with test posts: `BLOG_DIR=tests/fixtures/blog npm run build`, then `npm run preview`.
 Build again without it afterwards.
 
+## Announce a special service
+
+An event of the kind `special` (or `worship`) on one day, with a `start` and without `draft`, is the "Next service" on
+every page once it comes before the next Sunday: "Tomorrow at 5pm: Christmas Eve Service". It stays there until its
+`end` or, without one, until an hour after it began. Keep its `title` to about 30 letters: the line beside it leaves
+little room. The words around the title are in `ui.ts`, `service.special`.
+
 ## Call off a date
 
 Do not delete it: people who planned to come should see that it is off. The website keeps the date where it
@@ -106,7 +113,7 @@ was, crossed out, with the word "Cancelled" (`ui.ts`).
 
 - **One date of a repeating event, or a Sunday:** add it to `exceptions`: `"exceptions": ["2026-12-27"]`.
   For a Sunday, every place that announces the next service then also says "No service this Sunday, December 27."
-  and names the Sunday after it (`ui.ts`, `service.off` and `service.offToday`).
+  and names the next one that takes place (`ui.ts`, `service.off` and `service.offToday`).
 - **An event on one day:** `"cancelled": true`. Calendars that people subscribed to are told as well.
 
 ## Add or replace a photo
