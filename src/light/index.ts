@@ -21,8 +21,8 @@ export function start(): void {
   const reveals = createReveals(isCalm)
 
   // The brush for the page turn comes in a file of its own, and is got ready once there is time. Until it is here, or if it never comes, pages just change.
-  import('./wipe').then(({ createWipe }) => {
-    const wipe = createWipe(document.querySelector<HTMLCanvasElement>('.wipe')!, (on) => { if (!on) wipe.cancel(); setPainter(on ? wipe : null) })
+  import('./wipe').then((brush) => {
+    const wipe = brush.createWipe(document.querySelector<HTMLCanvasElement>('.wipe')!, (on) => { if (!on) wipe.cancel(); setPainter(on ? wipe : null) })
     setPainter(wipe)
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500))
     idle(() => wipe.prepare(), { timeout: 4000 })
@@ -82,11 +82,16 @@ export function start(): void {
     }
     if (drawing) awake = 3
     // Clouds keep the loop alive only while the sky is on screen; otherwise it sleeps.
-    if (!document.hidden && (alive || awake-- > 0)) raf = requestAnimationFrame(frame)
+    if (alive || awake-- > 0) next()
+  }
+  /** One frame at a time, however many ask for it: two would move everything twice as fast. */
+  function next() {
+    if (!document.hidden) raf ||= requestAnimationFrame(frame)
   }
   function wake() {
     awake = 3
-    if (!raf && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame) }
+    if (!raf) last = performance.now()
+    next()
   }
 
   function open(covered: boolean) {
@@ -108,6 +113,8 @@ export function start(): void {
   window.addEventListener('scroll', wake, { passive: true })
   document.addEventListener('visibilitychange', wake)
   window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') sky?.pointer((e.clientX / window.innerWidth) * 2 - 1) }, { passive: true })
+  // A graphics reset (a driver starts anew, a phone wants its memory back) wipes every canvas. The sky is painted again by itself (gl.ts), the line from here.
+  for (const reset of ['contextrestored', 'webglcontextrestored']) document.addEventListener(reset, () => { line?.renew(); wake() }, true)
   void document.fonts?.ready.then(measure)
   onMotionChange(() => open(false))
   // While a page is turning, the clouds behind it hold still.

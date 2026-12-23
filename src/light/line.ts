@@ -249,6 +249,8 @@ export interface Line {
   measure(): void
   /** Follow the reader. Returns true while the brush is still moving. */
   frame(scrollY: number, vh: number, dt: number): boolean
+  /** Its canvases have been wiped: the next frame writes them again. */
+  renew(): void
   destroy(): void
 }
 
@@ -478,5 +480,5 @@ export function createLine(host: HTMLElement, calm: () => boolean): Line {
   measure()
   // Back in the middle of a page: the line is there already, as the reader left it.
   if (window.scrollY > 40) head = headFor(when.due, window.scrollY - hostTop + window.innerHeight * EYE)
-  return { measure, frame, destroy() { write(null); clear(old); clear(sheets); layer.remove() } }
+  return { measure, frame, renew() { sheets.forEach(free) }, destroy() { write(null); clear(old); clear(sheets); layer.remove() } }
 }

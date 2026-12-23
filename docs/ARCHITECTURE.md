@@ -132,7 +132,7 @@ The page itself is never made simpler: everyone gets the same line, the same wor
 
 - `<html data-motion="full|calm">`, set before first paint by the inline script in `index.html`: the reader's own choice (`localStorage` `tw-motion`, the switch in the footer and menu) wins over the system's Reduce Motion setting. No JavaScript: no attribute, nothing moves.
 - **Hydration:** the production build takes over the pre-rendered page (`{ hydration: true }` in `main.ts`), so the logo is written once and an open question stays open. The first client render must equal the server's: put times and dates in `onMounted`, use `useId()`, and never leave a lone space as the last thing in an element (the HTML minifier drops it).
-- **If the GPU context is lost,** `gl.ts` rebuilds it; until then `has-sky` comes off `<html>` and the CSS sky takes over, and page turns are plain swaps.
+- **If the GPU context is lost** (a graphics driver starts anew, a phone takes back the memory of a tab in the background), `gl.ts` rebuilds it; until then `has-sky` comes off `<html>` and the CSS sky takes over, and page turns are plain swaps. The same reset wipes the canvases of the line: as soon as they can be used again (`contextrestored`, which Chrome sends for each of them, or the sky's own `webglcontextrestored`) the next frame writes them once more, as far as the pen had come (`renew()` in `line.ts`).
 - All motion CSS is written under `[data-motion='full']`, never under a media query. In code, ask `isCalm()`; to react to the switch, `onMotionChange()`.
 
 ## 5. Build & deploy
@@ -176,7 +176,7 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 | What | Budget | Now |
 |---|---|---|
 | Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 57.1 KB (about 2 KB more if every field were filled to its limit) |
-| `light-*.js` (lazy) | ≤ 12 KB | 11.9 KB: full. Whoever adds something takes something out |
+| `light-*.js` (lazy) | ≤ 12 KB | 11.97 KB: full. Whoever adds something takes something out |
 | `wipe-*.js` (the page turn; lazy) | ≤ 2 KB | 1.3 KB |
 | CSS, heaviest page | ≤ 25 KB | 11.4 KB (`/calendar`) |
 
