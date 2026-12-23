@@ -47,13 +47,6 @@
   {
     "at": [
       "visit",
-      "parking"
-    ],
-    "question": "Where do visitors park? Is it on site or on the street, and are any spaces kept for visitors?"
-  },
-  {
-    "at": [
-      "visit",
       "kids"
     ],
     "question": "What is there for children: a kids’ church or a nursery, and for which ages? Or do they stay in the service with their families?"

@@ -50,7 +50,7 @@ Files are in `src/content/data/` unless another folder is given.
 | I want to change… | File | Field(s) |
 |---|---|---|
 | The service time | `church.json` | `service.start`, `service.end` (24-hour, `"09:00"`) |
-| The street address, the "Get Directions" map link | `church.json` | `address` (`mapsUrl` = the link) |
+| The street address, the "Get Directions" map link | `church.json` | `address` (`mapsUrl` = the link). It leads to the church's own listing on Google Maps, never to a bare pin; until there is a listing, to the address (PLAN.md) |
 | The Facebook links | `church.json` | `links.facebook` (also where we stream), `links.facebookVideos` |
 | A page's title, the line under it, what Google shows for it | `visit`, `about`, `calendar`, `watch`, `sister-churches` `.json` | `page.title`, `page.line`, `page.description` |
 | Home: welcome line, "The Heart of Our Community", the two ways to join, "Join Us This Sunday", what Google shows | `home.json` | `welcome`, `heart`, `gather`, `joinUs`, `description` |
