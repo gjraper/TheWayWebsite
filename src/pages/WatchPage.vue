@@ -48,7 +48,10 @@ usePageMeta(chapter)
     </div>
     <div class="anywhere__gap" aria-hidden="true">
       <span class="way way--c" data-way="94" data-way-s="99" />
-      <span class="way way--c2" data-way="86 loop" data-way-s="84 loop" />
+      <!-- "You can sing along." -->
+      <span class="way way--c2" data-way="81 clef" data-way-s="68 clef:1.4" />
+      <!-- narrow screens: back to the edge, clear of the next heading -->
+      <span class="way way--c3" data-way="99" />
     </div>
     <div class="wrap page">
       <h2 id="facebook-heading" class="heading page__heading" data-reveal="words"><SplitText :text="watch.facebook.heading" /></h2>
@@ -76,7 +79,7 @@ usePageMeta(chapter)
       <p class="again__all"><ExternalLink :href="watch.messages.allVideos.href" class="link"><IconFacebook /> {{ watch.messages.allVideos.label }}</ExternalLink></p>
     </div>
     <span class="way way--e" data-way="2.4" data-way-s="99" aria-hidden="true" />
-    <span class="way way--f" data-way="73" data-way-s="84" aria-hidden="true" />
+    <span class="way way--f" data-way="66 pair:0.9" data-way-s="70 eighth:0.9" aria-hidden="true" />
   </section>
 
   <NextChapter />
@@ -109,7 +112,8 @@ usePageMeta(chapter)
 .anywhere__text { max-width: min(15em, 90%); line-height: 1.08; font-weight: 520; }
 .anywhere__gap { position: relative; height: max(20rem, 38svh); }
 .way--c { top: 0; }
-.way--c2 { top: 30%; }
+.way--c2 { top: 46%; }
+.way--c3 { top: calc(46% + 9rem); }
 .way--behind { top: 82%; }
 .way--out { top: calc(100% - var(--s-7)); }
 .page { display: grid; gap: var(--s-7); }
@@ -126,10 +130,13 @@ usePageMeta(chapter)
 .way--in { top: var(--s-5); }
 .way--d { top: var(--s-9); }
 .way--e { top: calc(100% - 20svh); }
-.way--f { top: calc(100% - var(--s-7)); }
+.way--f { top: calc(100% - 11svh); }
 @media (min-width: 48rem) {
   /* room for the line to swing across, above the heading and below the list */
   .again { padding-block: calc(var(--s-9) + var(--s-8)) 34svh; }
   .way--e { top: calc(100% - 28svh); }
+  .way--f { top: calc(100% - 17svh); }
+  .way--c2 { top: 43%; }
+  .way--c3 { display: none; }
 }
 </style>

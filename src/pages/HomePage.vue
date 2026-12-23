@@ -55,13 +55,17 @@ const others = chapters.slice(1)
   <!-- First light: who we are, lit word by word as it is read. -->
   <section class="heart" data-sky="0.3,0.44" data-tone="night" aria-labelledby="heart-heading">
     <span class="heart__bank" aria-hidden="true"><span /></span>
-    <span class="way way--b" data-way="90 loop" data-way-s="88 loop" aria-hidden="true" />
-    <span class="way way--b2" data-way="94" data-way-s="95.6" aria-hidden="true" />
+    <!-- Praise and worship: the first thing the line writes is two notes under one beam. Then back to the edge, clear of the words. -->
+    <span class="way way--b" data-way="86.5 duet:0.9" data-way-s="76 duet" aria-hidden="true" />
+    <span class="way way--b1" data-way="96.6" data-way-s="96.4" aria-hidden="true" />
+    <!-- Close to the edge beside the words: on wide screens they reach far to the right. -->
+    <span class="way way--b2" data-way="96.2" data-way-s="95.6" aria-hidden="true" />
     <div class="wrap">
       <h2 id="heart-heading" class="subheading heart__heading" data-reveal="rise">{{ home.heart.heading }}</h2>
       <SplitText as="p" class="poster heart__text" data-ink :text="home.heart.verses[0]" />
     </div>
-    <span class="way way--c" data-way="62" data-way-s="70" aria-hidden="true" />
+    <!-- "Authentic faith and purposeful living", then the cross, at first light above the hills. -->
+    <span class="way way--c" data-way="70 cross" data-way-s="62 cross" aria-hidden="true" />
   </section>
 
   <!-- Daylight: the room itself. -->
@@ -75,12 +79,14 @@ const others = chapters.slice(1)
     </figure>
     <div class="wrap room__words">
       <p class="lead room__story" data-reveal="rise">{{ home.heart.verses[1] }}</p>
-      <span class="way way--e" data-way="93.4" data-way-s="96.2" aria-hidden="true" />
+      <span class="way way--e" data-way="95" data-way-s="96.2" aria-hidden="true" />
       <blockquote class="poster red-letter room__quote" data-reveal="words"><SplitText as="p" :text="home.heart.quote" /></blockquote>
-      <span class="way way--e2" data-way="93.6" data-way-s="96.4" aria-hidden="true" />
+      <span class="way way--e2" data-way="96" data-way-s="96.4" aria-hidden="true" />
       <p class="room__link" data-reveal="rise"><RouterLink :to="home.heart.link.to" class="link">{{ home.heart.link.label }} <IconArrow /></RouterLink></p>
     </div>
-    <span class="way way--f" data-way="81 loop" data-way-s="86 loop" aria-hidden="true" />
+    <span class="way way--f" data-way="79 eighth" data-way-s="74 eighth" aria-hidden="true" />
+    <!-- narrow screens: back to the edge, clear of the next heading -->
+    <span class="way way--f2" data-way="97" aria-hidden="true" />
   </section>
 
   <!-- Two ways in. -->
@@ -149,7 +155,7 @@ const others = chapters.slice(1)
 .hero__where :deep(.service-time__label) { display: block; }
 .hero__where a { display: inline-block; padding-block: 0.75em; margin-block: -0.75em; }
 .way--a { top: 74%; }
-.way--a2 { top: 97%; }
+.way--a2 { top: 90%; }
 @media (min-width: 48rem) { .hero__where :deep(.service-time__label) { display: inline; } }
 @media (min-width: 60rem) {
   .hero__facts { grid-template-columns: auto 1fr; column-gap: var(--s-7); padding-inline-end: var(--s-7); }
@@ -161,7 +167,8 @@ const others = chapters.slice(1)
 }
 
 /* --- Heart --- */
-.heart { position: relative; padding-block: 26svh 46svh; color: var(--fg); }
+/* (at least enough room for the notes and the cross in a low window) */
+.heart { --above: max(26svh, 14rem); --below: max(46svh, 24rem); position: relative; padding-block: var(--above) var(--below); color: var(--fg); }
 /* A bank of night stands behind the words while they pass over the sunrise. */
 .heart__bank { position: absolute; inset: 0; }
 .heart__bank > span { position: sticky; top: 0; display: block; height: min(100svh, 100%); background: var(--bank-stage); }
@@ -169,9 +176,10 @@ const others = chapters.slice(1)
 [data-motion='calm'] .heart__bank > span { display: none; }
 .heart__heading { margin-block-end: var(--s-6); color: var(--accent); }
 .heart__text { max-width: 17em; font-size: var(--h-l); line-height: 1.06; font-weight: 520; }
-.way--b { top: 8%; }
-.way--b2 { top: 52%; }
-.way--c { top: 86%; }
+.way--b { top: calc(var(--above) - 6rem); }
+.way--b1 { top: calc(var(--above) + 5rem); }
+.way--b2 { top: 60%; }
+.way--c { top: calc(100% - var(--below) / 2); }
 
 /* --- Room --- */
 .way--d { top: 16%; }
@@ -186,17 +194,20 @@ const others = chapters.slice(1)
 @media (min-width: 48rem) and (max-width: 49.99rem) { .room__quote { max-width: 10em; } } /* clear of the line */
 .way--e { top: 12%; }
 .way--e2 { top: 56%; }
-.way--f { top: 85%; }
+.way--f { top: calc(85% + 5.5rem); }
+.way--f2 { top: calc(90% + 7rem); }
 .way--behind { top: 55%; }
-@media (min-width: 48rem) { .way--behind { display: none; } }
+@media (min-width: 48rem) { .way--behind, .way--f2 { display: none; } }
 @media (min-width: 60rem) {
   .room__story { margin-inline-start: 50%; }
 }
 
 @media (max-width: 767px) {
   .heart__text { max-width: 9.4em; }
+  .heart { --above: 26svh; --below: 46svh; }
+  .way--b { top: calc(var(--above) - 7.5rem); }
+  .way--b1 { top: calc(var(--above) - 1.25rem); }
   .way--b2 { top: 66%; }
-  .way--c { top: 91%; }
   .way--e2 { top: 74%; }
   .way--f { top: 90%; }
 }

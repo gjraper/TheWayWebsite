@@ -1,5 +1,5 @@
 /**
- * The light: everything that moves, in one lazy chunk (~8 KB gzip, no libraries) with ONE
+ * The light: everything that moves, in one lazy chunk (~10 KB gzip, no libraries) with ONE
  * animation loop. It reads the page's data-attributes and drives the sky, the line, the
  * reveals and the painted page turn. Pages never import anything from here. ARCHITECTURE.md §4.
  */

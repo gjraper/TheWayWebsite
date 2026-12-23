@@ -8,9 +8,9 @@
 ## 1. The three ideas (everything hangs on these; add nothing that competes)
 
 1. **The line.** The tail of the *y* in the logo leaves the logo and runs down the page, drawn as the
-   reader scrolls. It is the way. It links sections, dives behind photographs, ties a loop at a
-   turning point, and at the foot of every page it becomes the T of the logo and writes the rest. It leads *between* things; it
-   never runs through text.
+   reader scrolls. It is the way. It links sections, dives behind photographs, ties a loop or
+   writes a cross or a note at a turning point (§4), and at the foot of every page it becomes the T of
+   the logo and writes the rest. It leads *between* things; it never runs through text.
 2. **The light.** One living sky stands behind the whole site. `day` runs 0 → 1: half past five in
    the dark → nine o'clock, clear. Each chapter begins at its own hour; scrolling moves the morning
    on. Reading sections are solid *ground* that rises over the sky with a torn brush edge.
@@ -58,7 +58,7 @@ All of it is in `src/light/` (one lazy chunk, one loop). Pages only write attrib
 | Attribute | Effect |
 |---|---|
 | `data-sky="from,to"` | On a see-through section: the part of the morning it covers |
-| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for screens under 768 px, where the line keeps to the edge (94–97; it sways about 10 px either way, so more is cut off) beside text and only swings across empty gaps. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
+| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for screens under 768 px, where the line keeps to the edge (94–97; it sways about 10 px either way, so more is cut off) beside text and only swings across empty gaps. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
 | `data-reveal="rise"` | Rises and fades in on arrival, once |
 | `data-reveal="words"` | A `<SplitText>` inside comes up word by word (headings) |
 | `data-reveal="sweep"` | Swept in by a brush (photographs; put it on a wrapper, never on a parent of other reveals) |
@@ -66,6 +66,50 @@ All of it is in `src/light/` (one lazy chunk, one loop). Pages only write attrib
 | `data-scrub="in,out"` | `--p` goes 0 → 1 while the element crosses the screen (in: its top at `in` × screen height; out: its bottom at `out` × height). Use it in CSS `calc()` on `transform`/`opacity`/`scale`. Always write the resting value as the fallback for calm motion: `var(--p, 1)` |
 | `.stroke` | One dry stroke under a heading; drawn when it has a reveal |
 | `.enter`, `.enter-soft` | Page titles entering (CSS only). Only in the first screen |
+
+### Where the pen is
+
+- **It writes near the lower edge of the screen**: it rests 7 % above it, and while the reader scrolls it is about 11 % above it, at any speed
+  (Greg, 2026-12-22: at first it aimed at 72 % and ran after the reader, so that it was half-way up the screen in normal reading and above the
+  top of it in a fast scroll). Only a shape, a long way across, or the logo at the end may leave it a little higher.
+- It goes *with* the page. What is left of its own movement: it runs on for a moment when the reader stops, it writes the first stroke out of the logo in
+  its own time, it writes a shape with care.
+- After a jump down the page the ink is simply there.
+- Going back up, ink on the screen stays. It is taken back once it has left the screen at the bottom, and written again on the way down.
+
+The numbers are in `src/light/pen.ts` (`EYE`, `SLACK`); tests hold it to them at 300 to 8000 px a second.
+
+### Shapes the line writes
+
+At a few places the line does not tie a loop but writes something, because of what stands beside it (chosen by Greg, 2026-12-22). The strokes are in `src/light/shapes.ts`.
+
+| Page | After, or beside | It writes |
+|---|---|---|
+| Home | the opening, before "more than just a place to gather on Sundays" | `duet`: two notes under one beam |
+| Home | "authentic faith and purposeful living" | `cross` |
+| Home | "we are here to walk that path with you", before the two ways to join | `eighth` |
+| About Us | what the church believes, before its story | `cross` |
+| Plan Your Visit | the second step of the morning | `quarter` |
+| Plan Your Visit | the questions ("What is the music like?") | `eighth` (phones: `quarter`) |
+| Watch & Listen | "You can sing along" | `clef` |
+| Watch & Listen | the messages | `pair` (phones: `eighth`) |
+| Sister Churches | "different voices" | `pair` |
+| Calendar | the calendar to subscribe to | `half` (not on phones) |
+
+- **Written, not placed.** The line itself runs in, writes the shape and runs on. Pressure does the drawing: a
+  hairline where the pen only travels, a full stroke where it writes, pressed right down for the head of a note. Never an icon laid on top.
+- **One stroke, with one exception.** In the `duet` the line divides at the top right corner: the beam runs to the left, both notes come down side by side,
+  level with each other and in step with the reader's scrolling, and only the right one carries the line on, from its lower right corner. Once on the site is enough: it is the first thing the line writes.
+- A shape stands with its middle on the waypoint and is 64 px + 15 % of the page width tall (112 px on the
+  smallest phone, at most 280). Leave it that height and a quarter more, free of words on every side.
+- It is written as soon as enough of it has come up from the lower edge (the `duet` waits for nothing): at the pace of a hand if the
+  reader rests, faster if they scroll on, so that it is finished before it has gone far up the screen. Calm motion: it is just there.
+- **The cross is Latin, upright and plain,** and means something where it stands. Never more than one on a page, never as a bullet
+  or a divider, never at the end of a page: that is where the logo is written.
+- **Notes go where there is music or several voices**, and no two on a page are alike. `eighth` and `clef` look best when the line comes from the right; the `duet` needs it to.
+- Most turns stay plain curves and loops, or the shapes stop being special. The five loops beside the five truths are a count: leave them.
+- After a shape beside words, give the line one more waypoint at the edge, so that it is clear of the next heading.
+- In the outer eighth of the page the line only wanders outwards, away from the words.
 
 Rules
 1. **Everything is complete without motion.** With no JavaScript, or `data-motion="calm"` (Reduce

@@ -271,7 +271,7 @@ useHead({
           <a :href="FEED_PATH" class="link">{{ calendarPage.subscribe.fileLabel }}</a>
         </p>
       </div></div>
-      <span class="way way--turn" data-way="86 loop" data-way-s="97" aria-hidden="true" />
+      <span class="way way--turn" data-way="84 half:0.9" data-way-s="97" aria-hidden="true" />
       <span class="way way--out" data-way="89" data-way-s="98" aria-hidden="true" />
     </section>
 
@@ -306,7 +306,8 @@ useHead({
 
 .calendar .calendar__opening { padding-block: 11.5rem 5.5rem; min-height: 0; }
 @media (min-width: 60rem) {
-  .calendar .calendar__opening { padding-block-end: 18.5svh; min-height: 88svh; }
+  /* (in a low window the line still passes over the date) */
+  .calendar .calendar__opening { padding-block-end: 18.5svh; min-height: max(88svh, 38rem); }
 }
 
 /* With "No service this Sunday" the words reach down over the sunrise on a phone: a bank of night stands behind them. */
@@ -410,14 +411,13 @@ useHead({
 }
 
 /* --- Subscribe --- */
-.way--turn { top: 24%; }
-@media (max-width: 959px) { .way--turn { top: 14%; } }
+.way--turn { top: max(24%, 10rem); }
 .subscribe { position: relative; padding-block: var(--s-9); }
 .subscribe__in { padding-inline-start: var(--right); }
 .subscribe__heading { max-width: 9em; }
 .subscribe__text { max-width: 26em; margin-block: var(--s-5) var(--s-6); }
 @media (min-width: 48rem) and (max-width: 89.99rem) {
-  /* leaves the loop its room */
+  /* leaves the note its room */
   .subscribe__text { max-width: 19em; }
   .subscribe__links { flex-direction: column; align-items: flex-start; }
 }

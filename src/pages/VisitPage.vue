@@ -82,7 +82,9 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
   </section>
 
   <section id="questions" class="questions ground ground--torn-end section" data-tone="morning" aria-labelledby="faq-heading">
-    <span class="way way--i" data-way="88 loop" data-way-s="78 loop" aria-hidden="true" />
+    <!-- "What is the music like?" -->
+    <span class="way way--i" data-way="82 eighth:0.9" data-way-s="72 quarter:0.9" aria-hidden="true" />
+    <span class="way way--i2" data-way="95" data-way-s="97" aria-hidden="true" />
     <div class="wrap">
       <h2 id="faq-heading" class="poster questions__heading" data-reveal="words"><SplitText :text="visit.faq.heading" /></h2>
       <VisitQuestions class="questions__list" />
@@ -128,7 +130,8 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 /* --- Questions --- */
 .questions { padding-block-start: var(--s-7); }
 .questions__heading { max-width: 8em; margin-block-end: var(--s-8); }
-.way--i { top: 6%; }
+.way--i { top: calc(6% + 2rem); }
+.way--i2 { top: calc(6% + 14rem); }
 .way--j { top: 82%; }
 
 @media (max-width: 767px) {
@@ -137,6 +140,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
   .way--b { top: 0; }
   .way--b2 { top: 24%; }
   .way--i { top: -3.5rem; }
+  .way--i2 { top: 2.5rem; }
   .questions__list { margin-inline-end: var(--s-3); } /* the marks stand clear of the line */
 }
 @media (min-width: 48rem) {

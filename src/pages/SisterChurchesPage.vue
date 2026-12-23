@@ -48,7 +48,8 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
       <p class="poster voices__first" data-reveal="words"><SplitText :text="voices" /></p>
       <p v-if="shared" class="heading heading--m voices__rest" data-reveal="rise">{{ shared }}</p>
     </blockquote>
-    <span class="way way--loop" data-way="88 loop" data-way-s="86 loop" aria-hidden="true" />
+    <!-- Different voices: two notes under one beam. -->
+    <span class="way way--notes" data-way="82 pair" data-way-s="66 pair" aria-hidden="true" />
     <span class="way way--edge" data-way="92" data-way-s="95" aria-hidden="true" />
   </section>
 
@@ -95,6 +96,7 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
 .voices__rest { max-width: 22em; margin-block-start: var(--s-6); }
 .way--off { top: 0; }
 .way--out { top: 40%; }
-.way--loop { top: calc(100% - clamp(12rem, 29svh, 18rem)); }
+.way--notes { top: calc(100% - 12.5rem); }
+@media (max-width: 767px) { .way--notes { top: calc(100% - 9.5rem); } }
 .way--edge { top: calc(100% - 1rem); }
 </style>

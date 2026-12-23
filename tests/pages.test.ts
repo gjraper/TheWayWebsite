@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createHead } from '@unhead/vue/client'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { defineComponent, type Component } from 'vue'
+import { SHAPES } from '@/light/shapes'
 import { routes } from '@/router/routes'
 import HomePage from '@/pages/HomePage.vue'
 import VisitPage from '@/pages/VisitPage.vue'
@@ -62,7 +63,8 @@ describe.each([...chapters.map(c => [c.id, c.path] as const), ['not found', '/no
 
   it('gives the line a readable route: well-formed waypoints, hidden from screen readers', async () => {
     const w = await mountPage(Routed, path)
-    const spot = /^-?\d+(\.\d+)?(,-?\d+(\.\d+)?)?( (loop|own|pen))*$/
+    const shape = Object.keys(SHAPES).join('|')
+    const spot = new RegExp(`^-?\\d+(\\.\\d+)?(,-?\\d+(\\.\\d+)?)?( (loop|own|pen|(${shape})(:\\d(\\.\\d+)?)?))*$`)
     const ways = w.findAll('[data-way]')
     for (const el of ways) {
       expect(el.attributes('data-way')).toMatch(spot)
@@ -71,6 +73,11 @@ describe.each([...chapters.map(c => [c.id, c.path] as const), ['not found', '/no
     }
     // the pen belongs to the footer's logo, which every page shares
     expect(ways.filter(e => e.attributes('data-way')!.includes('pen'))).toHaveLength(0)
+    // a shape stands once on a page, on wide screens and on narrow ones: one cross, and no two notes alike (DESIGN.md §4)
+    for (const narrow of [false, true]) {
+      const drawn = ways.flatMap(e => ((narrow && e.attributes('data-way-s')) || e.attributes('data-way')!).match(new RegExp(`\\b(${shape})\\b`, 'g')) ?? [])
+      expect(new Set(drawn).size, drawn.join(' ')).toBe(drawn.length)
+    }
   })
 
   it.runIf(id !== 'home' && id !== 'not found')('ends with the way to the next chapter', async () => {

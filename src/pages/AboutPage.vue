@@ -39,7 +39,8 @@ usePageMeta(chapter)
     <span class="way way--rise" data-way="94" data-way-s="97" aria-hidden="true" />
     <div class="wrap"><p class="heading heading--m closing__text" data-reveal="rise">{{ about.beliefs.closing }}</p></div>
     <span class="way way--closing" data-way="92" data-way-s="97" aria-hidden="true" />
-    <span class="way way--knot" data-way="82 loop" aria-hidden="true" />
+    <!-- After what the church believes, before its story: the cross. -->
+    <span class="way way--cross" data-way="80 cross:0.85" data-way-s="70 cross" aria-hidden="true" />
   </section>
 
   <section id="story" class="story ground ground--torn-end" data-tone="morning" aria-labelledby="story-heading">
@@ -102,11 +103,10 @@ usePageMeta(chapter)
 .closing__text { max-width: 20em; font-weight: 480; }
 .way--rise { top: 3rem; }
 .way--closing { top: calc(100% - var(--gap)); }
-.way--knot { display: none; }
+.way--cross { top: calc(100% - var(--gap) * 0.5); }
+@media (min-width: 48rem) { .closing { --gap: clamp(21rem, 34svh, 22rem); } } /* room for the cross in a low window */
 
 @media (max-width: 767px) {
-  /* phones: one loop in the gap before Our Story */
-  .way--knot { display: block; top: calc(100% - var(--gap) * 0.66); }
   /* reading text leaves the line its margin */
   .beliefs__text, .closing__text, .story__opening, .story__bio { padding-inline-end: var(--s-4); }
 }

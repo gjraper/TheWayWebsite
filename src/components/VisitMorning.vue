@@ -76,10 +76,10 @@ onBeforeUnmount(() => watching.forEach(o => o.disconnect()))
 
     <!-- The sun waits for the last step, then comes up while it is read. -->
     <span class="morning__sunrise" data-sky="0.34,0.46" aria-hidden="true" />
-    <!-- The spine: one point beside every step. -->
+    <!-- The spine: one point beside every step; beside the second, where the singing begins, a note. -->
     <span
       v-for="(_, i) in steps" :key="i" class="way way--spine" :style="{ '--i': i }"
-      :data-way="i % 2 ? 58.5 : 61" :data-way-s="i % 2 ? 97 : 95" aria-hidden="true"
+      :data-way="i === 1 ? '57 quarter:0.8' : i % 2 ? 58.5 : 61" :data-way-s="i % 2 ? 97 : 95" aria-hidden="true"
     />
     <span class="way way--out" data-way="66" data-way-s="90" aria-hidden="true" />
   </section>

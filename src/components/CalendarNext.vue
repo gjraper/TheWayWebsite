@@ -53,6 +53,6 @@ const words = computed(() => {
   .next, .next__off + .next { position: absolute; left: 55.5%; bottom: 0; margin: 0; }
   /* Over the title: over the great number the line would run through it. */
   .next__off { position: absolute; bottom: 100%; max-width: none; margin-block: 0 var(--s-5); }
-  .next__day { font-size: calc(var(--x-xl) * 0.9); }
+  .next__day { font-size: min(var(--x-xl) * 0.9, 36svh); } /* in a low window the line passes over it, too */
 }
 </style>

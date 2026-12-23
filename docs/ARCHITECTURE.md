@@ -73,6 +73,7 @@ One lazy chunk, `src/light/`, with **one** `requestAnimationFrame` loop. `main.t
 | `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `<main>` changes size and when fonts load. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
 | `sky.ts` | One WebGL fragment shader behind the site; `day` 0 → 1 | Renders fewer pixels on its own when a device cannot keep up. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
 | `line.ts` | Samples a curve through the `data-way` points and paints bristles into 900 px canvas tiles | Tiles scroll with the page (the browser does the work); only tiles near the screen exist; each frame adds only the new ink. `samplePath` and `headFor` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
+| `shapes.ts` | The cross and the notes the line can write, each one stroke of `[x, y, half-width]` in heights of the shape | Pure data and `strokeOf` (which side the line comes from and goes to). `samplePath` puts the stroke in the path; its samples have `firm: 1` and their own width `hw`, and the hand steadies over 150 px on either side. `holdShapes` makes the line wait until 80 % of a shape is up to the reader's eye. Tests check the proportions of the cross |
 | `reveal.ts` | Arms `data-reveal` elements, lights `data-ink` words, writes `--p` for `data-scrub` | Only elements **below the fold**, or under a covered screen at the top of a new page, are ever armed, so nothing on screen disappears; after Back, what is on the screen and above it just stands there. CSS does the moving |
 | `wipe.ts` | The painted page turn, one shader over the page | Cost does not depend on the page. A timer finishes it if frames stop (background tab) |
 | `gl.ts` | Full-screen-triangle helper and shader noise | |
@@ -137,7 +138,7 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 | What | Budget | Now |
 |---|---|---|
 | Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 56.7 KB (about 2 KB more if every field were filled to its limit) |
-| `light-*.js` (lazy) | ≤ 12 KB | 7.7 KB |
+| `light-*.js` (lazy) | ≤ 12 KB | 9.5 KB (7.7 KB before the shapes) |
 | CSS, heaviest page | ≤ 25 KB | 10.4 KB (`/calendar`) |
 
 - Vue's Options API is compiled out (`vite.config.ts`): write `<script setup>` only.
