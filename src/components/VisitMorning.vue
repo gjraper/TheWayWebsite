@@ -28,21 +28,22 @@ const stop = computed(() => stopOf[Math.max(0, now.value)]!)
 const quiet = computed(() => now.value >= 0 && !timeOf(steps[now.value]!))
 /** Only a running clock follows the reader; without JavaScript it stays with the first step. */
 const running = ref(false)
-let watching: IntersectionObserver[] = []
+let watching: IntersectionObserver | undefined
 onMounted(() => {
   if (!('IntersectionObserver' in window)) return
-  const items = Array.from(list.value!.children)
   running.value = true
-  // A step is being read once its top has come up to the quiet half of the sky. The observers only say
-  // when to look: every step is measured then, so a jump past several of them never leaves one behind.
-  const look = () => { now.value = items.filter(el => el.getBoundingClientRect().top < window.innerHeight * 0.45).length - 1 }
-  const line = new IntersectionObserver(look, { rootMargin: '-45% 0px -54% 0px' })
-  items.forEach(el => line.observe(el))
-  const scene = new IntersectionObserver(look)
-  scene.observe(list.value!)
-  watching = [line, scene]
+  // A step is being read once its top has come up to the quiet half of the sky. The observer's field reaches from there
+  // to far above the page, so a step that was reached stays in it, however far or fast the reader goes. It alone decides:
+  // measuring again when it calls gave another answer for steps that had only just come in, and they stayed hidden.
+  // Steps come one after the other: as many as are in the field have been reached.
+  const reached = new Set<Element>()
+  watching = new IntersectionObserver((news) => {
+    for (const { target, isIntersecting } of news) reached[isIntersecting ? 'add' : 'delete'](target)
+    now.value = reached.size - 1
+  }, { rootMargin: '9999% 0px -55% 0px' })
+  for (const el of list.value!.children) watching.observe(el)
 })
-onBeforeUnmount(() => watching.forEach(o => o.disconnect()))
+onBeforeUnmount(() => watching?.disconnect())
 </script>
 
 <template>
