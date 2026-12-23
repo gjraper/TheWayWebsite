@@ -71,8 +71,8 @@ const others = chapters.slice(1)
   <!-- Daylight: the room itself. -->
   <section class="room ground ground--torn section" data-tone="morning">
     <span class="way way--d" data-way="2.6" aria-hidden="true" />
-    <figure class="room__photo" data-scrub="1,0">
-      <div class="room__frame" data-reveal="sweep"><ResponsiveImage :name="home.plate.image" :alt="home.plate.alt" sizes="(min-width: 60rem) 80vw, 100vw" /></div>
+    <figure class="wrap room__photo" data-scrub="1,0">
+      <div class="room__frame" data-reveal="sweep"><ResponsiveImage :name="home.plate.image" :alt="home.plate.alt" sizes="(min-width: 105rem) 96rem, 92vw" /></div>
       <!-- narrow screens: the line crosses over behind the photograph, so it comes out clear of the caption -->
       <span class="way way--behind" data-way="93" data-way-s="97" aria-hidden="true" />
       <figcaption class="ui soft">{{ home.plate.caption }}</figcaption>
@@ -186,7 +186,6 @@ const others = chapters.slice(1)
 /* --- Room --- */
 .way--d { top: 16%; }
 .room { padding-block-start: var(--s-8); }
-.room__photo { position: relative; z-index: 2; margin-inline-start: auto; width: min(100%, 84rem); padding-inline-start: var(--gutter); }
 .room__frame { overflow: hidden; }
 .room__frame :deep(img) { width: 100%; scale: calc(1.14 - var(--p, 1) * 0.14); transform-origin: 50% 40%; }
 .room__photo figcaption { margin-block-start: var(--s-3); }
