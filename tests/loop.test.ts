@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { start } from '@/light'
+
+vi.mock('@/light/wipe', () => ({ createWipe: () => ({ cancel() {}, prepare() {} }) })) // (the brush of the page turn: pageTurn.test.ts)
+
+/** The one loop that everything moves by (src/light/index.ts): a page with a sky and a line, canvases that take whatever they are given, and a clock in the test’s hand. */
+describe('the loop', () => {
+  let clock = 0, id = 0, linked = true
+  const asked = new Map<number, FrameRequestCallback>()
+  const heard: (() => void)[] = []
+  /** The next frame. How many times did the loop run in it? */
+  function tick() {
+    const due = Array.from(asked.values())
+    asked.clear()
+    clock += 16
+    due.forEach(run => run(clock))
+    return due.length
+  }
+  const ticks = (n: number) => Array.from({ length: n }, tick)
+  const sheets = () => Array.from(document.querySelectorAll<HTMLCanvasElement>('.way-line canvas'))
+  const sky = () => document.querySelector<HTMLCanvasElement>('.sky')!
+
+  beforeEach(() => {
+    linked = true
+    asked.clear()
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => { asked.set(++id, run); return id })
+    vi.stubGlobal('cancelAnimationFrame', (which: number) => { asked.delete(which) })
+    vi.spyOn(performance, 'now').mockImplementation(() => clock)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({}, {
+      get: (_, key) => ({ getProgramParameter: () => linked, getExtension: () => null, getAttachedShaders: () => [] } as Record<PropertyKey, unknown>)[key] ?? (() => ({})),
+      set: () => true,
+    }) as never)
+    // Whatever the loop listens to, it stops listening after the test.
+    for (const target of [window, document]) {
+      const listen = target.addEventListener.bind(target) as (...given: unknown[]) => void
+      vi.spyOn(target, 'addEventListener').mockImplementation((...given: unknown[]) => { listen(...given); heard.push(() => (target.removeEventListener as (...given: unknown[]) => void).apply(target, given)) })
+    }
+    document.documentElement.dataset.motion = 'full'
+    document.body.innerHTML = '<canvas class="sky"></canvas><div id="way"><main id="main"><section data-sky="0.1,0.6"></section></main><i data-way="90"></i><i data-way="80"></i><i data-way="90"></i></div><canvas class="wipe"></canvas>'
+    const put = (el: Element, y: number, height: number) => { el.getBoundingClientRect = () => new DOMRect(0, y, 1000, height) }
+    put(document.getElementById('way')!, 0, 4000)
+    put(document.querySelector('section')!, 0, 4000)
+    document.querySelectorAll('i').forEach((el, i) => put(el, i * 1900, 1))
+  })
+  afterEach(() => {
+    heard.splice(0).forEach(stop => stop())
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    delete document.documentElement.dataset.motion
+    document.body.innerHTML = ''
+  })
+
+  it('runs once a frame: twice would move everything twice as fast', () => {
+    start()
+    expect(ticks(30)).toEqual(Array(30).fill(1))
+    window.dispatchEvent(new Event('scroll'))
+    window.dispatchEvent(new Event('scroll'))
+    expect(ticks(9)).toEqual(Array(9).fill(1))
+    sky().dispatchEvent(new Event('webglcontextlost', { cancelable: true }))
+    ticks(3)
+    sky().dispatchEvent(new Event('webglcontextrestored'))
+    expect(ticks(9)).toEqual(Array(9).fill(1))
+  })
+
+  it('… also where the sky turns out not to work, in the middle of a frame', () => {
+    linked = false
+    vi.spyOn(console, 'error').mockImplementation(() => {}) // (in development it says why)
+    start()
+    expect(Math.max(...ticks(30))).toBe(1)
+    expect(document.documentElement.classList.contains('has-sky')).toBe(false)
+  })
+
+  it.each([
+    ['contextrestored', 'full', () => sheets()[1]!],
+    ['webglcontextrestored', 'full', sky],
+    ['contextrestored', 'calm', () => sheets()[1]!],
+    ['webglcontextrestored', 'calm', sky],
+  ])('writes the line again when a graphics reset has wiped it (%s, %s motion)', (reset, motion, where) => {
+    document.documentElement.dataset.motion = motion
+    start()
+    ticks(400)
+    // In calm motion nothing goes on by itself: the loop sleeps, and has to be woken.
+    expect(tick()).toBe(motion === 'calm' ? 0 : 1)
+    const before = sheets()
+    expect(before.length).toBeGreaterThan(1)
+    ticks(5)
+    expect(sheets()).toEqual(before)
+    where().dispatchEvent(new Event(reset))
+    tick() // what is on the screen at once, the rest one sheet a frame
+    expect(sheets().length).toBeGreaterThan(1)
+    ticks(before.length)
+    expect(sheets().length).toBe(before.length)
+    expect(sheets().filter(sheet => before.includes(sheet))).toEqual([])
+  })
+})

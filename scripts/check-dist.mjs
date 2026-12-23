@@ -23,7 +23,7 @@ const kb = bytes => bytes / 1024
 const gz = url => (existsSync(join(DIST, url)) ? kb(gzipSync(readFileSync(join(DIST, url)), { level: 9 }).length) : 0)
 const sum = urls => urls.reduce((n, u) => n + gz(u), 0)
 const budget = (label, size, max) => {
-  const text = `${label}: ${size.toFixed(1)} KB gzip (budget ${max})`
+  const text = `${label}: ${size.toFixed(2)} KB gzip (budget ${max})`
   return size > max ? { errors: [text] } : { notes: [text] }
 }
 const merge = results => Object.fromEntries(['errors', 'warnings', 'notes'].map(k => [k, results.flatMap(r => r[k] ?? [])]))
