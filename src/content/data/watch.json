@@ -1,0 +1,15 @@
+{
+  "page": {
+    "title": "Watch & Listen",
+    "line": "Wherever you are this Sunday, you can worship with us.",
+    "description": "Worship with The Way Praise and Worship online. Join us live on Facebook {times}, or watch recent messages any time."
+  },
+  "live": {
+    "heading": "Join Us Live",
+    "text": "Worship with us from your living room, your car or wherever this Sunday finds you. You can sing along, share a prayer request in the comments and say hello to our online community."
+  },
+  "messages": {
+    "heading": "Recent Messages",
+    "intro": "Missed a Sunday, or want to hear a message again? Recent services are saved on our Facebook page."
+  }
+}

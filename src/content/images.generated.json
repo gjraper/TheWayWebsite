@@ -1,0 +1,54 @@
+{
+  "sisterchurch": {
+    "hash": "bcf26f49",
+    "widths": [
+      640,
+      960,
+      1280,
+      1448
+    ],
+    "formats": [
+      "avif",
+      "webp",
+      "jpg"
+    ],
+    "width": 1448,
+    "height": 1086,
+    "aspect": 1.3333,
+    "placeholder": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAAAQBQCdASoYABIAPu1oq02ppiQiMAgBMB2JYgCdL0EBPC6yCV0O5D43uAmthEO/nPJAAPysM7nnEJwDqIVLj3XgeXvtTmrn6PQq8Bm/xItpUyLMuGN8GGZSUo+KXxhiheN/vFuhoxWj12Lw0KnlbIoNQAA="
+  },
+  "stage": {
+    "hash": "09ade87a",
+    "widths": [
+      640,
+      960,
+      1274
+    ],
+    "formats": [
+      "avif",
+      "webp",
+      "jpg"
+    ],
+    "width": 1274,
+    "height": 616,
+    "aspect": 2.0682,
+    "placeholder": "data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAAAQBACdASoYAAwAPu1orU6ppiSiMAgBMB2JZQC7ABuHt9gowLkQvrqbgAD978Jw7aWhYlmL9h3Wae/15xb1mej1Tp3O0Q49EQAlF9wsqq8BbHdUKwAAAA=="
+  },
+  "turf": {
+    "hash": "0877b282",
+    "widths": [
+      640,
+      960,
+      1280,
+      1600
+    ],
+    "formats": [
+      "avif",
+      "jpg"
+    ],
+    "width": 2048,
+    "height": 1536,
+    "aspect": 1.3333,
+    "placeholder": "data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAADQBACdASoYABIAPulcqE2pJSOiN/VYASAdCWIAtRegAM3nDlpMmLUcH7cXTLPXgAD8VIJjGzmqC+9VlNiMoVcxfIKXi71w3knoo312fedR4hUI3G/YMs/vtAfjS8p5c96YAGw4k2mel4RBqr2BKTsAAAA="
+  }
+}

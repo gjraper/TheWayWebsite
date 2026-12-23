@@ -1,0 +1,65 @@
+{
+  "page": {
+    "title": "Plan Your Visit",
+    "line": "Come as you are. We have saved you a seat.",
+    "description": "Planning your first Sunday at The Way Praise and Worship in Austin, TX? Service times, directions and what to expect — {times}."
+  },
+  "intro": "Visiting a church for the first time can feel like a big step. We want you to know what to expect before you arrive, so you can simply come, settle in and worship with us.",
+  "online": "Can’t be there in person? The whole service is streamed on Facebook Live.",
+  "firstSunday": {
+    "heading": "Your First Sunday",
+    "intro": "Here is how a typical Sunday morning goes.",
+    "steps": [
+      {
+        "time": "{early}",
+        "title": "Arrive",
+        "text": "Come a few minutes early to find a seat, grab a coffee and say hello. Someone will be glad to welcome you."
+      },
+      {
+        "time": "{time}",
+        "title": "Worship",
+        "text": "We begin together in song and praise. Sing along, or simply listen — whatever feels right to you."
+      },
+      {
+        "title": "The Message",
+        "text": "Our pastor shares a message from the Bible that speaks to everyday life."
+      },
+      {
+        "title": "Prayer",
+        "text": "We close in prayer. If you would like someone to pray with you, just ask."
+      },
+      {
+        "time": "until {end}",
+        "title": "Fellowship",
+        "text": "Stay a while afterwards to meet people and get to know our church family."
+      }
+    ]
+  },
+  "wear": "Come as you are. You will see everything from jeans to Sunday best, and you will be welcome in either.",
+  "parking": "There is free parking on site. If it is your first time, let us know and we will help you find your way in.",
+  "kids": "Children are always welcome in the service with their families. Little ones make a joyful noise, and we love to hear it.",
+  "accessibility": "Our building has a step-free entrance and accessible restrooms. If you need any help getting in or finding a seat, please ask anyone on our welcome team.",
+  "onlineInstead": "If you can’t join us in person, you can still worship with us. We stream every service live on Facebook Live, {times}.",
+  "questions": [
+    {
+      "q": "How long is the service?",
+      "a": "About an hour and a half, from {time} to {end}."
+    },
+    {
+      "q": "Do I need to sign up or let you know I am coming?",
+      "a": "No. Just come. If you would like to say hello beforehand, you can send us a message on Facebook."
+    },
+    {
+      "q": "What is the music like?",
+      "a": "Our worship is lively and heartfelt, with a band leading songs that are easy to join in with."
+    },
+    {
+      "q": "Will I be expected to give?",
+      "a": "Not at all. You are our guest. There is an opportunity to give during the service for those who call The Way their home, but please don’t feel any pressure."
+    },
+    {
+      "q": "Can someone pray with me?",
+      "a": "Yes. Our pastor is a firm believer in the power of prayer and would be glad to pray with you. Just ask after the service."
+    }
+  ]
+}

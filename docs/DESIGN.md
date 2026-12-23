@@ -1,0 +1,152 @@
+# Design — "First Light"
+
+> The church is called The Way, and it gathers at nine in the morning. The website is that morning:
+> it begins in the dark before dawn, and one line of ink — the last stroke of the hand-lettered
+> logo — leads the reader through every page into daylight. Read this before any visual change.
+> (Decision record: [ADR 0007](decisions/0007-first-light.md).)
+
+## 1. The three ideas (everything hangs on these; add nothing that competes)
+
+1. **The line.** The tail of the *y* in the logo leaves the logo and runs down the page, drawn as the
+   reader scrolls. It is the way. It links sections, dives behind photographs, ties a loop or
+   writes a cross or a note at a turning point (§4), and at the foot of every page it becomes the T of
+   the logo and writes the rest. It leads *between* things; it never runs through text.
+2. **The light.** One living sky stands behind the whole site. `day` runs 0 → 1: half past five in
+   the dark → nine o'clock, clear. Each chapter begins at its own hour; scrolling moves the morning
+   on. Reading sections are solid *ground* that rises over the sky with a torn brush edge.
+3. **The brush.** Every transition is a brush stroke: pages change under three broad strokes of
+   night, photographs are swept into view, buttons and links fill with a stroke of dawn, headings
+   are underlined by one dry stroke. There is no other decorative device.
+
+Principles: facts first (service time, address and the two main actions are on Home's first screen);
+short, plain words; big type, few elements, generous space; people and the real room, never stock.
+
+## 2. Colour (`src/assets/styles/tokens.css`)
+
+| Token | Use |
+|---|---|
+| `--night`, `--night-2`, `--night-3` | The dark ground, raised surfaces and hairlines on it |
+| `--dawn` | The line on morning ground, brush marks. Not for text |
+| `--gold` | Accent text, focus and hover fills on night |
+| `--morning`, `--morning-2`, `--morning-3` | Daylight ground, sunk and raised surfaces |
+| `--ink`, `--ink-soft` / `--light`, `--light-soft` | Text and secondary text on morning / on night |
+| `--red-letter` | Key statements on morning (as Bibles print the words of Jesus in red). ≤ 2 passages a page |
+
+**Always style with the roles** `--bg --bg-raised --fg --fg-soft --accent --rule --rule-strong --focus`.
+They flip with `data-tone="night|morning"`, which every full-width section sets. The navigation bar
+and the line read `data-tone` too. All text ≥ 4.5:1 *where it is read* — on the sky, put light text in
+the upper part of the screen at `day` ≤ 0.46, and ink text only at `day` ≥ 0.7.
+
+## 3. Type and layout
+
+- **Commissioner with its flare open** (`.poster .heading .subheading`): a humanist sans whose stems
+  end like pen strokes. Tight, 580 weight. **Newsreader** for reading (`body`, `.lead`). `.ui` =
+  Commissioner, no flare, for controls and small facts.
+- Sizes only from the tokens: `--t-s --t-m --t-l` text, `--h-s --h-m --h-l` headings, `--x-m --x-l --x-xl` posters.
+- **No** uppercase tracked labels, eyebrows above headings, numbered section markers, pills, card
+  grids with shadows, or centred everything. Hierarchy comes from size and space. Compose
+  asymmetrically: text to one side, the line in the space that is left.
+- Section = full width, `position: relative`, `data-tone`. Contents in `.wrap` (z 2, above the line).
+  `.ground` = solid; `.ground--torn` / `.ground--torn-end` = brushed top / bottom edge **where ground
+  meets sky** (nowhere else). `.section` adds the vertical padding.
+- Reading text ≤ `--measure`. Touch targets ≥ `--touch`. Phones first: check 390 px.
+
+## 4. Motion
+
+All of it is in `src/light/`, which is loaded after the page (one loop; the page turn is a small file of its own). Pages only write attributes:
+
+| Attribute | Effect |
+|---|---|
+| `data-sky="from,to"` | On a see-through section: the part of the morning it covers |
+| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for screens under 768 px, where the line keeps to the edge (94–97; it sways up to 9 px outwards there, so more is cut off) beside text and only swings across empty gaps. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
+| `data-reveal="rise"` | Rises and fades in on arrival, once |
+| `data-reveal="words"` | A `<SplitText>` inside comes up word by word (headings) |
+| `data-reveal="sweep"` | Swept in by a brush (photographs; put it on a wrapper, never on a parent of other reveals) |
+| `data-ink` | On a `<SplitText>`: words light up as they are read (≤ 1 per page) |
+| `data-scrub="in,out"` | `--p` goes 0 → 1 while the element crosses the screen (in: its top at `in` × screen height; out: its bottom at `out` × height). Use it in CSS `calc()` on `transform`/`opacity`/`scale`. Always write the resting value as the fallback for calm motion: `var(--p, 1)`. With a third value, `in,out,steps`, `--p` is the number of steps reached instead (0, 1 … `steps`): for a scene with many words, which is then styled again only when one of them has to move |
+| `.stroke` | One dry stroke under a heading; drawn when it has a reveal |
+| `.enter`, `.enter-soft` | Page titles entering (CSS only). Only in the first screen |
+
+### Where the pen is
+
+- **It writes near the lower edge of the screen**: it rests 7 % above it, and while the reader scrolls it is about a tenth of the screen above it, at any speed
+  (Greg, 2026-12-22: at first it aimed at 72 % and ran after the reader, so that it was half-way up the screen in normal reading and above the
+  top of it in a fast scroll). Only a shape, a long way across, or the logo at the end may leave it a little higher.
+- It goes *with* the page. What is left of its own movement: it runs on for a moment when the reader stops, it writes the first stroke out of the logo in
+  its own time, it writes a shape with care.
+- After a jump down the page the ink is simply there.
+- Going back up, ink on the screen stays. It is taken back once it has left the screen at the bottom, and written again on the way down.
+
+The numbers are in `src/light/pen.ts` (`EYE`, `SLACK`). Tests check that it rests there, and that at 300 to 8000 px a second it never leaves the lowest third of the screen.
+
+### Shapes the line writes
+
+At a few places the line does not tie a loop but writes something, because of what stands beside it (chosen by Greg, 2026-12-22). The strokes are in `src/light/shapes.ts`.
+
+| Page | After, or beside | It writes |
+|---|---|---|
+| Home | the opening, before "more than just a place to gather on Sundays" | `duet`: two notes under one beam |
+| Home | "authentic faith and purposeful living" | `cross` |
+| Home | "we are here to walk that path with you", before the two ways to join | `eighth` |
+| About Us | what the church believes, before its story | `cross` |
+| Plan Your Visit | the second step of the morning (not on phones) | `quarter` |
+| Plan Your Visit | the questions ("What is the music like?") | `eighth` (phones: `quarter`) |
+| Watch & Listen | "You can sing along" | `clef` |
+| Watch & Listen | the messages | `pair` (phones: `eighth`) |
+| Sister Churches | "different voices" | `pair` |
+| Calendar | the calendar to subscribe to | `half` (not on phones) |
+
+- **Written, not placed.** The line itself runs in, writes the shape and runs on. Pressure does the drawing: a
+  hairline where the pen only travels, a full stroke where it writes, pressed right down for the head of a note. Never an icon laid on top.
+- **One stroke, with one exception.** In the `duet` the line divides at the top right corner: the beam runs to the left, both notes come down side by side,
+  level with each other and in step with the reader's scrolling, and only the right one carries the line on, from its lower right corner. Once on the site is enough: it is the first thing the line writes.
+- A shape stands with its middle on the waypoint and is 64 px + 15 % of the page width tall (112 px on the
+  smallest phone, at most 280). Leave it that height and a quarter more, free of words on every side.
+- It is written as soon as enough of it has come up from the lower edge (the `duet` waits for nothing): at the pace of a hand if the
+  reader rests, faster if they scroll on, so that it is finished before it has gone far up the screen. Calm motion: it is just there.
+- **The cross is Latin, upright and plain,** and means something where it stands. Never more than one on a page, never as a bullet
+  or a divider, never at the end of a page: that is where the logo is written.
+- **Notes go where there is music or several voices**, and no two on a page are alike. `eighth` and `clef` look best when the line comes from the right; the `duet` needs it to.
+- Most turns stay plain curves and loops, or the shapes stop being special. The five loops beside the five truths are a count: leave them.
+- After a shape beside words, give the line one more waypoint at the edge, so that it is clear of the next heading.
+- Close to the edge (the outer 9 % of the page) the line only wanders outwards, away from the words.
+
+Rules
+1. **Everything is complete without motion.** With no JavaScript, or `data-motion="calm"` (Reduce
+   Motion, or the reader's own switch in the footer), nothing is hidden, nothing moves, the line is
+   simply there. Motion CSS is always scoped to `[data-motion='full']`.
+2. Animate `transform`, `opacity` and (for one-off sweeps) `mask-position` only.
+3. One idea per screen. If two things move, one of them is wrong. Not every block needs a reveal:
+   body text and lists mostly just stand there.
+4. Pinned scenes (`position: sticky`) are at most one per page, and must still read as a plain list
+   when calm, printed, or on a short screen. A sticky element needs `z-index: 2`.
+5. The page turn covers in 0.56 s and lifts in 0.76 s; navigation never waits longer than that.
+
+## 5. Pages
+
+| Chapter | Hour (`sky`) | The moment |
+|---|---|---|
+| Home | 0.10 → 1 | The logo is written; the sun rises over who we are; the line runs on into the footer |
+| Plan Your Visit | 0.16 → | The morning itself: a great clock beside the order of service, the line running through each step |
+| About Us | 0.22 → | The five truths, one to a screen, light on the lifting sky; the pastor's quote is the red letter |
+| Calendar | 0.26 → | The month, big and usable at once |
+| Watch & Listen | 0.02 → | A dark room with one lit screen; daylight arrives at Recent Messages |
+| Blog | 0.24 → | The newest post as a poster; the others in quiet rows |
+| A blog post | 0.20 → | Its title as large as its longest word allows; then only reading |
+| Sister Churches | 0.30 → | Three congregations, one address: their names as posters |
+
+Every chapter but Home ends with `<NextChapter />`, where the line runs on to the next page.
+
+## 6. Do / Don't
+
+- ✅ Use `ChapterOpening`, `NextChapter`, `SplitText`, `ResponsiveImage`, `ExternalLink`, `.button`, `.link`, `.lead`.
+- ❌ No new colours, fonts, sizes, shadows, gradients on text, icons as decoration, or carousels.
+- ✅ Words that pass over the sunrise get a bank of night behind them: `--bank-stage` (sticky, full motion) or `--bank-calm` (the whole section, calm motion). Measure: 4.5:1, or 3:1 from 24 px.
+- ✅ A night section that follows a morning *sky* is solid ground (`<NextChapter ground />`), so the sky never falls dark behind words still being read.
+- ✅ A called-off date is crossed out (`<s>`), muted, never red, and always has the word "Cancelled" beside it: a line alone is silent to a screen reader.
+- ✅ Everything prints: reveals live in `@media screen`, and `base.css` puts ink on white. New pinned scenes go in `@media screen` too.
+- ✅ "Praise & Worship" on Home is lettering, not type: the logo's own W, a, e and h, and the missing letters drawn with the same brush (`scripts/lettering.mjs` → `TheLettering.vue`). It is written right after the logo. If the title in `src/content` ever changes, Home falls back to the display type; draw the new words in the script first.
+- ❌ No script or brush *font* anywhere: beside the real logo every one of them looks like a copy.
+- ❌ Never put the line behind body text or across a heading: move the waypoint.
+- ❌ No smooth-scroll hijacking, no scroll-jacking, no autoplaying sound or video.
+- ❌ No generated or stock pictures of people. Real photographs of the church only.

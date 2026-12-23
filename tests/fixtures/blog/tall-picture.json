@@ -1,0 +1,13 @@
+{
+  "title": "Tall picture",
+  "date": "2026-11-30",
+  "author": "Test Editor",
+  "summary": "A test post with a photograph that is taller than it is wide.",
+  "image": {
+    "src": "/images/blog/test-stage.jpg",
+    "width": 700,
+    "height": 1000,
+    "alt": "A stage with a drum kit and microphones."
+  },
+  "body": "This paragraph is only here to fill the page, so that the length of a line and the space between two paragraphs can be judged. It says nothing about the church, and nobody should ever read it on the website.\n\nThis paragraph is only here to fill the page, so that the length of a line and the space between two paragraphs can be judged. It says nothing about the church, and nobody should ever read it on the website."
+}

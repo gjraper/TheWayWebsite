@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "jsx": "preserve",
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/*": ["../src/*"],
+      // Files of the website that the Desk shares find their packages here, not in the website's folder.
+      "markdown-it": ["./node_modules/@types/markdown-it"],
+      "vue": ["./node_modules/vue"]
+    }
+  },
+  "include": ["server/**/*.ts", "src/**/*.ts", "src/**/*.vue", "tests/**/*.ts", "dev.ts", "vite.config.ts", "../env.d.ts"]
+}

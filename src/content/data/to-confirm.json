@@ -1,0 +1,181 @@
+[
+  {
+    "at": [
+      "visit",
+      "firstSunday",
+      "steps",
+      "0"
+    ],
+    "question": "Is a quarter of an hour before the service a good time for visitors to arrive? And what happens when they do: is there coffee, and is someone at the door to welcome them?"
+  },
+  {
+    "at": [
+      "visit",
+      "firstSunday",
+      "steps",
+      "1"
+    ],
+    "question": "Does the service begin with worship in song? Is the order on this page right: worship, message, prayer, then time together?"
+  },
+  {
+    "at": [
+      "visit",
+      "firstSunday",
+      "steps",
+      "2"
+    ],
+    "question": "Does the message come after the worship, and who usually gives it?"
+  },
+  {
+    "at": [
+      "visit",
+      "firstSunday",
+      "steps",
+      "3"
+    ],
+    "question": "Does the prayer come after the message?"
+  },
+  {
+    "at": [
+      "visit",
+      "firstSunday",
+      "steps",
+      "4"
+    ],
+    "question": "Do people stay for a while after the service to meet and talk?"
+  },
+  {
+    "at": [
+      "visit",
+      "kids"
+    ],
+    "question": "What is there for children: a kids’ church or a nursery, and for which ages? Or do they stay in the service with their families?"
+  },
+  {
+    "at": [
+      "visit",
+      "accessibility"
+    ],
+    "question": "Is there an entrance without steps? Are there accessible parking spaces and restrooms?"
+  },
+  {
+    "at": [
+      "visit",
+      "questions",
+      "1"
+    ],
+    "question": "Is it right that visitors do not need to sign up or call ahead?"
+  },
+  {
+    "at": [
+      "visit",
+      "questions",
+      "2"
+    ],
+    "question": "What is the music like? Is there a band, and are the songs lively?"
+  },
+  {
+    "at": [
+      "visit",
+      "questions",
+      "3"
+    ],
+    "question": "How is giving handled during the service?"
+  },
+  {
+    "at": [
+      "visit",
+      "questions",
+      "4"
+    ],
+    "question": "Can people ask for prayer after the service, and who prays with them: the pastor or a prayer team?"
+  },
+  {
+    "at": [
+      "watch",
+      "live",
+      "text"
+    ],
+    "question": "Can people who watch online write comments and send prayer requests during the service?"
+  },
+  {
+    "at": [
+      "messages",
+      "messages",
+      "0"
+    ],
+    "question": "Is this a real message? It was put here as an example. Please fill in the real title, date, speaker, Bible reading and video link, or remove it."
+  },
+  {
+    "at": [
+      "messages",
+      "messages",
+      "1"
+    ],
+    "question": "Is this a real message? It was put here as an example. Please fill in the real title, date, speaker, Bible reading and video link, or remove it."
+  },
+  {
+    "at": [
+      "messages",
+      "messages",
+      "2"
+    ],
+    "question": "Is this a real message? It was put here as an example. Please fill in the real title, date, speaker, Bible reading and video link, or remove it."
+  },
+  {
+    "at": [
+      "messages",
+      "messages",
+      "3"
+    ],
+    "question": "Is this a real message? It was put here as an example. Please fill in the real title, date, speaker, Bible reading and video link, or remove it."
+  },
+  {
+    "at": [
+      "events",
+      "sunday",
+      "description"
+    ],
+    "question": "Does this line describe the Sunday service well: worship, a message and prayer?"
+  },
+  {
+    "at": [
+      "events",
+      "events",
+      "midweek-bible-study"
+    ],
+    "question": "Is there a midweek Bible study? On which day, at what time and where?"
+  },
+  {
+    "at": [
+      "events",
+      "events",
+      "prayer-night"
+    ],
+    "question": "Is there a monthly prayer night? Is it on the first Friday, at what time and where?"
+  },
+  {
+    "at": [
+      "events",
+      "events",
+      "community-meal"
+    ],
+    "question": "Is there a monthly community meal? Is it on the third Saturday, at what time and where, and does everyone bring a dish?"
+  },
+  {
+    "at": [
+      "events",
+      "events",
+      "christmas-eve-2026"
+    ],
+    "question": "Is there a Christmas Eve service this year, and from what time to what time?"
+  },
+  {
+    "at": [
+      "events",
+      "events",
+      "watch-night-2026"
+    ],
+    "question": "Is there a Watch Night service on New Year’s Eve, and at what time does it start?"
+  }
+]
