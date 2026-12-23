@@ -142,14 +142,6 @@
     "at": [
       "events",
       "events",
-      "midweek-bible-study"
-    ],
-    "question": "Is there a midweek Bible study? On which day, at what time and where?"
-  },
-  {
-    "at": [
-      "events",
-      "events",
       "prayer-night"
     ],
     "question": "Is there a monthly prayer night? Is it on the first Friday, at what time and where?"
@@ -166,9 +158,10 @@
     "at": [
       "events",
       "events",
-      "christmas-eve-2026"
+      "christmas-eve-2026",
+      "description"
     ],
-    "question": "Is there a Christmas Eve service this year, and from what time to what time?"
+    "question": "Does this line describe the Christmas Eve service well: carols, candlelight and the Christmas story?"
   },
   {
     "at": [
