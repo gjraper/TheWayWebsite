@@ -5,20 +5,6 @@
   },
   "events": [
     {
-      "id": "midweek-bible-study",
-      "title": "Midweek Bible Study",
-      "date": "2026-12-09",
-      "start": "19:00",
-      "end": "20:00",
-      "repeat": {
-        "freq": "weekly"
-      },
-      "location": "{address}",
-      "description": "An hour in the middle of the week to open the Bible together, ask questions and pray. Bring a Bible if you have one, or borrow one of ours.",
-      "category": "study",
-      "draft": true
-    },
-    {
       "id": "prayer-night",
       "title": "Prayer Night",
       "date": "2026-12-04",
@@ -54,12 +40,10 @@
       "id": "christmas-eve-2026",
       "title": "Christmas Eve Service",
       "date": "2026-12-24",
-      "start": "18:00",
-      "end": "19:00",
+      "start": "17:00",
       "location": "{address}",
       "description": "Carols, candlelight and the Christmas story. A warm welcome to family and friends.",
-      "category": "special",
-      "draft": true
+      "category": "special"
     },
     {
       "id": "watch-night-2026",

@@ -58,10 +58,10 @@ calendar and write blog posts. Asked for by Greg on 2026-12-21.
 
 ## Copy to confirm (Greg / pastor)
 
-22 questions are open. They are in `src/content/data/to-confirm.json`; `npm run check:dist` lists them, and
+21 questions are open. They are in `src/content/data/to-confirm.json`; `npm run check:dist` lists them, and
 the Desk shows them on its first screen with "Yes, this is right" and "Change it".
 
-- [ ] **Events**: midweek Bible study, monthly prayer night, community meal, Christmas Eve, Watch Night: do they happen, when, where? Until confirmed they show "To be confirmed" and stay out of the calendar files. **Christmas Eve is first**
+- [ ] **Events**: monthly prayer night, community meal, Watch Night: do they happen, when, where? Until confirmed they show "To be confirmed" and stay out of the calendar files. (Greg, 2026-12-23: the Christmas Eve service is at 5pm; there is no midweek Bible study. Still open for Christmas Eve: its description is a guess, when does it end, and is it on Facebook Live as well? Watch & Listen names it as the next service too)
 - [ ] **Plan Your Visit**: arrival time, order of service, children, step-free entrance and restrooms, sign-up, music, giving, prayer after the service
 - [ ] **Recent messages**: all four are placeholders; real titles, dates, speakers and video links
 - [ ] **Watch & Listen**: can people comment and ask for prayer during the stream?
