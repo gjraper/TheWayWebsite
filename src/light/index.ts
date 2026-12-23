@@ -39,7 +39,6 @@ export function start(): void {
   let seen = false
   let austin = false
   let campus = false
-  let gone = 0
   const detail = () => Math.min(window.devicePixelRatio || 1, 2) * [1, 1, 0.6, 0.4][sky?.level ?? 0]!
   function choose(which: number) {
     austin = which > 0
@@ -61,12 +60,8 @@ export function start(): void {
   }
   /** The hills go when the land stands before them, not earlier: nobody shall see the sky without a ground, and if there never is a land they simply stay. */
   function show() {
-    const there = austin && seen
-    root.classList.toggle('has-land', there)
-    window.clearTimeout(gone)
-    if (!sky) return
-    if (there) gone = window.setTimeout(() => { sky.hills = 0; wake() }, 800)
-    else sky.hills = 1
+    root.classList.toggle('has-land', austin && seen)
+    if (sky) sky.hills = austin && seen ? 0 : 1
   }
 
   let line: Line | null = null

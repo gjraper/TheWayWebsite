@@ -52,11 +52,11 @@ void hill(float i,vec3 o){
 if(left<=0.)return;
 float x=(u.x*r.x/r.y+m.x*.01*(i+1.)+.05)/w;
 float h=.17-i*.062+T(vec2((x*${NOISE_W - 1}.+.5)/${NOISE_W}.,(i+.5)/${NOISE_H}.))*(.105-i*.012)-u.y;
-float a=hills*smoothstep(-1.6/r.y,1.6/r.y,h);
+float a=min(1.,hills*3.7)*smoothstep(-1.6/r.y,1.6/r.y,h);
 o=mix(o,hor,smoothstep(0.,.16,h)*q.w*(1.-i*.3))+rim*(side*side*(1.-smoothstep(0.,.03,h))*(1.-i*.25));
 c+=left*a*o;left*=1.-a;}
 void main(){
-left=1.;c=vec3(0);u=gl_FragCoord.xy/r;v=(u-sun.xy)*vec2(r.x/r.y,1.);side=exp(-abs(v.x)*1.1);
+left=1.;c=vec3(0);u=gl_FragCoord.xy/r;u.y-=.02*(1.-hills);v=(u-sun.xy)*vec2(r.x/r.y,1.);side=exp(-abs(v.x)*1.1);
 if(hills>0.&&u.y<.271+1.6/r.y){hill(2.,h2c);hill(1.,h1c);hill(0.,h0);}
 if(left>0.){
 float y=(u.y-.17)/.83,yy=clamp(y,0.,1.),l=length(v);
@@ -82,7 +82,10 @@ export interface Sky {
   /** The page is being turned: the machine has better things to do than to move clouds. */
   busy: boolean
   pointer(x: number): void
-  /** Are the hills there (0–1)? Not while there is a land in their place (land.ts). */
+  /**
+   * Are the hills there (1), or is there a land in their place (0; land.ts)? The change takes 1.1 s: the hills go in the last 0.3, when the land
+   * has faded in before them (base.css), and all the while the sky rises to it, or its horizon would hide the strongest strip of the glow.
+   */
   hills: number
   /** How finely it is painted here: an index into LEVELS (pace.ts). */
   readonly level: number
@@ -214,13 +217,14 @@ export function createSky(canvas: HTMLCanvasElement, calm: () => boolean, live: 
       dirty = true
     },
     frame(now, dt, ms) {
+      if (shown && !sky.visible) hills = sky.hills
       if (lost || (shown && !sky.visible)) return false
       const ready = pass.ready()
       if (!ready) { if (ready === false) { lost = true; live(false) } return !lost }
       const alive = !still && !calm()
       const moving = Math.abs(sky.target - day) > 0.0008 || (alive && Math.abs(pxTarget - px) > 0.02)
       day = calm() ? sky.target : day + (sky.target - day) * (1 - Math.exp(-dt / 260))
-      if (hills !== sky.hills) { hills += Math.sign(sky.hills - hills) * Math.min(Math.abs(sky.hills - hills), shown ? dt / 300 : 1); dirty = true }
+      if (hills !== sky.hills) { hills += Math.sign(sky.hills - hills) * Math.min(Math.abs(sky.hills - hills), shown ? dt / 1100 : 1); dirty = true }
       if (alive) px += (pxTarget - px) * (1 - Math.exp(-dt / 500))
       if (moving && !sky.busy && ms < 1000) pace.frame(ms)
       if (level !== pace.level) {
