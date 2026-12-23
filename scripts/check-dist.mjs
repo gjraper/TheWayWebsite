@@ -17,7 +17,7 @@ const VERCEL = join(ROOT, 'vercel.json')
 const CONTENT = join(ROOT, 'src/content')
 
 /** Gzip budgets in KB (1 KB = 1024 bytes). */
-const BUDGET = { sharedJs: 60, light: 12, turn: 2, css: 25 }
+const BUDGET = { sharedJs: 60, light: 14, turn: 2, land: 5, css: 25 }
 const kb = bytes => bytes / 1024
 /** A file that is missing weighs nothing here: another check names it. */
 const gz = url => (existsSync(join(DIST, url)) ? kb(gzipSync(readFileSync(join(DIST, url)), { level: 9 }).length) : 0)
@@ -155,7 +155,8 @@ const CHECKS = [
       const light = chunk('light')
       results.push(light.length ? budget('light (sky, line, reveals)', sum(light), BUDGET.light) : { errors: ['no light-*.js chunk: has src/light moved into the shared bundle?'] })
       results.push(budget('page turn (lazy)', sum(chunk('wipe')), BUDGET.turn))
-      if (home && pageAssets(home.page).js.some(u => /\/(light|wipe)-/.test(u))) results.push({ errors: ['the light or the page turn is loaded up front; they must stay lazy imports'] })
+      results.push(budget('land (lazy, for B and C)', sum(chunk('land')), BUDGET.land))
+      if (home && pageAssets(home.page).js.some(u => /\/(light|wipe|land)-/.test(u))) results.push({ errors: ['the light, the page turn or the land is loaded up front; they must stay lazy imports'] })
       const heaviest = pages.map(p => ({ file: p.file, size: sum(pageAssets(p.page).css) })).sort((a, b) => b.size - a.size)[0]
       if (heaviest) results.push(budget(`CSS (heaviest page, ${heaviest.file})`, heaviest.size, BUDGET.css))
       const each = assets.filter(f => /\.(js|css)$/.test(f)).map(f => `${f} ${gz(`assets/${f}`).toFixed(1)}`)

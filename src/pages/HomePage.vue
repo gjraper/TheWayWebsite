@@ -166,6 +166,9 @@ const others = chapters.slice(1)
   .hero__facts .actions { grid-column: auto; }
 }
 
+/* With the city on the horizon, the words on a phone stand in the sky above it and the buttons on the trees below. (Only where there is room above the words: in a lower window the first button would leave the first screen.) */
+@media (max-width: 47.99rem) and (min-height: 50rem) { :global([data-land] .hero__facts .actions) { margin-block-start: 8.5svh; } }
+
 /* --- Heart --- */
 /* (at least enough room for the notes and the cross in a low window) */
 .heart { --above: max(26svh, 14rem); --below: max(46svh, 24rem); position: relative; padding-block: var(--above) var(--below); color: var(--fg); }

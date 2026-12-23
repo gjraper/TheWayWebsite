@@ -36,7 +36,8 @@ describe('the loop', () => {
       vi.spyOn(target, 'addEventListener').mockImplementation((...given: unknown[]) => { listen(...given); heard.push(() => (target.removeEventListener as (...given: unknown[]) => void).apply(target, given)) })
     }
     document.documentElement.dataset.motion = 'full'
-    document.body.innerHTML = '<canvas class="sky"></canvas><div id="way"><main id="main"><section data-sky="0.1,0.6"></section></main><i data-way="90"></i><i data-way="80"></i><i data-way="90"></i></div><canvas class="wipe"></canvas>'
+    localStorage.setItem('backdrop', '0') // A: today’s hills
+    document.body.innerHTML = '<canvas class="sky"></canvas><canvas class="land"></canvas><div id="way"><main id="main"><section data-sky="0.1,0.6"></section></main><i data-way="90"></i><i data-way="80"></i><i data-way="90"></i></div><canvas class="wipe"></canvas>'
     const put = (el: Element, y: number, height: number) => { el.getBoundingClientRect = () => new DOMRect(0, y, 1000, height) }
     put(document.getElementById('way')!, 0, 4000)
     put(document.querySelector('section')!, 0, 4000)
@@ -47,6 +48,8 @@ describe('the loop', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     delete document.documentElement.dataset.motion
+    localStorage.removeItem('backdrop')
+    document.documentElement.classList.remove('has-land')
     document.body.innerHTML = ''
   })
 
@@ -60,6 +63,13 @@ describe('the loop', () => {
     ticks(3)
     sky().dispatchEvent(new Event('webglcontextrestored'))
     expect(ticks(9)).toEqual(Array(9).fill(1))
+  })
+
+  it('… also when the land has come (B and C), which it says in the middle of a frame', async () => {
+    localStorage.setItem('backdrop', '1')
+    start()
+    await vi.waitFor(() => { tick(); expect(document.documentElement.classList.contains('has-land')).toBe(true) })
+    expect(ticks(30)).toEqual(Array(30).fill(1))
   })
 
   it('… also where the sky turns out not to work, in the middle of a frame', () => {

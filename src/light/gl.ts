@@ -10,6 +10,8 @@ export interface Gl {
   use(i: number): void
   /** Set a uniform by name (1–4 floats). */
   set(name: string, ...v: number[]): void
+  /** The picture `name` is the one on unit `i`. */
+  unit(name: string, i: number): void
   /** Fill the canvas, or whatever else is being painted on, of this size. */
   draw(w?: number, h?: number): void
 }
@@ -23,6 +25,11 @@ export function createGl(canvas: HTMLCanvasElement, fragments: string[], opts: W
   let done: boolean | null = null
   let parallel: KHR_parallel_shader_compile | null = null
   const places = new Map<string, WebGLUniformLocation | null>()
+  const place = (name: string) => {
+    const key = used + name
+    if (!places.has(key)) places.set(key, gl.getUniformLocation(programs[used]!, name))
+    return places.get(key)!
+  }
 
   function build(gl: WebGLRenderingContext) {
     done = null
@@ -59,11 +66,8 @@ export function createGl(canvas: HTMLCanvasElement, fragments: string[], opts: W
       return done
     },
     use(i) { used = i; gl.useProgram(programs[i]!) },
-    set(name, ...v) {
-      const key = used + name
-      if (!places.has(key)) places.set(key, gl.getUniformLocation(programs[used]!, name))
-      gl[`uniform${v.length as 1 | 2 | 3 | 4}fv` as const](places.get(key)!, v)
-    },
+    set(name, ...v) { gl[`uniform${v.length as 1 | 2 | 3 | 4}fv` as const](place(name), v) },
+    unit(name, i) { gl.uniform1i(place(name), i) },
     draw(w = canvas.width, h = canvas.height) {
       gl.viewport(0, 0, w, h)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
