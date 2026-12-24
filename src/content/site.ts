@@ -12,10 +12,10 @@ const words = serviceWords(start, end)
 
 export const site = {
   /**
-   * Production origin (no trailing slash) for canonical + social-share URLs.
-   * Leave empty until the domain is confirmed; VITE_SITE_URL overrides it.
+   * The website's own address, no slash at the end: search engines, shared links and calendar files need it in full.
+   * This is the free one from Vercel. VITE_SITE_URL takes its place once the church has a domain (docs/DOMAIN.md).
    */
-  url: '',
+  url: 'https://thewaypraise.vercel.app',
   name: 'The Way Praise and Worship',
   shortName: 'The Way',
   /** Not shown at the moment. */

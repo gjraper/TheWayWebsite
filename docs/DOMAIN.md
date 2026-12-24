@@ -3,13 +3,17 @@
 How to put the website on an address of its own, such as `www.example.org` (used for "the church's
 domain" everywhere below). Prices and rules were looked up on 2026-12-22.
 
+**Where things stand (2026-12-23):** the website has a free address, <https://thewaypraise.vercel.app> (Greg's choice). It is a second entry under
+**Settings → Domains** of the Vercel project **the-way-website**; the older `the-way-website.vercel.app` keeps working, and neither the project nor the
+GitHub repository had to be renamed. A domain of the church's own is a choice, not a need: everything below is for the day the church wants one.
+
 ## In short
 
 - **Buy one `.org` domain in the church's name** (about $12 a year). The website stays where it is, on Vercel, for free.
 - **Point the domain at Vercel** with two DNS records. Vercel makes the certificate (the padlock) by itself.
 - **Tell the website its address** with one setting, so that search engines and shared links use it.
-- The work takes about an hour. The new address usually answers within minutes, at worst a day or two later. The site is never down: the old
-  `vercel.app` address keeps working all along, and nothing has to be moved.
+- The work takes about an hour. The new address usually answers within minutes, at worst a day or two later. The site is never down: the
+  `vercel.app` addresses keep working all along, and nothing has to be moved.
 
 ## What Greg decides first
 
@@ -37,15 +41,15 @@ pages do not say how they see online giving: before adding a "Give" button, ask 
 | 3 | Greg, or Claude in the browser with Greg signed in | Vercel → project **the-way-website** → **Settings → Domains → Add Existing**: enter `www.example.org`, and let it add `example.org` too. Make **www the main one**; the bare name redirects to it (Vercel's own advice) |
 | 4 | the same | Copy the two records Vercel shows into the domain's DNS page: an **A** record for the bare name (`@`) and a **CNAME** for `www`. Use the values on *that* page, they differ per project. Delete any other A or AAAA record the shop put on `@` or `www` ("parking" records) |
 | 5 | nobody | Wait until both show **Valid** in Vercel. The certificate is made within a few minutes after that, and renewed by itself |
-| 6 | Claude | Vercel → **Settings → Environment Variables**: `VITE_SITE_URL` = `https://www.example.org`, for Production only. Then publish once more, so that every page carries it |
+| 6 | Claude | Vercel → **Settings → Environment Variables**: `VITE_SITE_URL` = `https://www.example.org`, for Production only: it takes the place of the free address in `src/content/site.ts`. Then publish once more, so that every page carries it |
 | 7 | Claude | Add a `sitemap.xml` and its line in `robots.txt`, made at build time from the pages and the blog; check titles, previews and links on the new address |
 | 8 | Greg | Put the new address on Facebook, Google Maps (Business Profile), YouTube, e-mail signatures and print. Add the site to Google Search Console and hand in the sitemap |
-| 9 | Claude | Send visitors of the old `vercel.app` address on to the new one (Vercel → Domains → Edit → Redirect to) |
+| 9 | Claude | Send visitors of both `vercel.app` addresses on to the new one (Vercel → Domains → Edit → Redirect to) |
 
 **To see that it worked:** open the bare name and the `www` name, on a phone without Wi-Fi as well. Both must end on `https://www.…` with a padlock. Share a link
 in a message to yourself: the photo and the title appear.
 
-**If something goes wrong:** the `vercel.app` address still works. Removing the two records or the domain in Vercel undoes everything; no content is touched.
+**If something goes wrong:** the `vercel.app` addresses still work. Removing the two records or the domain in Vercel undoes everything; no content is touched.
 
 ## Later, on the same domain
 
@@ -55,7 +59,7 @@ in a message to yourself: the photo and the title appear.
 
 ## Notes for whoever does the work
 
-- `VITE_SITE_URL` wins over `site.url` (`src/content/site.ts`). It feeds the canonical link, `og:url` and `og:image`, the link in the calendar files people add to their phones, and the blog (its feed and what search engines read about a post). Without it those links are left out on purpose. Leave it unset for previews.
+- `VITE_SITE_URL` wins over `site.url` (`src/content/site.ts`), which holds the free address. One of them feeds the canonical link, `og:url` and `og:image`, the link in the calendar files people add to their phones, and the blog (its feed and what search engines read about a post). With neither, those links are left out on purpose. Leave `VITE_SITE_URL` unset for previews: they then name the public address, as they should.
 - Set CAA records only if there is a reason; if there are any, allow `letsencrypt.org`, `pki.goog` and `sectigo.com`.
 - At Cloudflare the two records must be "DNS only" (grey cloud), or Vercel cannot make the certificate.
 - `vercel.json` sends `Strict-Transport-Security … includeSubDomains` for two years: every subdomain that opens in a browser must have a certificate too. The Desk has one; think of it before adding, say, an old mail or camera page on a subdomain.
