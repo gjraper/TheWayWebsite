@@ -304,10 +304,17 @@ useHead({
 .spine { position: absolute; left: var(--sun); width: var(--spine); height: 1px; }
 .way { position: absolute; left: 0; width: 1px; height: 1px; }
 
-.calendar .calendar__opening { padding-block: 11.5rem 5.5rem; min-height: 0; }
+.calendar .calendar__opening { --foot: 5.5rem; padding-block: 11.5rem var(--foot); min-height: 0; }
 @media (min-width: 60rem) {
   /* (in a low window the line still passes over the date) */
-  .calendar .calendar__opening { padding-block-end: max(18.5svh, 7rem); min-height: max(88svh, 38rem); }
+  .calendar .calendar__opening { --foot: max(18.5svh, 7rem); min-height: max(88svh, 38rem); }
+}
+/* On phones and in low windows the words under the date stand where the sunrise is brightest: a thin bank of night lies behind them, from side to side. */
+@media (max-width: 47.99rem), (max-height: 48rem) {
+  .calendar .calendar__opening {
+    --bank: color-mix(in oklab, var(--night) 33%, transparent);
+    background: linear-gradient(to top, transparent calc(var(--foot) - 3.5rem), var(--bank) calc(var(--foot) - 0.5rem), var(--bank) calc(var(--foot) + 6rem), transparent calc(var(--foot) + 10rem));
+  }
 }
 
 /* With "No service this Sunday" the words reach down over the sunrise on a phone: a bank of night stands behind them. */

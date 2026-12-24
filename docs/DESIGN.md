@@ -79,11 +79,12 @@ and before it all tree tops, with flat roofs and small houses in them.
   What the picture lives from is the red-orange of the sun above it.
 - **The tower is a detail for those who know the town**, never a focal point: its true shape, at its true size beside downtown. At night it is lit as after a football
   game that was won, the shaft white and the top orange (`#BF5700`, seen as light). Those lights go out between `day` 0.2 and 0.4, as the lamps in the windows do.
-- **The horizon** lies at 76.5 % of the height of the sky (`--sky` in `tokens.css`; `FAR` in `src/light/sky.ts`). The gradient in `base.css` that is there before the living sky, or instead
-  of it, ends at a plain at the same height, and so does the living sky before the land has come: nothing jumps. Whoever moves one moves all three.
-- **On phones the city stands between the words of Home's first screen and its first button** (windows narrower than 448 px). `--words` (`tokens.css`) says how far down that gap
-  is when the words stand close together; where the horizon would lie higher, the sky is painted that much higher than the window. So whoever changes the type, the lines or
-  the spaces of that screen looks at 390 × 664, 375 × 547 and 390 × 844 again.
+- **The horizon** lies at 76.5 % of the height of the sky (`--horizon` and `--sky` in `tokens.css`; `FAR` in `src/light/sky.ts` is the rest, and a test compares the two). The gradient
+  in `base.css` that is there before the living sky, or instead of it, ends at a plain at the same height, and so does the living sky before the land has come: nothing jumps.
+- **In narrow windows the city stands between the words of Home's first screen and its first button** (under `48rem`; not in a low one, such as a phone held sideways, nor on a 320 px screen, where the address takes two lines). `--words`
+  (`tokens.css`) says how far down that gap is when the words stand close together, and `--roofs` what the towers need beyond the space on a phone; where the horizon would lie higher,
+  the sky is painted that much higher than the window. So whoever changes the type, the lines or the spaces of that screen looks at 390 × 664, 375 × 547, 390 × 844 and 600 × 880 again.
+- **No chapter's opening cuts through the city** on a phone: with `<ChapterOpening land>` it is as much taller as it takes for the towers to stand whole above its lower edge.
 - To change a building: the lists `CITY` and `CAMPUS` in `src/light/land.ts`.
 
 ### Where the pen is
@@ -104,12 +105,12 @@ A phone has no margins for the line to run in: beside the words there is hardly 
 straight down, for most of every page: "too vertical and too much on the right side … a forced addition" (Greg, 2026-12-23). Now it is drawn there as well:
 
 - **It changes sides between the parts of a page**, in one long swing across the gap or behind a photograph or a card, five to eleven times a page. It stays
-  on one side for two or three screens at most. Where two parts follow each other on the same side, it still swings out into the gap and comes back.
-- **Beside words it runs along the edge**: 97 on the right, 2.4 on the left (95 to 97.4 where it comes from a swing or a shape; further out it is cut off,
-  because it sways up to 9 px outwards there; 98.2 only beside a chapter's title). Through a point in the outer 5 % of the page it runs straight down, never past
+  on one side for two or three screens at most (longer only down the Calendar's list, where it is the thread between date and event). Where two parts follow each other on the same side, it still swings out into the gap and comes back.
+- **Beside words it runs along the edge**: 97 on the right, 2.4 on the left (95 to 97.4 where it comes from a swing or a shape; further out the edge of
+  the page cuts it; 98.2 only beside a chapter's title). It sways outwards there, the less the nearer the edge is. Through a point in the outer 5 % of the page it runs straight down, never past
   it (unless it comes up to it from below, as it does behind the logo). For a round corner put the points either side of it far apart.
 - **On the right it leans into the room that the words leave.** Few lines of text are full. Between two points at the right edge the line finds out how far
-  the words reach, at every height, and comes in beside the short ones, in long bows and never quite as far as it could. It does so by itself
+  the words reach, at every height, and comes in beside the short ones, in long bows, without a corner where they begin, and never quite as far as it could. It does so by itself
   (`src/light/room.ts`), whatever the words are: they can be changed without a thought for it. On the left there is no such room, since all lines of text begin there: so prefer the left beside
   long lines (a paragraph), the right beside short ones (a heading, a list).
 - **A crossing** needs three points: at the edge where the last words end, on the other side (or at about 25, if it comes straight back), and at the edge
@@ -187,7 +188,7 @@ Every chapter but Home ends with `<NextChapter />`, where the line runs on to th
 
 - ✅ Use `ChapterOpening`, `NextChapter`, `SplitText`, `ResponsiveImage`, `ExternalLink`, `.button`, `.link`, `.lead`.
 - ❌ No new colours, fonts, sizes, shadows, gradients on text, icons as decoration, or carousels.
-- ✅ Words that pass over the sunrise get a bank of night behind them: `--bank-stage` (sticky, full motion) or `--bank-calm` (the whole section, calm motion). Measure: 4.5:1, or 3:1 from 24 px.
+- ✅ Words that pass over the sunrise get a bank of night behind them: `--bank-stage` (sticky, full motion) or `--bank-calm` (the whole section, calm motion). The Calendar's first words have a thin one of their own in narrow and in low windows. Measure: 4.5:1, or 3:1 from 24 px.
 - ✅ A night section that follows a morning *sky* is solid ground (`<NextChapter ground />`), so the sky never falls dark behind words still being read.
 - ✅ A called-off date is crossed out (`<s>`), muted, never red, and always has the word "Cancelled" beside it: a line alone is silent to a screen reader.
 - ✅ Everything prints: reveals live in `@media screen`, and `base.css` puts ink on white. New pinned scenes go in `@media screen` too.

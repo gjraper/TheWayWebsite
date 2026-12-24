@@ -34,10 +34,11 @@ export function start(): void {
   let land: Land | null = null
   /** There is a land to be seen. */
   let seen = false
+  /** So many of its pixels to one of the page (as the sky's, it follows what the machine can do). 0 = the window is another: look at its size again. */
+  let fine = 0
   const detail = () => Math.min(window.devicePixelRatio || 1, 2) * [1, 1, 0.6, 0.4][sky?.level ?? 0]!
   if (sky) import('./land').then(({ createLand }) => {
     land = createLand(landCanvas, () => skyCanvas.clientHeight, (there) => { root.classList.toggle('has-land', seen = there); wake() })
-    land?.resize(detail())
     wake()
   }, () => {})
 
@@ -103,7 +104,10 @@ export function start(): void {
       else sky.jump(dayAt(y))
       alive = sky.frame(now, dt, ms)
       // The land has the hour that is painted on the sky, at any moment. While a page turns nothing of it is built.
-      if (land && (seen ? sky.visible : !sky.busy)) { if (!sky.busy) land.resize(detail()); alive = land.frame(now, sky.day, sky.busy) || alive }
+      if (land && (seen ? sky.visible : !sky.busy)) {
+        if (!sky.busy && fine !== detail()) land.resize(fine = detail())
+        alive = land.frame(now, sky.day, sky.busy) || alive
+      }
     }
     if (drawing) awake = 3
     // Clouds keep the loop alive only while the sky is on screen; otherwise it sleeps.
@@ -135,7 +139,7 @@ export function start(): void {
   open(false)
 
   let resizing = 0
-  const remeasure = () => { window.clearTimeout(resizing); resizing = window.setTimeout(() => { sky?.resize(); measure() }, 120) }
+  const remeasure = () => { window.clearTimeout(resizing); resizing = window.setTimeout(() => { sky?.resize(); fine = 0; measure() }, 120) }
   new ResizeObserver(remeasure).observe(way)
   window.addEventListener('resize', remeasure)
   window.addEventListener('scroll', wake, { passive: true })

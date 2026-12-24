@@ -72,8 +72,8 @@ export function samplePath(points: Pt[], loopR: number, width = 0, phone = width
   })
   const { out, at } = curve(pts, phone ? width : 0)
   steady(out)
-  room?.lean(out, pts, at)
   wander(out, Math.min(26, loopR * 0.3), width, phone)
+  room?.lean(out, pts, at) // last, so that nothing takes it nearer to the words again
   // the line swells into the first stroke of the logo
   const pen = points[points.length - 1]?.pen
   const { s, solid, w } = out, run = s[out.length - 1]
@@ -147,7 +147,8 @@ function wander({ x, y, s, firm, length }: Path, sway: number, width: number, ph
     const right = x[i] > width / 2
     const edge = (right ? width - x[i] : x[i]) / width
     const margin = width && Math.min(1, Math.max(0, phone ? 1.25 - edge * 4 : 2 - edge * 16)) // 1 up to 1/16 of the page; 0 from 1/8, on phones from 5/16: a slower change, or the line has a knuckle there
-    const k = sway * straight ** 3 * (1 - firm[i]) * Math.min(1, s[i] / 500, (run - s[i]) / 400) * (free + ((right ? nx : -nx) * (free + 0.85) ** 2 / 3.4 - free) * margin)
+    const whole = phone && width ? Math.min(1, Math.max(0, edge * 43 - 0.73)) : 1 // on a phone never so far out that the edge of the page cuts the brush: hardly at all 2 % from it, in full from 4 %
+    const k = sway * whole * straight ** 3 * (1 - firm[i]) * Math.min(1, s[i] / 500, (run - s[i]) / 400) * (free + ((right ? nx : -nx) * (free + 0.85) ** 2 / 3.4 - free) * margin)
     x[i] += nx * k
     y[i] += (dx / l) * k
   }
@@ -247,7 +248,7 @@ interface Sheet {
 }
 
 export interface Line {
-  /** Where is everything now? Costs next to nothing while nothing has moved. */
+  /** Where is everything now? Has to be asked once before the first frame. Costs little while nothing has moved (on a phone the words are looked at each time). */
   measure(): void
   /** Follow the reader. Returns true while the brush is still moving. */
   frame(scrollY: number, vh: number, dt: number): boolean
@@ -358,8 +359,8 @@ export function createLine(host: HTMLElement, calm: () => boolean, beside?: () =
     route = now
     limits = bounds
     when = plan(line, STEP, width, vh, end, seen)
-    // The pen is where it was: as far behind the reader as before.
-    if (moved && !first) head = Math.max(0, headFor(when.due, eye) - behind)
+    // The pen is where it was: as far behind the reader as before. (A new line, back in the middle of a page, is there already, as the reader left it.)
+    if (moved && (!first || window.scrollY > 40)) head = Math.max(0, headFor(when.due, eye) - behind)
   }
 
   const clear = (list: Sheet[]) => { for (const s of list.splice(0)) free(s) }
@@ -481,8 +482,5 @@ export function createLine(host: HTMLElement, calm: () => boolean, beside?: () =
     return head !== before || later
   }
 
-  measure()
-  // Back in the middle of a page: the line is there already, as the reader left it.
-  if (window.scrollY > 40) head = headFor(when.due, window.scrollY - hostTop + window.innerHeight * EYE)
   return { measure, frame, renew() { sheets.forEach(free) }, destroy() { write(null); clear(old); clear(sheets); layer.remove() } }
 }

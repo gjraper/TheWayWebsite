@@ -107,8 +107,8 @@ describe('createLand (paints it, a row a frame)', () => {
     expect(frame(0.3, true)).toEqual({ paints: 1, more: true })
     for (let i = 0; i < 5; i++) expect(frame(0.3, true)).toEqual({ paints: 0, more: false })
     expect(frame(0.3)).toEqual({ paints: 2, more: true })
-    land.resize(1) // (and what was begun waits as well)
-    frame(0.3)
+    land.resize(2) // (and what was begun waits as well)
+    expect(frame(0.3).paints).toBe(3) // the first of the new rows, and the land that is there, in the size it has now
     expect(frame(0.3, true).paints).toBe(0)
     for (let i = 0; i < 12; i++) frame(0.3)
     expect(frame(0.3)).toEqual({ paints: 0, more: false })

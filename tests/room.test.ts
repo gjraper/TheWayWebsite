@@ -61,6 +61,13 @@ describe('lean (into the room beside the words)', () => {
     ]) expect(course(way, room)).toEqual(course(way))
   })
 
+  it('has no corner where the room begins, not even right below a full line of words on a small phone', () => {
+    const small = 320, beside = roomFor([line(small * 0.93, 700), line(small * 0.93, 1500)], small * 0.56, H, CLEAR)
+    const { x, y, length } = samplePath([100, 1500, 2800].map(down => at(small * 0.97, down)), small * 0.09, small, true, { key: 1, lean: (path, pts, spots) => lean(path, pts, spots, beside, small) })
+    const course = Array.from({ length: length - 1 }, (_, i) => Math.atan2(y[i + 1]! - y[i]!, x[i + 1]! - x[i]!))
+    expect(Math.max(...course.slice(1).map((c, i) => Math.abs(c - course[i]!)))).toBeLessThan(0.15) // radians, from one sample to the next
+  })
+
   it('keeps the length of the line right: everything that follows is timed by it', () => {
     const s = drawn(right, room)
     s.forEach((p, i) => { if (i) expect(p.s - s[i - 1]!.s).toBeCloseTo(Math.hypot(p.x - s[i - 1]!.x, p.y - s[i - 1]!.y), 0) })

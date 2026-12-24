@@ -130,7 +130,8 @@ describe('the loop', () => {
       vi.doMock('@/light/room', fetched)
       return { fetched, ...(await import('@/light')) }
     }
-    const roomBeside = vi.fn(() => ({ key: 1, lean() {} }))
+    const lean = vi.fn(), words = { key: 1 }
+    const roomBeside = vi.fn((..._: unknown[]) => ({ ...words, lean }))
 
     it('the first line waits for it, everything else does not', async () => {
       const { start } = await light(() => ({ roomBeside }))
@@ -140,6 +141,25 @@ describe('the loop', () => {
       await vi.waitFor(() => expect(line()).not.toBe(null))
       expect(roomBeside).toHaveBeenCalled()
       expect(document.querySelectorAll('.way-line').length).toBe(1)
+    })
+
+    it('the line leans on it, and again once the words stand elsewhere, but not in a wide window', async () => {
+      const { start } = await light(() => ({ roomBeside }))
+      lean.mockClear()
+      start()
+      await vi.waitFor(() => expect(lean).toHaveBeenCalled())
+      expect(roomBeside.mock.lastCall!.slice(1, 3)).toEqual([1000, 4000]) // the size of the page
+      expect(roomBeside.mock.lastCall![3]).toBeGreaterThan(12) // half the brush, and air
+      const settle = async () => { lean.mockClear(); window.dispatchEvent(new Event('resize')); await new Promise(done => setTimeout(done, 150)) }
+      await settle()
+      expect(lean).not.toHaveBeenCalled() // nothing has moved
+      words.key = 2
+      await settle()
+      expect(lean).toHaveBeenCalled()
+      words.key = 3
+      wide = true
+      await settle()
+      expect(lean).not.toHaveBeenCalled()
     })
 
     it('if it never comes the line is there all the same', async () => {

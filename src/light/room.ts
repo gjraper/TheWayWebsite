@@ -81,9 +81,9 @@ export function lean({ x, y, s, length }: Path, pts: Pt[], at: number[], edge: F
     while (beside(pts[k]) && beside(pts[k + 1])) k++
     for (let i = from, to = at[k]!; i < to; i++) {
       const row = Math.min(edge.length - 1.001, Math.max(0, y[i]! / ROW)), r = Math.floor(row)
-      const free = x[i]! - edge[r]! - (edge[r + 1]! - edge[r]!) * (row - r)
-      // never quite as deep as it could, now more, now less: no hand follows an edge
-      if (free > 0) x[i]! -= free * (0.7 + 0.3 * Math.sin(s[i]! / 260 + 2)) * soft((s[i]! - s[from]!) / EASE) * soft((s[to]! - s[i]!) / EASE)
+      const free = Math.max(0, x[i]! - edge[r]! - (edge[r + 1]! - edge[r]!) * (row - r))
+      // Softly where the room begins, or there is a corner; and never quite as deep as it could, now more, now less: no hand follows an edge.
+      x[i]! -= (free * free) / (free + 12) * (0.7 + 0.3 * Math.sin(s[i]! / 260 + 2)) * soft((s[i]! - s[from]!) / EASE) * soft((s[to]! - s[i]!) / EASE)
     }
   }
   for (let i = 1; i < length; i++) s[i] = s[i - 1]! + Math.hypot(x[i]! - x[i - 1]!, y[i]! - y[i - 1]!)

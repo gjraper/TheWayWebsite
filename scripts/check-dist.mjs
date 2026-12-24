@@ -154,9 +154,10 @@ const CHECKS = [
       const chunk = name => assets.filter(f => f.startsWith(`${name}-`) && f.endsWith('.js')).map(f => `assets/${f}`)
       const light = chunk('light')
       results.push(light.length ? budget('light (sky, line, reveals)', sum(light), BUDGET.light) : { errors: ['no light-*.js chunk: has src/light moved into the shared bundle?'] })
-      results.push(budget('page turn (lazy)', sum(chunk('wipe')), BUDGET.turn))
-      results.push(budget('land (lazy)', sum(chunk('land')), BUDGET.land))
-      results.push(budget('room beside the words (lazy, phones only)', sum(chunk('room')), BUDGET.room))
+      for (const [name, what, most] of [['wipe', 'page turn (lazy)', BUDGET.turn], ['land', 'land (lazy)', BUDGET.land], ['room', 'room beside the words (lazy, phones only)', BUDGET.room]]) {
+        const files = chunk(name)
+        results.push(files.length ? budget(what, sum(files), most) : { errors: [`no ${name}-*.js chunk: it must stay a file of its own`] })
+      }
       if (home && pageAssets(home.page).js.some(u => /\/(light|wipe|land|room)-/.test(u))) results.push({ errors: ['the light, the page turn, the land or the room beside the words is loaded up front; they must stay lazy imports'] })
       const heaviest = pages.map(p => ({ file: p.file, size: sum(pageAssets(p.page).css) })).sort((a, b) => b.size - a.size)[0]
       if (heaviest) results.push(budget(`CSS (heaviest page, ${heaviest.file})`, heaviest.size, BUDGET.css))

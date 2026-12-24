@@ -22,7 +22,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 </script>
 
 <template>
-  <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.16,0.34" />
+  <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.16,0.34" land />
 
   <!-- When and where: one sentence, as big as the page. -->
   <section id="when-where" class="where ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="when-where-heading">
@@ -137,6 +137,9 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 
 @media (max-width: 47.99rem) {
   .where__top .lead, .where__online, .note__text, .online__text { max-width: 92%; }
+  /* the line leans in here: over the rules, as a pen runs over a ruled page, but under the words */
+  .notes__list { z-index: auto; }
+  .note > * { position: relative; z-index: 2; }
   .where__gap { height: 10rem; }
   .way--a { top: calc(var(--s-8) - 1rem); }
   .way--b { top: 0; }
