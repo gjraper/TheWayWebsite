@@ -71,6 +71,10 @@
   --col-time: 9rem;
   --embed-facebook-max: 500px;   /* Facebook Page Plugin hard maximum */
 
+  /* --- The first screen of Home, and the sky behind every page ------------------ */
+  --logo: clamp(min(86vw, 18rem), 112svh - 27rem, min(86vw, 56rem));   /* how wide the logo is written there */
+  --sky: 100vh;                 /* how high the sky is painted (below: 100lvh). Its horizon lies at 0.765 of that (1 - FAR in src/light/sky.ts) */
+
   /* --- Motion --------------------------------------------------------------- */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -89,6 +93,18 @@
   /* --- Banks of night: behind words that pass over the sunrise --------------- */
   --bank-calm: linear-gradient(transparent 5rem, color-mix(in oklab, var(--night) 66%, transparent) 11rem);
   --bank-stage: linear-gradient(transparent, color-mix(in oklab, var(--night) 46%, transparent) 20%, color-mix(in oklab, var(--night) 60%, transparent) 50%, color-mix(in oklab, var(--night) 72%, transparent) 78%, transparent);
+}
+
+/* As high as the window can get (on a phone that is without the browser's bars). An old browser that does not know lvh keeps 100vh. */
+@supports (height: 1lvh) {
+  :root { --sky: 100lvh; }
+  /* A phone: on the first screen the words end above the city, and the first button begins below it. --words is how far down the
+     horizon must lie for that when they stand close together (HomePage.vue). Where it would lie higher, the sky is painted that much
+     higher than the window. (In whole steps of 4 px: a canvas with a fraction of a pixel gets soft.) */
+  @media (max-width: 27.99rem) {
+    :root { --words: calc(15.25rem + 11.3vw + 0.94 * var(--logo)); --sky: clamp(100lvh, var(--words) / 0.765, 118lvh); }
+    @supports (height: round(1px, 1px)) { :root { --sky: round(up, clamp(100lvh, var(--words) / 0.765, 118lvh), 4px); } }
+  }
 }
 
 [data-tone='night'] {

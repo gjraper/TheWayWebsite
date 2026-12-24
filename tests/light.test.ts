@@ -6,7 +6,7 @@ import { createPace, LEVELS } from '@/light/pace'
 import { EYE, follow, headFor, plan as schedule, squeeze } from '@/light/pen'
 import { createReveals, passage, stepsReached } from '@/light/reveal'
 import { SHAPES, type ShapeName } from '@/light/shapes'
-import { hourOf, ridges } from '@/light/sky'
+import { grain, hourOf } from '@/light/sky'
 
 const at = (x: number, y: number, more: Partial<Pt> = {}): Pt => ({ x, y, tone: 0, ...more })
 /** The line is kept in columns; one object per sample is easier to ask questions of. */
@@ -663,22 +663,15 @@ describe('hourOf (what the hour does to the sky)', () => {
   })
 })
 
-describe('ridges (the outlines of the hills, worked out once)', () => {
-  /** Ridge `i` along the window: 0 (its foot) … 1 (as high as it could be). */
-  const ridge = (wide: number, i: number) => { const p = ridges(wide), row = i * 1024 * 4; return Array.from({ length: 1024 }, (_, j) => (p[row + j * 4]! + p[row + j * 4 + 1]! / 255) / 255) }
-
-  it('has no steps in it, whatever the window (Safari’s driver used to put some in)', () => {
-    for (const wide of [0.56, 1.7, 2.5, 3.7]) for (const i of [0, 1, 2]) {
-      const r = ridge(wide, i)
-      expect(Math.min(...r)).toBeGreaterThan(0)
-      expect(Math.max(...r)).toBeLessThan(1)
-      // From one texel to the next: not more than a slope of its finest noise.
-      for (let j = 1; j < r.length; j++) expect(Math.abs(r[j]! - r[j - 1]!)).toBeLessThan(0.012 * Math.max(1, wide))
-    }
-  })
-  it('shows more of the same hills in a wider window, not other hills', () => {
-    const a = ridge(1.7, 0), b = ridge(3.4, 0)
-    for (let j = 0; j < 1024; j += 64) expect(a[j]).toBeCloseTo(b[Math.round(j / 2)]!, 1)
+describe('grain (of the sun’s rays, worked out once)', () => {
+  it('is a row of chance: every value from 0 to 1 is in it, and none twice in a row', () => {
+    const row = grain()
+    expect(row).toHaveLength(1024 * 4)
+    const values = Array.from({ length: 1024 }, (_, j) => (row[j * 4]! + row[j * 4 + 1]! / 255) / 255)
+    expect(Math.min(...values)).toBeLessThan(0.01)
+    expect(Math.max(...values)).toBeGreaterThan(0.99)
+    expect(values.reduce((a, b) => a + b) / 1024).toBeCloseTo(0.5, 1)
+    for (let j = 1; j < 1024; j++) expect(values[j]).not.toBe(values[j - 1])
   })
 })
 

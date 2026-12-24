@@ -2,7 +2,7 @@
 
 > Source of truth for how the site is built. Every agent reads this before changing code.
 > Keep it current: if you change structure, routing, build or deploy, update this file in the same commit.
-> How it looks and moves is in [DESIGN.md](DESIGN.md); why it changed is in [ADR 0007](decisions/0007-first-light.md), how it was made light enough for old machines in [ADR 0009](decisions/0009-light-on-old-machines.md).
+> How it looks and moves is in [DESIGN.md](DESIGN.md); why it changed is in [ADR 0007](decisions/0007-first-light.md), how it was made light enough for old machines in [ADR 0009](decisions/0009-light-on-old-machines.md), where the land under the sky comes from in [ADR 0010](decisions/0010-north-austin-backdrop.md).
 
 ## 1. Stack
 
@@ -16,7 +16,7 @@
 | Language | **TypeScript 6**, `vue-tsc` for type-checking | Safety for agents editing the code |
 | Styling | **Plain CSS with design tokens** (`src/assets/styles/*.css`) + scoped `<style>` in SFCs | No utility framework |
 | Fonts | **@fontsource-variable** (Commissioner with its flare axis, Newsreader), self-hosted, latin subset | No third-party font CDN, no layout shift, privacy |
-| Motion | **Hand-written, no library** (`src/light/`): WebGL sky, 2D-canvas line, painted page turn, all loaded after the page | ~13 KB instead of 40–170 KB; the page never waits for it (§4) |
+| Motion | **Hand-written, no library** (`src/light/`): WebGL sky and land, 2D-canvas line, painted page turn, all loaded after the page | ~17 KB instead of 40–170 KB; the page never waits for it (§4) |
 | Icons | Inline SVG components (`src/components/icons/`) | |
 | Images | `scripts/optimize-images.mjs` (sharp) → responsive AVIF/WebP/JPEG; `scripts/brush-art.mjs` paints the brush textures | Professional web delivery |
 | Blog text | **markdown-it** (build time only, HTML off) in `src/lib/postHtml.ts` | Never in the site's JavaScript; the Desk's preview uses the same function |
@@ -40,11 +40,11 @@
 ├── desk/                     # The Desk: the staff's editing app, its own package and Vercel project (docs/DESK.md, ADR 0008)
 └── src/
     ├── main.ts               # ViteSSG entry; after hydration: page turn, idle prefetch of lazy pages, import('./light')
-    ├── App.vue               # Shell: sky canvas, SiteNav, #way (<main> + SiteFooter: the line's canvas host), page-turn canvas and title
+    ├── App.vue               # Shell: sky and land canvas, SiteNav, #way (<main> + SiteFooter: the line's canvas host), page-turn canvas and title
     ├── router/routes.ts      # Ordered chapters → pages; all but Home and the 404 are lazy
     ├── content/              # ALL copy & facts: data/*.json (editable words), blog/*.json (posts), schema.ts (the rulebook),
     │                         #   and typed fronts: site, chapters, ui, events, sermons, sisterChurches, blog, pages/*
-    ├── light/                # Everything that moves (§4): index (loop), sky + pace, line + pen + shapes, reveal, wipe, gl
+    ├── light/                # Everything that moves (§4): index (loop), sky + pace, land, line + pen + shapes, reveal, wipe, gl
     ├── composables/          # usePageTurn, motionPref, useNextService (the next service, now), useChapterKeys (← → and swipe), usePageMeta (head/SEO)
     ├── lib/                  # Pure code: calendar (engine + .ics), dates (small, shared), nextService (countdown to Sunday), serviceWords (phrases about the time), postHtml (blog text → HTML)
     ├── components/           # ChapterOpening, NextChapter, JoinUs, SplitText, ResponsiveImage, TheLogo, SiteNav, SiteFooter, …
@@ -66,12 +66,13 @@
 
 ## 4. The light (everything that moves)
 
-Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame` loop, and a second, small one for the page turn, which has a loop of its own only while a page turns. `main.ts` imports the light after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If it never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
+Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame` loop, and two small ones: the land under the sky, painted by the same loop, and the page turn, which has a loop of its own only while a page turns. `main.ts` imports the light after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If it never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
 
 | File | Does | Notes |
 |---|---|---|
 | `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `#way` (main and footer) changes size and when fonts load. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
 | `sky.ts` | The WebGL sky behind the site; `day` 0 → 1. One shader paints the noise for its clouds into a picture, once; the other paints the sky | See "The sky" below. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
+| `land.ts` | The land under the sky: North Austin, looking south. Painted once, then only coloured for the hour | A chunk of its own, fetched together with the page turn. See "The land" below. Until it is there, or if it never comes, the sky ends at a plain |
 | `pace.ts` | How finely, and how often, the sky is painted on this machine | Pure; hears only how long frames take and what a paint costs the graphics chip. See "Old machines" below |
 | `line.ts` | Samples a curve through the `data-way` points and paints bristles on short *sheets* | See "The line" below. `samplePath`, `cutSheets` and `pixelEdge` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
 | `pen.ts` | Where the pen is: near the lower edge of the screen, at any speed | Pure. `plan` decides once per layout when each bit of the line may be written and when it must be there, `follow` moves the pen. DESIGN.md §4, "Where the pen is" |
@@ -90,12 +91,24 @@ Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame`
 
 ### The sky
 
-- **Noise is painted once** into a 1024 × 512 picture and looked up from there. Clouds and hills never change, only the place they are read from moves.
+- **Noise is painted once** into a 1024 × 512 picture and looked up from there. Clouds never change, only the place they are read from moves.
 - **What depends on the hour alone** (all colours, the sun) is worked out in JavaScript once per paint (`hourOf`), not once per pixel.
-- **The hills' outlines** come from `ridges()`, also in JavaScript: a shader's sine of a big number is another one on every driver.
+- **Below the horizon** (`FAR`) it paints no more than a plain in the colours of the hour, before anything else: there no sky is worked out. The land stands before that plain.
+- **The grain of the sun's rays** comes from `grain()`, also in JavaScript: a shader's sine of a big number is another one on every driver.
 - **Shaders are compiled while the page goes on.** The canvas is shown (`data-up`) with its first finished picture, and only then does the CSS gradient under it go. A slow driver shows the gradient a little longer, never nothing.
-- Hills are painted front to back and stop at the first solid one. Clouds drift 15 times a second; while the hour moves the sky is painted in every second frame.
-- `hourOf`, `ridges` and `pace.ts` are pure and tested.
+- Clouds drift 15 times a second; while the hour moves the sky is painted in every second frame.
+- `hourOf`, `grain` and `pace.ts` are pure and tested.
+- **How high it is** says `--sky` in `tokens.css`: as high as the largest window (`100lvh`; `100vh` where a browser does not know that), on phones a little higher if need be (DESIGN.md §4, "The land"). Both canvases and the CSS gradient take their height from it.
+
+### The land
+
+- **Painted once, coloured for every hour.** Two pictures hold facts instead of colours: how much light a place catches, what it is made of, how much air lies before it, where a lamp is and when it goes out. When the hour has moved, those become colours: three look-ups a pixel.
+- **A row at a time**, one a frame, from the horizon to the viewer: nothing has to wait for it. It fades in when it is whole. A new size of window is painted behind what is shown.
+- Its canvas is the lowest third of the sky, as sharp as the screen (at most two pixels for one), while the sky itself is painted in fewer. `pace.ts` lowers both together.
+- **Its hour is the one that is painted on the sky** (`sky.day`), at any moment: the two are never apart. While a page turns nothing of it is built, not even for a window of another size; it only takes on the hour of the new page.
+- **It is never shown without the living sky** (`.has-sky.has-land` in `base.css`): by day it would stand under the night of the gradient. The other way round is fine: a sky without land ends at its plain.
+- **Downtown is a list of buildings** (row, left edge, width, height, tone) that `outline()` turns into a picture for the shader. Trees and houses stand where `chance()` puts them: chance comes from JavaScript, so that every machine has the same ones.
+- `outline`, `chance` and `landOf` (its colours) are pure and tested. `WITH_CAMPUS = false` gives the land without the tower and West Campus.
 
 ### Old machines
 
@@ -176,7 +189,8 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 | What | Budget | Now |
 |---|---|---|
 | Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 57.1 KB (about 2 KB more if every field were filled to its limit) |
-| `light-*.js` (lazy) | ≤ 12 KB | 11.97 KB: full. Whoever adds something takes something out |
+| `light-*.js` (lazy) | ≤ 12 KB | 11.8 KB: almost full. Whoever adds something takes something out |
+| `land-*.js` (the land under the sky; lazy) | ≤ 5 KB | 4.3 KB |
 | `wipe-*.js` (the page turn; lazy) | ≤ 2 KB | 1.3 KB |
 | CSS, heaviest page | ≤ 25 KB | 11.4 KB (`/calendar`) |
 

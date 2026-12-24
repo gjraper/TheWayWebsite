@@ -4,37 +4,44 @@
  *
  * It never moves; only the hour does. So it is painted once, finely, into two pictures that hold no colours
  * but facts: how much light a place catches, what it is made of, how much air lies before it, whether there
- * is a lamp and when that goes out. When the hour has moved, those become colours: two look-ups a pixel.
+ * is a lamp and when that goes out. When the hour has moved, those become colours: three look-ups a pixel.
  * It is painted a row at a time, one a frame, from the horizon to the viewer, so that nothing has to wait for it.
  */
 import { createGl } from './gl'
-import { hourOf } from './sky'
+import { FAR, hourOf } from './sky'
 
-/** Where the plain ends, in heights of the window. */
-const FAR = 0.235
+/**
+ * With the tower of the university and the houses of West Campus beside downtown? `false` is the backdrop without them
+ * ("version B"), complete: nothing else has to be changed. docs/decisions/0010-north-austin-backdrop.md
+ */
+const WITH_CAMPUS = true
+
 /** The rows of trees, from the viewer to the horizon: how far below it a row stands, how big its crowns are, how much air lies before it. */
 const ROWS = Array.from({ length: 10 }, (_, i) => ({ z: 0.27 * 0.735 ** i, air: 0.02 + 0.8 * (i / 9) ** 1.35 }))
 
-/** Downtown from the north, after a photograph. A building is: row (0 = behind, 1 = in front, 2 = low), left edge, width, height, tone (0 dark … 9 bright glass). */
+/** Downtown from the north, after a photograph. A building is: row (0 = behind, 1 = in front, 2 = low), left edge, width, height, tone (0 dark … 9 bright glass), and 1 if floodlights stand before it at night. */
 const CITY = '0 0 34 130 7,0 34 14 124 4,0 50 36 72 3,0 125 46 46 8,0 133 28 50 8,0 183 35 108 6,0 234 41 82 2,0 297 46 113 6,0 331 12 117 5,0 353 19 96 4,0 363 20 110 6,0 369 8 118 6,0 398 27 139 8,0 406 11 142 8,1 424 27 71 8,0 440 47 107 4,0 458 18 116 3,1 495 23 66 2,1 518 12 48 5,0 531 18 94 6,0 534 14 98 7,0 553 2 119 7,1 548 32 92 9,1 580 8 84 7,0 588 11 58 6,1 601 16 53 3,0 617 20 67 2,1 622 15 71 4,0 639 12 91 4,0 660 18 90 5,1 642 18 64 9,1 645 12 78 9,1 648 6 88 9,0 678 19 111 9,0 697 4 104 8,1 701 8 66 3,1 725 59 72 8,1 728 5 75 8,1 776 6 75 8,1 783 29 35 5,0 820 16 58 7,1 836 43 44 2,1 870 71 38 5,2 1 48 22 6,2 61 60 14 5,2 183 36 28 5,2 232 44 32 9,2 282 21 36 9,2 308 36 34 7,2 346 25 26 1,2 391 74 20 5,2 516 40 26 8,2 561 24 24 6,2 591 60 20 7,2 656 48 24 8,2 721 66 12 8,2 809 40 14 6,2 861 80 20 3'
 const SPAN = 941
 const TALL = 142
 const COLS = 2048
 /**
  * What stands to the right of downtown for someone who looks from here: the tower of the university and the houses of West Campus,
- * as high beside downtown as they are in truth, about half. The tower is its steps: hall, foot, shaft, deck, clocks, belfry, cap.
+ * as high beside downtown as they are in truth, about half. The tower is its eight steps: hall, foot, shaft, deck, clocks, the foot of the belfry, the belfry, its cap.
+ * At night it is lit as after a football game that was won: the shaft white, the top orange. A detail for those who know the town.
  */
-const CAMPUS = '0 939 29 19 6,0 946 14 22 6,0 947 12 53 6,0 946.7 12.6 55 6,0 947.8 10.4 58.5 6,0 949.5 7 60.5 6,0 949.8 6.4 66 6,0 950.2 5.6 67.5 6,0 978 21 41 5,0 1000 24 54 7,1 990 25 33 3,0 1028 21 45 4,1 1019 25 29 8,0 1053 26 38 6,1 1069 26 27 5,2 952 40 12 4,2 972 50 15 6,2 1030 48 11 7,2 1080 28 9 4'
+const CAMPUS = '0 939 29 19 6,0 946 14 22 6,0 947 12 53 6 1,0 946.7 12.6 55 6 1,0 947.8 10.4 58.5 6 1,0 949.5 7 60.5 6 1,0 949.8 6.4 66 6 1,0 950.2 5.6 67.5 6 1,0 978 21 41 5,0 1000 24 54 7,1 990 25 33 3,0 1028 21 45 4,1 1019 25 29 8,0 1053 26 38 6,1 1069 26 27 5,2 952 40 12 4,2 972 50 15 6,2 1030 48 11 7,2 1080 28 9 4'
 const CAMPUS_SPAN = 1108
+/** The tower's shaft begins above the hall's roof and ends where the deck, the first of its top, juts out. */
+const SHAFT = [22 / TALL, 53.5 / TALL]
 
-/** Their outline as a picture, a line for each row of buildings: how high it is there, its tone, which building. Pure. */
+/** Their outline as a picture, a line for each row of buildings: how high it is there, its tone, which building, and 255, or 128 if it is floodlit. Pure. */
 export function outline(campus: boolean): Uint8Array {
   const out = new Uint8Array(COLS * 4 * 4), span = campus ? CAMPUS_SPAN : SPAN
   const draw = (list: string, from: number) => list.split(',').forEach((building, id) => {
-    const [row = 0, x = 0, w = 0, h = 0, tone = 0] = building.split(' ').map(Number)
+    const [row = 0, x = 0, w = 0, h = 0, tone = 0, light = 0] = building.split(' ').map(Number)
     for (let i = Math.round((x / span) * COLS); i < Math.min(COLS, ((x + w) / span) * COLS); i++) {
       const at = (row * COLS + i) * 4
-      if (out[at]! < (h / TALL) * 255) out.set([(h / TALL) * 255, tone * 28, ((id + from) * 37) % 256, 255], at)
+      if (out[at]! < (h / TALL) * 255) out.set([(h / TALL) * 255, tone * 28, ((id + from) * 37) % 256, light ? 128 : 255], at)
     }
   })
   draw(CITY, 0)
@@ -52,7 +59,7 @@ export function chance(): Uint8Array {
   return out
 }
 
-/** Each place is told twice. `k` 0: light, matter (0 leaves … 1 a pale wall), air (0 near … 1 far). `k` 1: a lamp, when it goes out, the edge that catches the sun. */
+/** Each place is told twice. `k` 0: light, matter (0 leaves … 1 a pale wall), air (0 near … 1 far). `k` 1: a lamp, when it goes out (or, above .5, which floodlight it is: .7 white, .9 orange), the edge that catches the sun. */
 const FACTS = `precision highp float;
 uniform highp sampler2D z;uniform vec2 r;uniform float k;
 vec2 p;float e,left;vec4 A,B;
@@ -103,8 +110,8 @@ uniform sampler2D n;uniform vec4 c;
 void main(){here();
 float x=(p.x-c.x)/c.y,t=p.x*r.y/r.x;
 if(x>0.&&x<1.)for(int i=2;i>=0;i--){vec4 q=texture2D(n,vec2(x,(float(i)+.5)/4.));float d=c.z+q.r*c.w-p.y;
-if(q.a>0.){vec2 g=vec2(p.x/.0023,d/.0029),f=fract(g);g=floor(g);float id=floor(q.b*255.+.5),pane=box(.1,.9,.25,f.x)*box(.1,.9,.3,f.y)*step(.002,d);vec4 a=N(g+vec2(id*7.,id*13.));
-lay(cut(-d),vec3(.5+.5*q.g-.22*pane+.12*N(vec2(id,3)).x,.35+.6*q.g,.7-.1*float(i)),vec3(pane*step(N(vec2(g.y,id)).y>.86?.35:.72,a.x)*(.35+.65*a.y),.1+.34*a.z,1.-smoothstep(0.,.0035,d)));}}
+if(q.a>0.){vec2 g=vec2(p.x/.0023,d/.0029),f=fract(g);g=floor(g);float id=floor(q.b*255.+.5),pane=box(.1,.9,.25,f.x)*box(.1,.9,.3,f.y)*step(.002,d),y=(p.y-c.z)/c.w;vec4 a=N(g+vec2(id*7.,id*13.));
+lay(cut(-d),vec3(.5+.5*q.g-.22*pane+.12*N(vec2(id,3)).x,.35+.6*q.g,.7-.1*float(i)),vec3(q.a<.9&&y>${SHAFT[0]}?vec2(1.-.3*pane,y>${SHAFT[1]}?.9:.7):vec2(pane*step(N(vec2(g.y,id)).y>.86?.35:.72,a.x)*(.35+.65*a.y),.1+.34*a.z),1.-smoothstep(0.,.0035,d)));}}
 for(int i=0;i<3;i++)if(p.y<${FAR}+.03-.006*float(i))lay(cut(abs(p.x-(.13+.29*float(i))*r.x/r.y))*.55,vec3(.2,.1,.7),vec3(0));
 float h=${FAR}-.003+.022*t*t*min(1.,r.x/r.y)+.005*sin(p.x*3.1+.4)*t+.0011*sin(p.x*19.)+.0009*N(vec2(floor(p.x*160.),4)).x-p.y;
 lay(cut(-h),vec3(.4,0,.86),vec3(0,0,1.-smoothstep(0.,.004,h)));
@@ -112,11 +119,11 @@ gl_FragColor=k<.5?A:B;}`
 
 /** Facts into colours, for the hour `d`. */
 const TINT = `precision highp float;
-uniform sampler2D n,b,z;uniform vec3 r;uniform float d;uniform vec3 far,dark,leaf,wall,lamp,rim;uniform vec4 sun;
+uniform sampler2D n,b,z;uniform vec3 r;uniform float d;uniform vec3 far,dark,leaf,wall,lamp,white,top,rim;uniform vec4 sun;
 void main(){
-vec2 u=gl_FragCoord.xy/r.xz;vec4 A=texture2D(n,u),B=texture2D(b,u);vec3 v=A.rgb/max(A.a,.004);
+vec2 u=gl_FragCoord.xy/r.xz;vec4 A=texture2D(n,u);float a=max(A.a,.004);vec3 v=A.rgb/a,w=texture2D(b,u).rgb/a;
 vec3 c=mix(mix(mix(dark,leaf,v.x),wall*(.45+.55*v.x),v.y),far,v.z);
-c+=lamp*B.x*(1.-smoothstep(B.y-.06,B.y,d))+rim*(exp(-abs(u.x-sun.x)*r.x/r.y*2.2)*B.z*(1.-.4*v.z));
+c+=w.x*(w.y<.5?lamp*(1.-smoothstep(w.y-.06,w.y,d)):w.y<.8?white:top)+rim*(exp(-abs(u.x-sun.x)*r.x/r.y*2.2)*w.z*(1.-.4*v.z));
 gl_FragColor=vec4(c+(texture2D(z,gl_FragCoord.xy/256.).x-.5)/170.,1.)*A.a;}`
 
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i]! - v) * t)
@@ -125,32 +132,31 @@ const through = (d: number, ...c: number[][]) => { const i = Math.min(3, Math.fl
 
 /** The colours of the land at this hour, by the name the shader knows them by. The sun and the air are the sky's. Pure. */
 export function landOf(d: number): Record<string, number[]> {
-  const { low, hor, rim, sun } = hourOf(d)
+  const { far, rim, sun } = hourOf(d)
+  const night = 1 - Math.min(1, Math.max(0, (d - .2) / .2))
   // The sections with dark words begin at d = .7. By then the mist must have made the trees pale: it is a little ahead of the sun.
   const e = d + 0.05 * Math.max(0, Math.min((d - 0.5) / 0.2, (1 - d) / 0.3))
   return {
-    sun: sun!,
-    far: mix(hor!, low!, 0.35).map(v => v * (0.42 + 0.44 * d)),
+    sun: sun!, far: far!, rim: rim!,
     dark: through(e, [.004, .010, .022], [.010, .018, .034], [.022, .052, .060], [.420, .550, .460], [.500, .640, .520]),
     leaf: through(e, [.016, .034, .062], [.040, .056, .080], [.110, .180, .150], [.600, .730, .500], [.700, .820, .560]),
     wall: through(e, [.026, .044, .080], [.110, .098, .120], [.420, .340, .300], [.930, .880, .790], [.990, .980, .950]),
     lamp: [.8, .6, .33],
-    rim: rim!.map(v => v * 1.6),
+    // The floodlights go out as the day comes: gone at .4. The orange is the university's (#BF5700).
+    white: [.38, .36, .31].map(v => v * night), top: [.62, .27, .0].map(v => v * night),
   }
 }
 
 export interface Land {
-  /** With the campus beside downtown? */
-  campus: boolean
   /** `scale`: pixels of land for one of the page. */
   resize(scale: number): void
-  /** Draw if needed. True while there is more to come. */
-  frame(now: number, day: number): boolean
+  /** Draw if needed; while a page turns (`busy`) nothing new is built, only what is there takes on the hour. True while there is more to come. */
+  frame(now: number, day: number, busy: boolean): boolean
 }
 
 /** `whole` = how high the window is, in px of the page: the canvas is only its foot. `live` hears when there is a land to be seen, and when it has to be painted anew. */
 export function createLand(canvas: HTMLCanvasElement, whole: () => number, live: (on: boolean) => void): Land | null {
-  type Facts = { at: WebGLTexture[]; w: number; h: number; campus: boolean }
+  type Facts = { at: WebGLTexture[]; w: number; h: number }
   /** What is shown, and what is being painted (its next row; −1 = the town). */
   let facts: Facts | null = null
   let next: Facts & { row: number } | null = null
@@ -187,10 +193,10 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
     pass!.unit('z', 2)
     pass!.set('r', f.w, H)
     if (town) {
-      plan = picture(3, COLS, 4, outline(f.campus))
+      plan = picture(3, COLS, 4, outline(WITH_CAMPUS))
       pass!.unit('n', 3)
       // Downtown stands to the right of where the sun comes up, as it does for someone who looks south from here.
-      const more = f.campus ? CAMPUS_SPAN / SPAN : 1, w = Math.min(0.56, wide * 0.88 / more)
+      const more = WITH_CAMPUS ? CAMPUS_SPAN / SPAN : 1, w = Math.min(0.56, wide * 0.88 / more)
       pass!.set('c', Math.min(wide * 0.985 - w * more, Math.max(wide * 0.8 - w / 2, wide * 0.1 / more)), w * more, FAR - 0.008, (w / SPAN) * TALL)
     } else pass!.set('o', f.row, z * 0.2, FAR - z, air)
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
@@ -213,7 +219,6 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
   }
 
   const land: Land = {
-    campus: false,
     resize(scale) {
       const w = Math.max(2, Math.round(canvas.clientWidth * scale)), h = Math.max(2, Math.round(canvas.clientHeight * scale))
       if (canvas.width === w && canvas.height === h) return
@@ -223,13 +228,12 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
       drop(next)
       next = null
     },
-    frame(now, day) {
+    frame(now, day, busy) {
       const ready = pass.ready()
       if (!ready) return ready === null
       const { width: w, height: h } = canvas
-      if (next && next.campus !== land.campus) { drop(next); next = null }
-      if (!next && (facts?.w !== w || facts.h !== h || facts.campus !== land.campus)) next = { at: [picture(3, w, h), picture(3, w, h)], w, h, campus: land.campus, row: ROWS.length }
-      if (next) {
+      if (!next && !busy && (facts?.w !== w || facts.h !== h)) next = { at: [picture(3, w, h), picture(3, w, h)], w, h, row: ROWS.length }
+      if (next && !busy) {
         paint(next)
         if (next.row < 0) { drop(facts); if (!facts) live(true); facts = next; next = null; painted = -1 }
       }
@@ -246,7 +250,7 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
         for (const [name, v] of Object.entries(landOf(day))) pass.set(name, ...v)
         pass.draw()
       }
-      return !!next || ran > 0.0004
+      return (!!next && !busy) || ran > 0.0004
     },
   }
   return land

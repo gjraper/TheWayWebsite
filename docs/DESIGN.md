@@ -13,7 +13,8 @@
    the logo and writes the rest. It leads *between* things; it never runs through text.
 2. **The light.** One living sky stands behind the whole site. `day` runs 0 → 1: half past five in
    the dark → nine o'clock, clear. Each chapter begins at its own hour; scrolling moves the morning
-   on. Reading sections are solid *ground* that rises over the sky with a torn brush edge.
+   on. Reading sections are solid *ground* that rises over the sky with a torn brush edge. At the foot
+   of the sky lies the place itself: North Austin, looking south at first light (§4, "The land").
 3. **The brush.** Every transition is a brush stroke: pages change under three broad strokes of
    night, photographs are swept into view, buttons and links fill with a stroke of dawn, headings
    are underlined by one dry stroke. There is no other decorative device.
@@ -49,7 +50,7 @@ the upper part of the screen at `day` ≤ 0.46, and ink text only at `day` ≥ 0
 - Section = full width, `position: relative`, `data-tone`. Contents in `.wrap` (z 2, above the line).
   `.ground` = solid; `.ground--torn` / `.ground--torn-end` = brushed top / bottom edge **where ground
   meets sky** (nowhere else). `.section` adds the vertical padding.
-- Reading text ≤ `--measure`. Touch targets ≥ `--touch`. Phones first: check 390 px.
+- Reading text ≤ `--measure`. Touch targets ≥ `--touch`. Phones first: check 390 px, in a high window and in a low one (390 × 664: what Safari's bars leave).
 
 ## 4. Motion
 
@@ -66,6 +67,23 @@ All of it is in `src/light/`, which is loaded after the page (one loop; the page
 | `data-scrub="in,out"` | `--p` goes 0 → 1 while the element crosses the screen (in: its top at `in` × screen height; out: its bottom at `out` × height). Use it in CSS `calc()` on `transform`/`opacity`/`scale`. Always write the resting value as the fallback for calm motion: `var(--p, 1)`. With a third value, `in,out,steps`, `--p` is the number of steps reached instead (0, 1 … `steps`): for a scene with many words, which is then styled again only when one of them has to move |
 | `.stroke` | One dry stroke under a heading; drawn when it has a reveal |
 | `.enter`, `.enter-soft` | Page titles entering (CSS only). Only in the first screen |
+
+### The land
+
+Under the sky lies what one sees from the church's part of town, looking south (chosen by Greg, 2026-12-23; [ADR 0010](decisions/0010-north-austin-backdrop.md)):
+downtown on the horizon, right of where the sun comes up; right of downtown, about half as high, the UT Tower and West Campus; the hill country behind them;
+and before it all tree tops, with flat roofs and small houses in them.
+
+- **It is the foot of the sky, not a picture of its own.** It never moves, it is never brighter than the words before it, and nothing in it asks to be looked at.
+  What the picture lives from is the red-orange of the sun above it.
+- **The tower is a detail for those who know the town**, never a focal point: its true shape, at its true size beside downtown. At night it is lit as after a football
+  game that was won, the shaft white and the top orange (`#BF5700`, seen as light). Those lights go out between `day` 0.2 and 0.4, as the lamps in the windows do.
+- **The horizon** lies at 76.5 % of the height of the sky (`--sky` in `tokens.css`; `FAR` in `src/light/sky.ts`). The gradient in `base.css` that is there before the living sky, or instead
+  of it, ends at a plain at the same height, and so does the living sky before the land has come: nothing jumps. Whoever moves one moves all three.
+- **On phones the city stands between the words of Home's first screen and its first button** (windows narrower than 448 px). `--words` (`tokens.css`) says how far down that gap
+  is when the words stand close together; where the horizon would lie higher, the sky is painted that much higher than the window. So whoever changes the type, the lines or
+  the spaces of that screen looks at 390 × 664, 375 × 547 and 390 × 844 again.
+- To change a building: the lists `CITY` and `CAMPUS` in `src/light/land.ts`.
 
 ### Where the pen is
 

@@ -7,7 +7,6 @@
 import { isCalm, onMotionChange } from '@/composables/motionPref'
 import { onPageLeave, onPageSettled, onPageSwapped, setPainter } from '@/composables/usePageTurn'
 import { createLine, type Line } from './line'
-import { createSwitch } from './ab'
 import type { Land } from './land'
 import { createReveals } from './reveal'
 import { createSky } from './sky'
@@ -30,39 +29,17 @@ export function start(): void {
     idle(() => wipe.prepare(), { timeout: 4000 })
   }, () => {})
 
-  // --- Three backdrops to choose from: the hills in the sky's own picture, or North Austin in a picture of its own, without and with the campus.
+  // The land comes in a file of its own as well: until it is there, or if it never comes, the sky ends at a plain (sky.ts).
   const landCanvas = document.querySelector<HTMLCanvasElement>('.land')!
   let land: Land | null = null
-  /** Its file is on the way, or here. */
-  let coming = false
   /** There is a land to be seen. */
   let seen = false
-  let austin = false
-  let campus = false
   const detail = () => Math.min(window.devicePixelRatio || 1, 2) * [1, 1, 0.6, 0.4][sky?.level ?? 0]!
-  function choose(which: number) {
-    austin = which > 0
-    campus = which > 1
-    root.toggleAttribute('data-land', austin && !!sky)
-    if (land) land.campus = campus
-    else if (austin && sky && !coming) {
-      coming = true
-      import('./land').then(({ createLand }) => {
-        land = createLand(landCanvas, () => skyCanvas.clientHeight, (there) => { seen = there; show(); wake() })
-        if (land) land.campus = campus
-        land?.resize(detail())
-        wake()
-      }, () => { coming = false })
-    }
-    show()
-    measure()
+  if (sky) import('./land').then(({ createLand }) => {
+    land = createLand(landCanvas, () => skyCanvas.clientHeight, (there) => { root.classList.toggle('has-land', seen = there); wake() })
+    land?.resize(detail())
     wake()
-  }
-  /** The hills go when the land stands before them, not earlier: nobody shall see the sky without a ground, and if there never is a land they simply stay. */
-  function show() {
-    root.classList.toggle('has-land', austin && seen)
-    if (sky) sky.hills = austin && seen ? 0 : 1
-  }
+  }, () => {})
 
   let line: Line | null = null
   let bands: Band[] = []
@@ -115,8 +92,8 @@ export function start(): void {
       if (sky.visible) sky.target = dayAt(y)
       else sky.jump(dayAt(y))
       alive = sky.frame(now, dt, ms)
-      // While a page turns nothing of it is built, but it has the hour of the new page as soon as the sky has.
-      if (austin && land && (!sky.busy || seen) && (sky.visible || !seen)) { land.resize(detail()); alive = land.frame(now, sky.day) || alive }
+      // The land has the hour that is painted on the sky, at any moment. While a page turns nothing of it is built.
+      if (land && (seen ? sky.visible : !sky.busy)) { if (!sky.busy) land.resize(detail()); alive = land.frame(now, sky.day, sky.busy) || alive }
     }
     if (drawing) awake = 3
     // Clouds keep the loop alive only while the sky is on screen; otherwise it sleeps.
@@ -143,7 +120,6 @@ export function start(): void {
 
   if (sky) root.classList.add('has-sky') // before measuring: some layouts depend on it
   open(false)
-  createSwitch(choose)
 
   let resizing = 0
   const remeasure = () => { window.clearTimeout(resizing); resizing = window.setTimeout(() => { sky?.resize(); measure() }, 120) }
