@@ -48,11 +48,16 @@ onBeforeUnmount(() => watching?.disconnect())
 
 <template>
   <section id="first-sunday" class="morning" data-sky="0.3,0.34" data-tone="night" aria-labelledby="first-sunday-heading">
-    <span class="way way--in" data-way="83" data-way-s="97" aria-hidden="true" />
-    <span class="way way--in2" data-way="80" data-way-s="97" aria-hidden="true" />
+    <span class="way way--in" data-way="83" aria-hidden="true" />
+    <span class="way way--in2" data-way="80" aria-hidden="true" />
     <div class="wrap">
-      <h2 id="first-sunday-heading" class="poster morning__heading" data-reveal="words"><SplitText :text="heading" /></h2>
-      <p class="lead morning__intro" data-reveal="rise">{{ intro }}</p>
+      <div class="morning__say">
+        <!-- phones: down the other side of these words (held sideways there is no height to come back over the first step) -->
+        <span class="way way--say" data-way="0 own" aria-hidden="true" />
+        <h2 id="first-sunday-heading" class="poster morning__heading" data-reveal="words"><SplitText :text="heading" /></h2>
+        <p class="lead morning__intro" data-reveal="rise">{{ intro }}</p>
+        <span class="way way--said" data-way="0 own" aria-hidden="true" />
+      </div>
     </div>
 
     <div class="wrap morning__scene">
@@ -63,7 +68,7 @@ onBeforeUnmount(() => watching?.disconnect())
           <p class="lead timeline__text">{{ step.text }}</p>
         </li>
       </ol>
-      <div class="clock" :class="{ 'is-running': running, 'is-quiet': quiet, 'is-early': now < 0 }" aria-hidden="true">
+      <div class="clock" :class="{ 'is-running': running, 'is-quiet': quiet, 'is-early': now < 0 }" data-keep="off" aria-hidden="true">
         <div class="clock__face poster" :style="{ '--stop': stop }">
           <span v-for="row in rows" :key="row[0]" class="clock__row">
             <span v-if="row[0]" class="clock__colon">:</span>
@@ -77,12 +82,15 @@ onBeforeUnmount(() => watching?.disconnect())
 
     <!-- The sun waits for the last step, then comes up while it is read. -->
     <span class="morning__sunrise" data-sky="0.34,0.46" aria-hidden="true" />
-    <!-- The spine: one point beside every step; beside the second, where the singing begins, a note. -->
+    <!-- The spine: one point beside every step; beside the second, where the singing begins, a note. (Phones: 90 and 97 in turns, never two
+         at the very edge: between those the line leans in beside the words, and here the clock passes every place.) -->
     <span
       v-for="(_, i) in steps" :key="i" class="way way--spine" :style="{ '--i': i }"
-      :data-way="i === 1 ? '57 quarter:0.8' : i % 2 ? 58.5 : 61" :data-way-s="i % 2 ? 97 : 95" aria-hidden="true"
+      :data-way="i === 1 ? '57 quarter:0.8' : i % 2 ? 58.5 : 61" :data-way-s="i === steps.length - 1 ? 92 : i % 2 ? 90 : 97" aria-hidden="true"
     />
-    <span class="way way--out" data-way="66" data-way-s="90" aria-hidden="true" />
+    <!-- phones: at the edge until the clock, which comes to rest at the foot of the scene, is behind it; then across -->
+    <span class="way way--last" data-way="97" aria-hidden="true" />
+    <span class="way way--out" data-way="66" data-way-s="0 own" aria-hidden="true" />
   </section>
 </template>
 
@@ -129,10 +137,10 @@ onBeforeUnmount(() => watching?.disconnect())
 [data-motion='calm'] .morning { background: var(--bank-calm); }
 @media (max-height: 33.99rem) { .morning { background: var(--bank-calm); } }
 
-/* Phones: the clock stands on the dark hills below the steps. */
+/* Phones: the clock stands on the dark land below the steps. */
 @media screen and (max-width: 47.99rem) and (min-height: 34rem) {
   [data-motion='full'] .clock.is-running { display: block; position: sticky; bottom: 3svh; z-index: 2; pointer-events: none; }
-  .clock__face { margin-inline-end: 11vw; font-size: min(var(--x-xl), 30vw); } /* (with larger text "10:30" would be wider than the screen) */
+  .clock__face { margin-inline-end: 14vw; font-size: min(var(--x-xl), 30vw); } /* (with larger text "10:30" would be wider than the screen) */
 }
 
 .morning__sunrise { position: absolute; inset: auto 0 0; height: calc(var(--foot) + var(--last) + 16svh); pointer-events: none; }
@@ -140,6 +148,19 @@ onBeforeUnmount(() => watching?.disconnect())
 .way--in2 { top: calc(var(--head) * 0.7); }
 .way--spine { top: calc(var(--head) + var(--step) * (var(--i) + 0.3)); }
 .way--out { top: calc(100% - var(--foot) * 0.5); }
+.way--say, .way--said, .way--last { display: none; }
+@media (max-width: 47.99rem) {
+  .way--in, .way--in2 { display: none; }
+  .way--say, .way--said, .way--last { display: block; }
+  .morning__say { position: relative; }
+  .way--say, .way--said { left: calc(2.4vw - var(--gutter)); } /* at the edge of the page, not of the words */
+  .way--say { top: -1.5rem; }
+  .way--said { top: calc(100% + 0.5rem); }
+  .way--last { top: calc(100% - var(--foot)); }
+  .way--out { left: 24%; }
+}
+@media (max-width: 47.99rem) and (min-aspect-ratio: 7/10) { .way--out { left: 42%; } }
+@media (max-width: 47.99rem) and (max-height: 30rem) { .way--say, .way--said { left: calc(100% + var(--gutter) - 3vw); } }
 
 @media (min-width: 48rem) { .timeline__text { max-width: min(24em, 46vw); } }
 @media (min-width: 48rem) and (min-height: 34rem) {

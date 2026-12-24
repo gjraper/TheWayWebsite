@@ -48,13 +48,14 @@ usePageMeta(chapter)
       <div class="story__open">
         <h2 id="story-heading" class="poster" data-reveal="words"><SplitText :text="about.story.heading" /></h2>
         <p class="lead story__opening" data-reveal="rise">{{ about.story.opening }}</p>
-        <span class="way way--story" data-way="13" data-way-s="97" aria-hidden="true" />
-        <span class="way way--turn" data-way="15" data-way-s="97" aria-hidden="true" />
+        <span class="way way--story" data-way="13" data-way-s="2.4" aria-hidden="true" />
+        <span class="way way--turn" data-way="15" data-way-s="2.4" aria-hidden="true" />
       </div>
       <blockquote class="poster red-letter story__quote" data-reveal="words"><SplitText as="p" :text="about.story.quote" /><span class="way way--quote" data-way="92" data-way-s="97" aria-hidden="true" /><span class="way way--after" data-way="94" data-way-s="97" aria-hidden="true" /></blockquote>
       <div class="story__pastor">
         <h3 class="heading heading--m" data-reveal="words"><SplitText :text="about.story.pastorHeading" /></h3>
         <div class="lead story__bio" data-reveal="rise"><p v-for="(p, i) in about.story.pastor" :key="i">{{ p }}</p></div>
+        <span class="way way--bio" data-way="97" aria-hidden="true" />
       </div>
     </div>
   </section>
@@ -120,12 +121,21 @@ usePageMeta(chapter)
 .story__quote { max-width: 12em; margin-block: var(--s-9); }
 .story__bio { display: grid; gap: 1em; max-width: 26em; }
 .story__opening { max-width: 26em; }
-.story__open, .story__quote { position: relative; }
+.story__open, .story__quote, .story__pastor { position: relative; }
+.way--bio { top: 100%; }
+@media (min-width: 48rem) { .way--bio { display: none; } }
 .way--story { top: 14%; }
 .way--turn { top: 88%; }
 .way--quote { top: 12%; }
 .way--after { top: 100%; }
 @media (max-height: 38rem) { .way--quote { top: 2%; } }
+@media (max-width: 47.99rem) {
+  .way--swing { top: calc(100% - var(--s-9)); }
+  .way--story { top: -1rem; }
+  .way--turn { top: calc(100% + 0.75rem); }
+  .story__quote { margin-block-start: calc(var(--s-9) + 1.5rem); }
+  .way--quote { top: -0.5rem; }
+}
 @media (min-width: 48rem) {
   .story__quote { max-width: min(12em, 84%); margin-block-start: clamp(var(--s-9) + var(--s-6), 38svh, 24rem); }
 }

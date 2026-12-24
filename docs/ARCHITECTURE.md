@@ -44,7 +44,7 @@
     ├── router/routes.ts      # Ordered chapters → pages; all but Home and the 404 are lazy
     ├── content/              # ALL copy & facts: data/*.json (editable words), blog/*.json (posts), schema.ts (the rulebook),
     │                         #   and typed fronts: site, chapters, ui, events, sermons, sisterChurches, blog, pages/*
-    ├── light/                # Everything that moves (§4): index (loop), sky + pace, line + pen + shapes, reveal, wipe, gl
+    ├── light/                # Everything that moves (§4): index (loop), sky + pace, line + pen + shapes, reveal, room (phones), wipe, gl
     ├── composables/          # usePageTurn, motionPref, useNextService (the next service, now), useChapterKeys (← → and swipe), usePageMeta (head/SEO)
     ├── lib/                  # Pure code: calendar (engine + .ics), dates (small, shared), nextService (countdown to Sunday), serviceWords (phrases about the time), postHtml (blog text → HTML)
     ├── components/           # ChapterOpening, NextChapter, JoinUs, SplitText, ResponsiveImage, TheLogo, SiteNav, SiteFooter, …
@@ -66,7 +66,7 @@
 
 ## 4. The light (everything that moves)
 
-Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame` loop, and a second, small one for the page turn, which has a loop of its own only while a page turns. `main.ts` imports the light after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If it never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
+Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame` loop, and two small ones: for the page turn, which has a loop of its own only while a page turns, and for the line on phones. `main.ts` imports the light after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If it never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
 
 | File | Does | Notes |
 |---|---|---|
@@ -74,6 +74,7 @@ Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame`
 | `sky.ts` | The WebGL sky behind the site; `day` 0 → 1. One shader paints the noise for its clouds into a picture, once; the other paints the sky | See "The sky" below. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
 | `pace.ts` | How finely, and how often, the sky is painted on this machine | Pure; hears only how long frames take and what a paint costs the graphics chip. See "Old machines" below |
 | `line.ts` | Samples a curve through the `data-way` points and paints bristles on short *sheets* | See "The line" below. `samplePath`, `cutSheets` and `pixelEdge` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
+| `room.ts` | On a phone: how far the words reach at every height, and how the line leans into the room beside them | A chunk of its own, which only narrow screens load (also a window that becomes narrow later). The first line waits for it; if it never comes, the line keeps to the edge. It looks at every line of text once per layout (6 to 14 ms on a phone six times slower than this Mac), and `measure` lays the line out again when the words have changed, even if no waypoint has moved. `roomFor` and `lean` are pure and tested. DESIGN.md §4, "On a phone" |
 | `pen.ts` | Where the pen is: near the lower edge of the screen, at any speed | Pure. `plan` decides once per layout when each bit of the line may be written and when it must be there, `follow` moves the pen. DESIGN.md §4, "Where the pen is" |
 | `shapes.ts` | The cross and the notes the line can write, each one stroke of `[x, y, half-width]` in heights of the shape | Pure data and `strokeOf` (which side the line comes from and goes to). `samplePath` puts the stroke in the path; its samples have `firm: 1` and their own width `hw`, and the hand steadies over 150 px on either side. The `duet` has a second pen (`second`), whose samples are sorted into the same path. Tests check the proportions of the cross |
 | `reveal.ts` | Arms `data-reveal` elements, lights `data-ink` words, writes `--p` for `data-scrub` | Only elements **below the fold**, or under a covered screen at the top of a new page, are ever armed, so nothing on screen disappears; after Back, what is on the screen and above it just stands there. CSS does the moving |
@@ -178,6 +179,7 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 | Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 57.1 KB (about 2 KB more if every field were filled to its limit) |
 | `light-*.js` (lazy) | ≤ 12 KB | 11.97 KB: full. Whoever adds something takes something out |
 | `wipe-*.js` (the page turn; lazy) | ≤ 2 KB | 1.3 KB |
+| `room-*.js` (room beside the words; lazy, phones only) | ≤ 1.5 KB | 1.0 KB |
 | CSS, heaviest page | ≤ 25 KB | 11.4 KB (`/calendar`) |
 
 - Vue's Options API is compiled out (`vite.config.ts`): write `<script setup>` only.

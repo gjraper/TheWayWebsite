@@ -344,6 +344,8 @@ useHead({
 .spine--end { top: 100%; }
 /* past the last words before it turns */
 .upcoming .spine--end { top: calc(100% + 0.9rem); }
+/* On the smallest phones a date like "24" reaches far into the channel: the line keeps to the middle of what is left. */
+@media (max-width: 21.99rem) { .upcoming .spine { margin-inline-start: 0.25rem; } }
 /* In a narrow window the channel is slim, and the line swings out towards the great word beside it. */
 @media (min-width: 60rem) and (max-width: 70rem) {
   .month .spine { margin-inline-start: -0.6rem; }

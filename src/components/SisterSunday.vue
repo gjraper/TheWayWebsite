@@ -56,7 +56,7 @@ onBeforeUnmount(() => seen?.disconnect())
       </li>
     </ol>
 
-    <div v-if="oneAddress" class="house ground ground--torn">
+    <div v-if="oneAddress" class="house ground ground--torn" data-keep="off">
       <div class="house__in">
         <p class="house__address heading">{{ site.address.street }}</p>
         <nav class="house__hours" :class="{ 'house__hours--long': longHours }" :aria-label="page.community.timesLabel">

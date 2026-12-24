@@ -30,9 +30,11 @@ usePageMeta(chapter)
 
   <!-- A dark room with one lit screen; what to do next stands in the light it throws on the floor. -->
   <section class="room ground ground--torn ground--torn-end" data-tone="night" aria-labelledby="live-heading">
-    <span class="way way--a" data-way="81" data-way-s="95" aria-hidden="true" />
+    <span class="way way--a" data-way="81" data-way-s="2.4" aria-hidden="true" />
+    <span class="way way--a2" data-way="2.4" aria-hidden="true" />
     <WatchScreen :heading="watch.live.heading" heading-id="live-heading" :image="watch.live.screen.image" :alt="watch.live.screen.alt" />
     <div class="wrap floor">
+      <span class="way way--floor" data-way="97" aria-hidden="true" />
       <p class="heading floor__text" data-reveal="rise">{{ watch.live.text }}</p>
       <div class="floor__go" data-reveal="rise">
         <ExternalLink :href="watch.live.link.href" class="button floor__button"><IconFacebook /> {{ watch.live.link.label }} <IconArrow /></ExternalLink>
@@ -43,7 +45,9 @@ usePageMeta(chapter)
 
   <!-- Out of the room: wherever this Sunday finds you, the same sky. -->
   <section class="anywhere" data-sky="0.1,0.3" data-tone="night" aria-labelledby="facebook-heading">
+    <span class="way way--wide" data-way="0 own" aria-hidden="true" />
     <div class="wrap anywhere__say">
+      <span class="way way--say" data-way="97" aria-hidden="true" />
       <SplitText v-for="(v, i) in watch.live.verses" :key="i" as="p" class="heading anywhere__text" :data-ink="i === 0 ? '' : undefined" :text="v" />
     </div>
     <div class="anywhere__gap" aria-hidden="true">
@@ -63,19 +67,20 @@ usePageMeta(chapter)
         :iframe-title="watch.facebook.iframeTitle"
         :fallback-label="watch.facebook.fallbackLabel"
       />
-      <span class="way way--behind" data-way="82" data-way-s="97" aria-hidden="true" />
+      <span class="way way--card" data-way="97" aria-hidden="true" />
+      <span class="way way--behind" data-way="82" data-way-s="40" aria-hidden="true" />
     </div>
-    <span class="way way--out" data-way="52" data-way-s="97" aria-hidden="true" />
+    <span class="way way--out" data-way="52" aria-hidden="true" />
   </section>
 
   <!-- Daylight: Sunday is over, the messages are still here. -->
   <section class="again ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="messages-heading">
-    <span class="way way--in" data-way="45" data-way-s="97" aria-hidden="true" />
-    <span class="way way--d" data-way="2.4" data-way-s="97" aria-hidden="true" />
+    <span class="way way--in" data-way="45" aria-hidden="true" />
+    <span class="way way--d" data-way="2.4" aria-hidden="true" />
     <div class="wrap">
       <h2 id="messages-heading" class="poster again__heading" data-reveal="words"><SplitText :text="watch.messages.heading" /></h2>
       <p class="lead soft again__intro" data-reveal="rise">{{ watch.messages.intro }}</p>
-      <WatchMessages />
+      <div class="again__list"><span class="way way--intro" data-way="2.4" aria-hidden="true" /><span class="way way--list" data-way="97" aria-hidden="true" /><WatchMessages /></div>
       <p class="again__all"><ExternalLink :href="watch.messages.allVideos.href" class="link"><IconFacebook /> {{ watch.messages.allVideos.label }}</ExternalLink></p>
     </div>
     <span class="way way--e" data-way="2.4" data-way-s="97" aria-hidden="true" />
@@ -101,6 +106,7 @@ usePageMeta(chapter)
 .room { position: relative; overflow-x: clip; padding-block-start: var(--s-7); }
 .way--a { top: 12%; }
 .way--b { top: 88%; }
+.way--a2, .way--floor, .way--wide, .way--say, .way--card, .way--intro, .way--list { display: none; }
 .floor { display: grid; gap: var(--s-7); padding-block: var(--s-8) var(--s-9); }
 .floor__text { max-width: 11em; }
 @media (min-width: 60rem) {
@@ -127,6 +133,9 @@ usePageMeta(chapter)
 /* --- Again --- */
 .again { position: relative; padding-block: var(--s-9) 22svh; }
 .again__heading { max-width: 8em; }
+.again__list { position: relative; }
+.way--intro { top: calc(var(--s-8) * -1 - 0.75rem); }
+.way--list { top: 2.5rem; }
 .again__intro { max-width: 26em; margin-block: var(--s-5) var(--s-8); }
 .again__all { margin-block-start: var(--s-7); }
 .way--in { top: var(--s-5); }
@@ -141,4 +150,22 @@ usePageMeta(chapter)
   .way--c2 { top: 43%; }
   .way--c3 { display: none; }
 }
+/* phones: on one side beside the heading, behind the screen, then from side to side between the words */
+@media (max-width: 47.99rem) {
+  .way--a2, .way--floor, .way--wide, .way--say, .way--card, .way--intro, .way--list { display: block; }
+  .way--out, .way--in { display: none; }
+  .night :deep(.opening__way--out) { top: calc(100% - clamp(6rem, 17svh, 12rem) + 1rem); }
+  .way--a { top: 2.5rem; }
+  .way--a2 { top: calc(var(--nav-h) + 13rem); }
+  .way--floor { top: calc(var(--s-8) - 1.5rem); }
+  .way--wide { left: 24%; top: 5svh; }
+  .way--say { top: -1.5rem; }
+  .way--card { top: 4rem; }
+  .way--b { top: calc(100% - var(--s-9)); }
+  .way--behind { top: 92%; }
+  .again__intro { margin-block-end: calc(var(--s-8) + 1.5rem); }
+}
+/* (a window that is wide for its height: the turn half-way between the two, and not so far across, or it is a sharp point) */
+@media (max-width: 47.99rem) and (min-aspect-ratio: 7/10) { .way--wide { left: 42%; top: calc(11svh - var(--s-9) / 2 - 0.75rem); } }
+@media (max-width: 47.99rem) and (max-height: 30rem) { .way--wide { left: 66%; } }
 </style>

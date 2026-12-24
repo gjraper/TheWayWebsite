@@ -15,7 +15,8 @@ const { notice } = useNextService()
 
 <template>
   <section class="join section" data-sky="0.7,1" data-tone="morning" aria-labelledby="join-heading">
-    <span class="join__way" data-way="94,0" data-way-s="96,0" aria-hidden="true" />
+    <span class="join__way" data-way="94,0" data-way-s="0 own" aria-hidden="true" />
+    <span class="join__way join__way--in" data-way="97" aria-hidden="true" />
     <div class="wrap join__in">
       <h2 id="join-heading" class="poster poster--l join__title" data-reveal="words"><SplitText :text="joinUs.heading" /></h2>
       <div class="join__body" data-reveal="rise">
@@ -28,7 +29,7 @@ const { notice } = useNextService()
       </div>
     </div>
     <span class="join__way join__way--turn" data-way="93" data-way-s="96" aria-hidden="true" />
-    <span class="join__way join__way--under" data-way="52" data-way-s="60" aria-hidden="true" />
+    <span class="join__way join__way--under" data-way="52" data-way-s="0 own" aria-hidden="true" />
   </section>
 </template>
 
@@ -45,11 +46,17 @@ const { notice } = useNextService()
 .join__way { position: absolute; top: 0; left: 0; width: 1px; height: 1px; }
 .join__way--turn { top: 62%; }
 .join__way--under { top: calc(100% - 17svh); }
+@media (min-width: 48rem) { .join__way--in { display: none; } }
 /* large phones: the text ends before the line */
 @media (min-width: 25.5rem) and (max-width: 47.99rem) { .join__body { padding-inline-end: var(--s-4); } }
 /* phones: down the edge past the links, which may stand side by side, and across below them */
 @media (max-width: 47.99rem) {
+  .join__way:not([class*='--']) { left: 28%; top: 1.5rem; }
+  .join__way--in { top: calc(clamp(8rem, 22svh, 15rem) - 1.5rem); }
   .join__way--turn { top: calc(100% - var(--foot)); }
-  .join__way--under { top: calc(100% - var(--foot) / 2); }
+  .join__way--under { left: 24%; top: calc(100% - var(--foot) / 2); }
 }
+/* a window that is wide for its height: not so far across, or the turn there is a sharp point */
+@media (max-width: 47.99rem) and (min-aspect-ratio: 7/10) { .join__way:not([class*='--']), .join__way--under { left: 42%; } }
+@media (max-width: 47.99rem) and (max-height: 30rem) { .join__way--under { left: 58%; } }
 </style>

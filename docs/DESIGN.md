@@ -58,7 +58,8 @@ All of it is in `src/light/`, which is loaded after the page (one loop; the page
 | Attribute | Effect |
 |---|---|
 | `data-sky="from,to"` | On a see-through section: the part of the morning it covers |
-| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for the phones' layout (under `48rem`: 768 px at the usual text size), where the line keeps to the edge beside text (97, or 2.4 on the left; 95 to 97.4 where it comes from a swing or a shape; further out it is cut off, because it sways up to 9 px outwards there; 98.2 only beside a chapter's title) and only swings across empty gaps. On a phone the line runs straight down through a point in the outer 5 % of the page, never past it (unless it comes up to it from below, as it does behind the logo); for a round corner put the points either side of it far apart. It may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
+| `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for the phones' layout (under `48rem`: 768 px at the usual text size), see "On a phone" below. The line may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
+| `data-keep` | On a card: on a phone the line keeps clear of all of it, not only of the words on it. `data-keep="off"`: words that travel with the screen; the line takes no notice of them |
 | `data-reveal="rise"` | Rises and fades in on arrival, once |
 | `data-reveal="words"` | A `<SplitText>` inside comes up word by word (headings) |
 | `data-reveal="sweep"` | Swept in by a brush (photographs; put it on a wrapper, never on a parent of other reveals) |
@@ -78,6 +79,28 @@ All of it is in `src/light/`, which is loaded after the page (one loop; the page
 - Going back up, ink on the screen stays. It is taken back once it has left the screen at the bottom, and written again on the way down.
 
 The numbers are in `src/light/pen.ts` (`EYE`, `SLACK`). Tests check that it rests there, and that at 300 to 8000 px a second it never leaves the lowest third of the screen.
+
+### On a phone
+
+A phone has no margins for the line to run in: beside the words there is hardly more than its own width. For a while it kept to the right edge there,
+straight down, for most of every page: "too vertical and too much on the right side … a forced addition" (Greg, 2026-12-23). Now it is drawn there as well:
+
+- **It changes sides between the parts of a page**, in one long swing across the gap or behind a photograph or a card, five to eleven times a page. It stays
+  on one side for two or three screens at most. Where two parts follow each other on the same side, it still swings out into the gap and comes back.
+- **Beside words it runs along the edge**: 97 on the right, 2.4 on the left (95 to 97.4 where it comes from a swing or a shape; further out it is cut off,
+  because it sways up to 9 px outwards there; 98.2 only beside a chapter's title). Through a point in the outer 5 % of the page it runs straight down, never past
+  it (unless it comes up to it from below, as it does behind the logo). For a round corner put the points either side of it far apart.
+- **On the right it leans into the room that the words leave.** Few lines of text are full. Between two points at the right edge the line finds out how far
+  the words reach, at every height, and comes in beside the short ones, in long bows and never quite as far as it could. It does so by itself
+  (`src/light/room.ts`), whatever the words are: they can be changed without a thought for it. On the left there is no such room, since all lines of text begin there: so prefer the left beside
+  long lines (a paragraph), the right beside short ones (a heading, a list).
+- **A crossing** needs three points: at the edge where the last words end, on the other side (or at about 25, if it comes straight back), and at the edge
+  where the next words begin. Place them by the words (`top: calc(100% + 0.75rem)`), and leave a gap of about 12 rem.
+- **A window that is wide for its height** (a phone held sideways, half of a laptop's screen: `min-aspect-ratio: 7/10`) has little height for so wide a swing,
+  and the turn becomes a sharp point. There it goes less far across (42 instead of 25), or stays on its side, as before the next chapter's title. Such a point is
+  `own`, and its `left` in the style says where it is.
+- **A scene that sticks to the screen** passes every point of the line while it is there. Put `data-keep` on an empty `<span>` as wide as the scene's words (the
+  truths on About), or let the points take turns, one in the outer 6 % and one further in: the line leans only between two that are both at the edge (90 and 97 in turns beside the clock on Plan Your Visit).
 
 ### Shapes the line writes
 
