@@ -80,7 +80,7 @@ the Desk shows them on its first screen with "Yes, this is right" and "Change it
 
 ## Backlog / ideas
 
-- Sitemap and `Sitemap:` line in `robots.txt`, once there is a domain ([DOMAIN.md](DOMAIN.md), step 7)
+- Sitemap and `Sitemap:` line in `robots.txt`: possible now that the site has an address ([DOMAIN.md](DOMAIN.md), step 7)
 - New app icon: the favicon is still the wooden cross from the old site; the brushed T of the logo would match
 - `Church` JSON-LD for service time and address (`Event` JSON-LD is done on /calendar)
 - Share image per chapter
@@ -90,8 +90,9 @@ the Desk shows them on its first screen with "Yes, this is right" and "Change it
 
 ## Open questions for Greg
 
-1. **Production domain** — not obtained yet. The plan, step by step, with prices and who does what:
-   [DOMAIN.md](DOMAIN.md). Greg decides on the name, who owns it and where to buy it.
+1. **A domain of the church's own**: a choice, not a need. The site has a free address, https://thewaypraise.vercel.app
+   (Greg, 2026-12-23). The plan for a domain, step by step, with prices and who does what: [DOMAIN.md](DOMAIN.md).
+   Greg decides on the name, who owns it and where to buy it.
 2. **Contact / prayer form** — do you want one? Which provider, and who receives the messages?
 3. **Online giving** — which provider, if any?
 4. **Going live** — when may First Light replace the old site on `main`?

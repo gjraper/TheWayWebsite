@@ -47,6 +47,12 @@ describe('{tokens}', () => {
   })
 })
 
+describe("the website's own address", () => {
+  it('is one that shared links and search engines can use: https, and no slash at the end', () => {
+    expect(site.url).toMatch(/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+  })
+})
+
 describe('what the church still has to confirm', () => {
   const list: ToConfirm[] = read('to-confirm')
   it.each(list.map(t => [t.at.join(' › '), t] as const))('%s is there', (_name, { at, question }) => {

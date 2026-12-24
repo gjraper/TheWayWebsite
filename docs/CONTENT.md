@@ -64,6 +64,7 @@ Files are in `src/content/data/` unless another folder is given.
 | The list of recent messages | `messages.json` | `messages[]`: `title`, `date`, `speaker`, `scripture?`, `url` (newest first) |
 | Sister Churches: "Growing Together", "Our Extended Community", the churches | `sister-churches.json` | `together`, `community`, `churches[]`: `name`, `service` (in their own language), `lang` (`en` or `es`), `address?`, `mapsUrl?`, `facebookUrl?` |
 | The church's name, where the calendar file is | `src/content/site.ts` | `site.name`, `site.shortName`, `site.copyrightHolder` |
+| The website's own address, for shared links, search engines and calendar files | `src/content/site.ts` | `site.url`; a domain of the church's own: [DOMAIN.md](DOMAIN.md) |
 | Menu, footer, "Next", "In 6 days", Motion switch, page not found | `src/content/ui.ts` | `ui` |
 | Button and link labels, short headings such as "Parking", a photo's description or caption | `src/content/pages/<page>.ts` | `plate.alt`, `plate.caption`, … |
 | "Praise & Worship" beside the logo | `src/content/pages/home.ts` | `home.title`: it is drawn, see DESIGN.md §6 |
