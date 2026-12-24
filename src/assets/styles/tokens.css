@@ -73,7 +73,8 @@
 
   /* --- The first screen of Home, and the sky behind every page ------------------ */
   --logo: clamp(min(86vw, 18rem), 112svh - 27rem, min(86vw, 56rem));   /* how wide the logo is written there */
-  --sky: 100vh;                 /* how high the sky is painted (below: 100lvh). Its horizon lies at 0.765 of that (1 - FAR in src/light/sky.ts) */
+  --sky: 100vh;                 /* how high the sky is painted (below: 100lvh) */
+  --horizon: 0.765;             /* and how far down in it the horizon lies: 1 - FAR in src/light/sky.ts */
 
   /* --- Motion --------------------------------------------------------------- */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -98,12 +99,13 @@
 /* As high as the window can get (on a phone that is without the browser's bars). An old browser that does not know lvh keeps 100vh. */
 @supports (height: 1lvh) {
   :root { --sky: 100lvh; }
-  /* A phone: on the first screen the words end above the city, and the first button begins below it. --words is how far down the
+  /* A narrow window: on the first screen the words end above the city, and the first button begins below it. --words is how far down the
      horizon must lie for that when they stand close together (HomePage.vue). Where it would lie higher, the sky is painted that much
-     higher than the window. (In whole steps of 4 px: a canvas with a fraction of a pixel gets soft.) */
-  @media (max-width: 27.99rem) {
-    :root { --words: calc(15.25rem + 11.3vw + 0.94 * var(--logo)); --sky: clamp(100lvh, var(--words) / 0.765, 118lvh); }
-    @supports (height: round(1px, 1px)) { :root { --sky: round(up, clamp(100lvh, var(--words) / 0.765, 118lvh), 4px); } }
+     higher than the window. --roofs is what the towers need beyond the space on a phone: they grow with the width; no more than the
+     window has to spare, so that the button stays in it. (In whole steps of 4 px: a canvas with a fraction of a pixel gets soft.) */
+  @media (max-width: 27.99rem), (max-width: 47.99rem) and (min-height: 38rem) {
+    :root { --words: calc(15.25rem + min(11.3vw, 3.2rem) + var(--roofs) + 0.94 * var(--logo)); --roofs: max(0px, min(8vw - 2.5rem, 100svh - 19.5rem - min(11.3vw, 3.2rem) - 0.94 * var(--logo))); --sky: clamp(100lvh, var(--words) / var(--horizon), 118lvh); }
+    @supports (height: round(1px, 1px)) { :root { --sky: round(up, clamp(100lvh, var(--words) / var(--horizon), 118lvh), 4px); } }
   }
 }
 

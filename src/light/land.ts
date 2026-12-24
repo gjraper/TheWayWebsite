@@ -195,7 +195,7 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
     if (town) {
       plan = picture(3, COLS, 4, outline(WITH_CAMPUS))
       pass!.unit('n', 3)
-      // Downtown stands to the right of where the sun comes up, as it does for someone who looks south from here.
+      // Downtown stands where the sun comes up: on a wide screen more of it to the right, as for someone who looks south from here; on a phone as far left as it must to be there as a whole.
       const more = WITH_CAMPUS ? CAMPUS_SPAN / SPAN : 1, w = Math.min(0.56, wide * 0.88 / more)
       pass!.set('c', Math.min(wide * 0.985 - w * more, Math.max(wide * 0.8 - w / 2, wide * 0.1 / more)), w * more, FAR - 0.008, (w / SPAN) * TALL)
     } else pass!.set('o', f.row, z * 0.2, FAR - z, air)

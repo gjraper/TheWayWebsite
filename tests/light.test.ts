@@ -6,7 +6,7 @@ import { createPace, LEVELS } from '@/light/pace'
 import { EYE, follow, headFor, plan as schedule, squeeze } from '@/light/pen'
 import { createReveals, passage, stepsReached } from '@/light/reveal'
 import { SHAPES, type ShapeName } from '@/light/shapes'
-import { grain, hourOf } from '@/light/sky'
+import { FAR, grain, hourOf } from '@/light/sky'
 
 const at = (x: number, y: number, more: Partial<Pt> = {}): Pt => ({ x, y, tone: 0, ...more })
 /** The line is kept in columns; one object per sample is easier to ask questions of. */
@@ -107,6 +107,13 @@ describe('samplePath (the route of the line)', () => {
     // a window of 775 px with a scrollbar: the page is 760 px wide, but laid out for a wide window
     expect(out(0.95, 760, true)).toBeLessThan(22)
     expect(out(0.95, 760, false)).toBeGreaterThan(40)
+  })
+
+  it('… and never so far out that the edge of the page cuts the brush', () => {
+    for (const width of [320, 390, 767]) for (const share of [0.024, 0.03, 0.97, 0.976]) {
+      const run = [0, 1500, 3000, 4500].map(y => at(width * share, y)), s = samplePath(run, width * 0.09, width, true)
+      expect(Math.min(...s.map(p => Math.min(p.x, width - p.x))), `${share} of ${width}`).toBeGreaterThan(Math.max(5, width * 0.0092))
+    }
   })
 
   it('has no knuckle on a phone where the tremble begins to go outwards only', () => {
@@ -282,11 +289,13 @@ describe('createLine', () => {
     host.getBoundingClientRect = () => new DOMRect(0, 0, 1000, 2000)
     Array.from(host.children, (el, i) => { el.getBoundingClientRect = () => new DOMRect(0, i * 800, 1, 1) })
     const line = createLine(host, () => true)
+    line.measure()
     expect(host.querySelector('.way-line')!.getAttribute('aria-hidden')).toBe('true')
     expect(() => line.frame(0, 800, 16)).not.toThrow()
     line.destroy()
     // full motion; a frame may carry a time a little in the past
     const moving = createLine(host, () => false)
+    moving.measure()
     for (const dt of [16, -5, -5, 0, 64, 16]) expect(() => moving.frame(300, 800, dt)).not.toThrow()
     moving.destroy()
     expect(host.querySelector('.way-line')).toBeNull()
@@ -304,6 +313,7 @@ describe('createLine', () => {
       host.querySelectorAll('i').forEach((el, i) => { el.getBoundingClientRect = () => new DOMRect(0, i * 900, 1, 1) })
       host.getBoundingClientRect = () => new DOMRect(0, 0, page, 3000)
       const line = createLine(host, () => true)
+      line.measure()
       line.frame(0, 3000, 16)
       const found = Array.from(host.querySelectorAll('canvas'), c => [parseFloat(c.style.left), parseFloat(c.style.left) + parseFloat(c.style.width)] as const)
       line.destroy()
@@ -512,6 +522,7 @@ describe('the sheets (every short length of the line has a small canvas of its o
     host.getBoundingClientRect = () => new DOMRect(0, 0, 1000, tall)
     put(0)
     const line = createLine(host, () => calm)
+    line.measure()
     return { line, ink, seen, put, canvases: () => Array.from(host.querySelectorAll('canvas')) }
   }
   const total = (ink: Map<HTMLCanvasElement, number>) => Array.from(ink.values()).reduce((n, v) => n + v, 0)
@@ -639,6 +650,9 @@ describe('stepsReached (a pinned scene that goes on step by step)', () => {
 })
 
 describe('hourOf (what the hour does to the sky)', () => {
+  it('… and its horizon lies where the style sheets take it to be: the first words on a phone stand right above it', () => {
+    expect(+/--horizon: ([\d.]+)/.exec(readFileSync('src/assets/styles/tokens.css', 'utf8'))![1]!).toBeCloseTo(1 - FAR, 6)
+  })
   it('knows its colours at half past five, at nine and in between', () => {
     expect(hourOf(0).top).toEqual([0.016, 0.045, 0.105])
     expect(hourOf(0.25).hor!.map(v => +v.toFixed(6))).toEqual([0.95, 0.43, 0.2])

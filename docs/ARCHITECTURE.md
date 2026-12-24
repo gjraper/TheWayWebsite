@@ -66,16 +66,16 @@
 
 ## 4. The light (everything that moves)
 
-Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame` loop, and three small ones: the land under the sky, painted by the same loop; the page turn, which has a loop of its own only while a page turns; and the room beside the words, for the line on phones. `main.ts` imports the light after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-tone`; meanings in DESIGN.md §4). If it never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
+Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame` loop, and three small ones: the land under the sky, painted by the same loop; the page turn, which has a loop of its own only while a page turns; and the room beside the words, for the line on phones. `main.ts` imports the light after the first page has hydrated. Pages never import from it: they write attributes (`data-sky`, `data-way`, `data-reveal`, `data-ink`, `data-scrub`, `data-keep`, `data-tone`; meanings in DESIGN.md §4). If it never arrives, the page is simply the page: nothing waits for it and nothing is hidden for it.
 
 | File | Does | Notes |
 |---|---|---|
-| `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `#way` (main and footer) changes size and when fonts load. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
+| `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `#way` (main and footer) changes size, when fonts load and, in narrow windows, when words change. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
 | `sky.ts` | The WebGL sky behind the site; `day` 0 → 1. One shader paints the noise for its clouds into a picture, once; the other paints the sky | See "The sky" below. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
 | `land.ts` | The land under the sky: North Austin, looking south. Painted once, then only coloured for the hour | A chunk of its own, fetched together with the page turn. See "The land" below. Until it is there, or if it never comes, the sky ends at a plain |
 | `pace.ts` | How finely, and how often, the sky is painted on this machine | Pure; hears only how long frames take and what a paint costs the graphics chip. See "Old machines" below |
 | `line.ts` | Samples a curve through the `data-way` points and paints bristles on short *sheets* | See "The line" below. `samplePath`, `cutSheets` and `pixelEdge` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
-| `room.ts` | On a phone: how far the words reach at every height, and how the line leans into the room beside them | A chunk of its own, which only narrow screens load (also a window that becomes narrow later). The first line waits for it; if it never comes, the line keeps to the edge. It looks at every line of text once per layout (6 to 14 ms on a phone six times slower than this Mac), and `measure` lays the line out again when the words have changed, even if no waypoint has moved. `roomFor` and `lean` are pure and tested. DESIGN.md §4, "On a phone" |
+| `room.ts` | On a phone: how far the words reach at every height, and how the line leans into the room beside them | A chunk of its own, which only narrow screens load (also a window that becomes narrow later). The first line waits for it, but no longer than 2 s; without it the line keeps to the edge. It looks at every line of text whenever the page is measured (when it opens, once the fonts are there, after a change of size, and when words change by themselves, as "Next service" does when a service begins: `watch`; 6 to 14 ms on a phone six times slower than this Mac), and `measure` lays the line out again when the words have changed, even if no waypoint has moved. It counts everything where it will stand, also what has yet to rise into view: a phone measures again whenever its address bar slides away, and the line must not jump then. So whatever gets a new way of coming in has to be known there (`LOW`, `.w`). `roomFor` and `lean` are pure and tested. DESIGN.md §4, "On a phone" |
 | `pen.ts` | Where the pen is: near the lower edge of the screen, at any speed | Pure. `plan` decides once per layout when each bit of the line may be written and when it must be there, `follow` moves the pen. DESIGN.md §4, "Where the pen is" |
 | `shapes.ts` | The cross and the notes the line can write, each one stroke of `[x, y, half-width]` in heights of the shape | Pure data and `strokeOf` (which side the line comes from and goes to). `samplePath` puts the stroke in the path; its samples have `firm: 1` and their own width `hw`, and the hand steadies over 150 px on either side. The `duet` has a second pen (`second`), whose samples are sorted into the same path. Tests check the proportions of the cross |
 | `reveal.ts` | Arms `data-reveal` elements, lights `data-ink` words, writes `--p` for `data-scrub` | Only elements **below the fold**, or under a covered screen at the top of a new page, are ever armed, so nothing on screen disappears; after Back, what is on the screen and above it just stands there. CSS does the moving |
@@ -88,7 +88,7 @@ Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame`
 - A sheet begins only where a stroke of the brush begins anyway, never while two pens write, and on a place where a canvas pixel, a CSS px and a screen pixel meet (`pixelEdge`): so there is no seam and nothing is resampled.
 - What can be seen is always drawn in the same frame. Finished sheets are opened one a frame, one screen ahead, and let go at one and a half.
 - The path is columns of numbers (`Float64Array`), not objects: thousands of them held a slow phone up on every page.
-- `samplePath` goes through the points in a smooth curve (`curve`; on a phone straight down through those at the edge), then lets the hand tremble (`wander`). The tremble fades where the way turns, measured over some way to either side (about 110 px on a phone, 280 on a laptop): it would push both arms of a bend inwards and make a point of it.
+- `samplePath` goes through the points in a smooth curve (`curve`; on a phone straight down through those at the edge), then lets the hand tremble (`wander`), and on a phone lean into the room beside the words, last of all: nothing after it may take the line nearer to them. The tremble fades where the way turns, measured over some way to either side (about 110 px on a phone, 280 on a laptop): it would push both arms of a bend inwards and make a point of it.
 
 ### The sky
 
@@ -99,26 +99,26 @@ Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame`
 - **Shaders are compiled while the page goes on.** The canvas is shown (`data-up`) with its first finished picture, and only then does the CSS gradient under it go. A slow driver shows the gradient a little longer, never nothing.
 - Clouds drift 15 times a second; while the hour moves the sky is painted in every second frame.
 - `hourOf`, `grain` and `pace.ts` are pure and tested.
-- **How high it is** says `--sky` in `tokens.css`: as high as the largest window (`100lvh`; `100vh` where a browser does not know that), on phones a little higher if need be (DESIGN.md §4, "The land"). Both canvases and the CSS gradient take their height from it.
+- **How high it is** says `--sky` in `tokens.css`: as high as the largest window (`100lvh`; `100vh` where a browser does not know that), in narrow windows a little higher if need be (DESIGN.md §4, "The land"). Both canvases and the CSS gradient take their height from it.
 
 ### The land
 
 - **Painted once, coloured for every hour.** Two pictures hold facts instead of colours: how much light a place catches, what it is made of, how much air lies before it, where a lamp is and when it goes out. When the hour has moved, those become colours: three look-ups a pixel.
-- **A row at a time**, one a frame, from the horizon to the viewer: nothing has to wait for it. It fades in when it is whole. A new size of window is painted behind what is shown.
+- **A row at a time**, one a frame, from the horizon to the viewer: nothing has to wait for it. It fades in when it is whole. A new size of window is painted behind what is shown, once the window has come to rest.
 - Its canvas is the lowest third of the sky, as sharp as the screen (at most two pixels for one), while the sky itself is painted in fewer. `pace.ts` lowers both together.
-- **Its hour is the one that is painted on the sky** (`sky.day`), at any moment: the two are never apart. While a page turns nothing of it is built, not even for a window of another size; it only takes on the hour of the new page.
+- **Its hour is the one that is painted on the sky** (`sky.day`), one frame later at most. While a page turns nothing of it is built, not even for a window of another size; it only takes on the hour of the new page.
 - **It is never shown without the living sky** (`.has-sky.has-land` in `base.css`): by day it would stand under the night of the gradient. The other way round is fine: a sky without land ends at its plain.
 - **Downtown is a list of buildings** (row, left edge, width, height, tone) that `outline()` turns into a picture for the shader. Trees and houses stand where `chance()` puts them: chance comes from JavaScript, so that every machine has the same ones.
 - `outline`, `chance` and `landOf` (its colours) are pure and tested. `WITH_CAMPUS = false` gives the land without the tower and West Campus.
 
 ### Old machines
 
-The page itself is never made simpler: everyone gets the same line, the same words and the same page turn. Only the sky, which is soft anyway, is painted in fewer pixels where the machine needs it.
+The page itself is never made simpler: everyone gets the same line, the same words and the same page turn. Only the sky, which is soft anyway, and the land under it are painted in fewer pixels where the machine needs it.
 
 - `pace.ts` steps down when frames keep coming late *and* the sky is not cheap here (the chip is asked what a paint costs), takes the step back when it did not help, and tries a step up again when all has been well for a while. Busy moments (loading, turning a page) do not count, nor do pauses in which the loop slept.
 - **No graphics chip** (`failIfMajorPerformanceCaveat`): the same sky, small, painted only when the hour has moved; its clouds stand still.
 - **Layers.** A browser keeps a picture in graphics memory for every layer, and Safari makes far more of them than Chrome. On an iPhone-sized window this page once needed over 1 GB while scrolling. What keeps it small, so please keep it so:
-  - `body::before` and `.sky` come first in the page with `z-index: 0`, and `#way` after them. A negative `z-index`, or `position: relative` on `#way` or `main`, costs Safari a copy of the whole page each.
+  - `body::before`, `.sky` and `.land` come first in the page with `z-index: 0`, and `#way` after them. A negative `z-index`, or `position: relative` on `#way` or `main`, costs Safari a copy of the whole page each.
   - No `will-change` on things that wait to be revealed. It stands only on small pictures that would otherwise belong to a large one (torn edges, banks of night), and on the truths of About, whose words change while the screen stands still.
   - What is large and `position: sticky` only carries a picture inside it and has none itself, and nothing sticky is inside a grid: Safari paints it anew in every frame otherwise. (Small ones may carry their own words: the clock on Visit, the strip with the address on Sister Churches.)
   - A `.ground` holds nothing but its colour; everything on it stands in `.wrap` or `.over`, or is positioned with a `z-index` itself, like the photographs.
@@ -190,11 +190,11 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 | What | Budget | Now |
 |---|---|---|
 | Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 57.6 KB (about 2 KB more if every field were filled to its limit) |
-| `light-*.js` (lazy) | ≤ 12 KB | 11.9 KB: almost full. Whoever adds something takes something out |
+| `light-*.js` (lazy) | ≤ 12 KB | 11.98 KB: full. Whoever adds something takes something out |
 | `land-*.js` (the land under the sky; lazy) | ≤ 5 KB | 4.3 KB |
 | `wipe-*.js` (the page turn; lazy) | ≤ 2 KB | 1.3 KB |
-| `room-*.js` (room beside the words; lazy, phones only) | ≤ 1.5 KB | 1.0 KB |
-| CSS, heaviest page | ≤ 25 KB | 11.9 KB (`/calendar`) |
+| `room-*.js` (room beside the words; lazy, phones only) | ≤ 1.5 KB | 1.1 KB |
+| CSS, heaviest page | ≤ 25 KB | 12.2 KB (`/calendar`) |
 
 - Vue's Options API is compiled out (`vite.config.ts`): write `<script setup>` only.
 - **Lazy pages.** Home and the 404 come with the first load; every other page is its own chunk with its own words (2–7 KB JS each), so no edit there can push the shared JavaScript over its budget. `prefetchLazyPages()` fetches them when the browser is idle, so turns stay instant. vue-router resolves lazy components *before* `beforeResolve`, so the paint only starts once the page is there. Pages that just print a date import `src/lib/dates.ts`, **never** `src/lib/calendar.ts`. The chunk builds its `Intl` formatters when it loads (`warmFormatters()`), not mid page turn.

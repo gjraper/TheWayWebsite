@@ -27,7 +27,7 @@ body {
 /* --- The sky ---------------------------------------------------------------
    A fixed gradient is always there (no JavaScript, no WebGL); the living sky
    (canvas.sky, src/light/sky.ts) fades in over it, with its horizon at the same
-   height (0.765 of --sky), so that nothing jumps. Both are fixed layers of
+   height (--horizon), so that nothing jumps. Both are fixed layers of
    their own, so scrolling never repaints them. They come first in the page and
    #way after them: never put them below it with a negative z-index, or Safari
    keeps three copies of the whole page (ARCHITECTURE.md §4, "Layers"). */
@@ -41,14 +41,15 @@ body::before, .sky {
   pointer-events: none;
 }
 body::before {
-  background: linear-gradient(var(--night) 0%, var(--night-2) 38%, var(--night-3) 65.5%, color-mix(in oklab, var(--dawn) 55%, var(--night-3)) 76.4%, color-mix(in oklab, var(--dawn) 14%, var(--night)) 76.6%, var(--night) 88%);
+  background: linear-gradient(var(--night) 0%, var(--night-2) 38%, var(--night-3) 65.5%, color-mix(in oklab, var(--dawn) 55%, var(--night-3)) calc(var(--horizon) * 100% - 0.1%), color-mix(in oklab, var(--dawn) 14%, var(--night)) calc(var(--horizon) * 100% + 0.1%), var(--night) 88%);
 }
-.sky { opacity: 0; transition: opacity 1.2s linear; }
-.has-sky .sky[data-up] { opacity: 1; }
+/* (They only ever fade in: a canvas that goes has lost its picture, and is white.) */
+.sky { opacity: 0; }
+.has-sky .sky[data-up] { opacity: 1; transition: opacity 1.2s linear; }
 /* The land under it (src/light/land.ts): the lowest third, up to two pixels for one of the page. (4 px are whole pixels at 100, 125, 150, 175 and 200 %: a canvas with a fraction of one is stretched and gets soft.) */
-.land { position: fixed; inset: var(--sky) 0 auto; z-index: 0; width: 100%; height: calc(var(--sky) * 0.34); transform: translateY(-100%); opacity: 0; transition: opacity 0.8s linear; pointer-events: none; }
+.land { position: fixed; inset: var(--sky) 0 auto; z-index: 0; width: 100%; height: calc(var(--sky) * 0.34); transform: translateY(-100%); opacity: 0; pointer-events: none; }
 @supports (height: round(1px, 1px)) { .land { height: round(var(--sky) * 0.34, 4px); } }
-.has-sky.has-land .land { opacity: 1; } /* never without the living sky: by day it would stand under the night of the gradient */
+.has-sky.has-land .land { opacity: 1; transition: opacity 0.8s linear; } /* never without the living sky: by day it would stand under the night of the gradient */
 /* Under the living sky, once it is there, nobody sees the gradient: one picture of the window less to keep. */
 body:has(> #app > .sky[data-up])::before { visibility: hidden; transition: visibility 0s 1.2s; }
 /* Without the living sky, morning skies are painted by the section itself. */

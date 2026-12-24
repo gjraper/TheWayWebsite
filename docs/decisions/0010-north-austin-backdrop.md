@@ -46,10 +46,14 @@ orange. It is a good night, not the news: it does not follow the team's results.
 The city used to stand behind "Next service" and the address wherever the window was low, as on every iPhone between Safari's bars (390 × 664). Now it stands in the gap between the
 address and the first button: `--words` in `tokens.css` says how far down that gap is, and where the horizon would lie higher, the sky is painted that much higher than the
 window. In exchange the words of the first screen stand a little closer together there, and on phones narrower than 389 px "Sundays · nine o'clock in the morning." is set a
-touch smaller, so that it stays on one line. In no window is less of the first button on the first screen than before, in low ones more: at 360 × 616 nearly all of it instead of a quarter.
+touch smaller, so that it stays on one line. In no window is less of the first button on the first screen than before (in two of two hundred a single pixel), in low ones more: at 360 × 616 nearly all of it instead of a quarter.
 
-This is for windows narrower than 448 px, which hardly any phone held upright exceeds. In wider ones (a small tablet, a phone that unfolds) the logo is so large that the gap would lie near the
-lower edge and push the button out of the window: there the first screen is as it was, and the words stand before the city and the dark trees.
+So it is in every narrow window (under `48rem`), but not in one that is low as well, such as a phone held sideways: there the first screen is as it was. The towers grow with the width, so in the
+wider ones the gap grows too, as far as the window has height to spare (`--roofs`). In one that is wide for its height (720 × 789, 767 × 900), and on a 320 px screen, where the address takes two lines, the highest roofs still reach up to the address. So they do on screens of up to 359 px as long as a special service is announced in two lines.
+
+The other chapters showed the same city, but on phones their opening ended in the middle of its towers, and on About Us those stood on the blue sky of the photograph. The openings of Plan Your
+Visit, About Us, the Calendar and Sister Churches are now as much taller there as it takes for the whole city to stand above their lower edge. And on the Calendar the first words stand before the brightest
+strip of the sky, now that it lies lower: in narrow and in low windows a thin bank of night lies behind them (contrast 5.1 at the least, instead of 2.7).
 
 ## Going back to B
 

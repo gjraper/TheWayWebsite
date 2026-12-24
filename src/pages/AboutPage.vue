@@ -14,7 +14,7 @@ usePageMeta(chapter)
 </script>
 
 <template>
-  <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.22,0.3" />
+  <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.22,0.3" land />
 
   <!-- Our own ground: daylight breaks into the dawn with a brushed edge. -->
   <section id="beliefs" class="beliefs ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="beliefs-heading">

@@ -141,6 +141,7 @@ onBeforeUnmount(() => watching?.disconnect())
 @media screen and (max-width: 47.99rem) and (min-height: 34rem) {
   [data-motion='full'] .clock.is-running { display: block; position: sticky; bottom: 3svh; z-index: 2; pointer-events: none; }
   .clock__face { margin-inline-end: 14vw; font-size: min(var(--x-xl), 30vw); } /* (with larger text "10:30" would be wider than the screen) */
+  [data-motion='full'] .clock.is-running.is-early .clock__face { transition-duration: var(--dur-1); } /* on the way back up it leaves the screen to the line, which crosses there */
 }
 
 .morning__sunrise { position: absolute; inset: auto 0 0; height: calc(var(--foot) + var(--last) + 16svh); pointer-events: none; }

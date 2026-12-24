@@ -34,19 +34,23 @@ export function start(): void {
   let land: Land | null = null
   /** There is a land to be seen. */
   let seen = false
+  /** So many of its pixels to one of the page (as the sky's, it follows what the machine can do). 0 = the window is another: look at its size again. */
+  let fine = 0
   const detail = () => Math.min(window.devicePixelRatio || 1, 2) * [1, 1, 0.6, 0.4][sky?.level ?? 0]!
   if (sky) import('./land').then(({ createLand }) => {
     land = createLand(landCanvas, () => skyCanvas.clientHeight, (there) => { root.classList.toggle('has-land', seen = there); wake() })
-    land?.resize(detail())
     wake()
   }, () => {})
 
-  // On a phone the line leans into the room beside the words: a file of its own too, which only narrow screens load. The first line waits for it; if it never comes, the line keeps to the edge.
+  // On a phone the line leans into the room beside the words: a file of its own too, which only narrow screens load. The first line waits for it, but no longer than 2 s; without it the line keeps to the edge.
   const wide = matchMedia('(min-width: 48rem)')
   let room: typeof import('./room') | undefined
   let ready = wide.matches
   const roomy = () => {
-    if (!wide.matches && !room) void import('./room').then((r) => { room = r }, () => {}).then(() => { if (!ready) { ready = true; begin() } measure() })
+    if (wide.matches || room) return
+    const go = () => { if (!ready) { ready = true; begin() } measure() }
+    void import('./room').then((r) => { room = r; r.watch(way, remeasure) }, () => {}).then(go)
+    window.setTimeout(() => ready || go(), 2000)
   }
   wide.addEventListener('change', roomy)
   roomy()
@@ -90,7 +94,7 @@ export function start(): void {
 
   function frame(now: number) {
     raf = 0 // first, so that an error in one frame can never stop the next
-    const ms = now - last || 16
+    const ms = Math.max(0, now - last) || 16 // (after a measure() the next frame can carry an earlier time)
     const dt = Math.min(64, ms)
     last = now
     const y = window.scrollY
@@ -103,7 +107,10 @@ export function start(): void {
       else sky.jump(dayAt(y))
       alive = sky.frame(now, dt, ms)
       // The land has the hour that is painted on the sky, at any moment. While a page turns nothing of it is built.
-      if (land && (seen ? sky.visible : !sky.busy)) { if (!sky.busy) land.resize(detail()); alive = land.frame(now, sky.day, sky.busy) || alive }
+      if (land && (seen ? sky.visible : !sky.busy)) {
+        if (!sky.busy && fine !== detail()) land.resize(fine = detail())
+        alive = land.frame(now, sky.day, sky.busy) || alive
+      }
     }
     if (drawing) awake = 3
     // Clouds keep the loop alive only while the sky is on screen; otherwise it sleeps.
@@ -135,7 +142,7 @@ export function start(): void {
   open(false)
 
   let resizing = 0
-  const remeasure = () => { window.clearTimeout(resizing); resizing = window.setTimeout(() => { sky?.resize(); measure() }, 120) }
+  const remeasure = () => { window.clearTimeout(resizing); resizing = window.setTimeout(() => { sky?.resize(); fine = 0; measure() }, 120) }
   new ResizeObserver(remeasure).observe(way)
   window.addEventListener('resize', remeasure)
   window.addEventListener('scroll', wake, { passive: true })

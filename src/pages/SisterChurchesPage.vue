@@ -16,7 +16,7 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
 </script>
 
 <template>
-  <ChapterOpening class="sisters" :title="chapter.title" :epigraph="chapter.epigraph" sky="0.3,0.44" />
+  <ChapterOpening class="sisters" :title="chapter.title" :epigraph="chapter.epigraph" sky="0.3,0.44" land />
 
   <!-- The people we stand beside. -->
   <section class="together ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="together-heading">

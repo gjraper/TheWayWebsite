@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { samplePath, type Pt } from '@/light/line'
-import { lean, roomBeside, roomFor, wordsOf, type Box } from '@/light/room'
+import { lean, roomBeside, roomFor, watch, wordsOf, type Box } from '@/light/room'
 
 const at = (x: number, y: number, more: Partial<Pt> = {}): Pt => ({ x, y, tone: 0, ...more })
 const W = 390, H = 3000, CLEAR = 17, MOST = W * 0.56
@@ -61,6 +61,13 @@ describe('lean (into the room beside the words)', () => {
     ]) expect(course(way, room)).toEqual(course(way))
   })
 
+  it('has no corner where the room begins, not even right below a full line of words on a small phone', () => {
+    const small = 320, beside = roomFor([line(small * 0.93, 700), line(small * 0.93, 1500)], small * 0.56, H, CLEAR)
+    const { x, y, length } = samplePath([100, 1500, 2800].map(down => at(small * 0.97, down)), small * 0.09, small, true, { key: 1, lean: (path, pts, spots) => lean(path, pts, spots, beside, small) })
+    const course = Array.from({ length: length - 1 }, (_, i) => Math.atan2(y[i + 1]! - y[i]!, x[i + 1]! - x[i]!))
+    expect(Math.max(...course.slice(1).map((c, i) => Math.abs(c - course[i]!)))).toBeLessThan(0.15) // radians, from one sample to the next
+  })
+
   it('keeps the length of the line right: everything that follows is timed by it', () => {
     const s = drawn(right, room)
     s.forEach((p, i) => { if (i) expect(p.s - s[i - 1]!.s).toBeCloseTo(Math.hypot(p.x - s[i - 1]!.x, p.y - s[i - 1]!.y), 0) })
@@ -80,7 +87,7 @@ describe('wordsOf (what is on the page)', () => {
     vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) { return [box.get((this.startContainer as Node).parentElement!) ?? new DOMRect()] as never })
     return host
   }
-  afterEach(() => { vi.restoreAllMocks(); box.clear(); document.body.innerHTML = '' })
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); box.clear(); document.body.innerHTML = '' })
 
   it('finds words, buttons, icons and photographs, wherever the reader has scrolled to', () => {
     const parts = '<p>Come as you are.</p><button></button><svg></svg><figure data-reveal="sweep"></figure><span data-keep></span>'
@@ -94,15 +101,35 @@ describe('wordsOf (what is on the page)', () => {
     expect(wordsOf(host, 180)).toEqual([])
   })
 
-  it('counts words that have yet to rise into view where they will stand', () => {
-    const host = page('<p class="is-armed" data-reveal="rise">Come as you are.</p>', { p: [20, 142, 300, 30] }) // 42 px too low
-    Object.defineProperty(host.querySelector('p'), 'offsetTop', { value: 100 })
-    expect(wordsOf(host, 180)).toEqual([{ right: 320, top: 100, bottom: 130 }])
+  it('keeps clear of a link with all of its underline, also where its last line of words is short', () => {
+    const host = page('<a class="link"><b>Add Sunday worship to</b><i>your calendar</i></a>', { a: [20, 100, 300, 58], b: [20, 100, 300, 24], i: [20, 126, 120, 24] })
+    expect(wordsOf(host, 180)).toContainEqual({ right: 320, top: 100, bottom: 158 })
+  })
+
+  it.each(['class="is-armed" data-reveal="rise"', 'class="is-ahead"', 'class="enter-soft"'])('counts what has yet to rise into view where it will stand, its icons too (%s)', (waiting) => {
+    const host = page(`<p ${waiting}>Come as you are. <svg></svg></p>`, { p: [20, 142, 300, 30], svg: [330, 146, 20, 20] }) // 42 px too low
+    vi.stubGlobal('getComputedStyle', (e: Element) => ({ transform: e.matches('p') ? 'matrix(1, 0, 0, 1, 0, 42)' : 'none' }))
+    expect(wordsOf(host, 180)).toEqual([{ right: 320, top: 100, bottom: 130 }, { right: 350, top: 104, bottom: 124 }])
+  })
+
+  it('takes a word that rises and turns by the frame it does so in, which stands still: the line is where it is before and after', () => {
+    const word = (turned: boolean) => wordsOf(page(`<h2 data-reveal="words"${turned ? ' class="is-armed"' : ''}><span class="w"><span>Community</span></span></h2>`, { '.w': [20, 100, 300, 40], '.w > span': turned ? [22, 139, 306, 61] : [20, 104, 300, 32] }), 180)
+    expect(word(true)).toEqual([{ right: 320, top: 100, bottom: 140 }])
+    expect(word(false)).toEqual(word(true))
   })
 
   it('has another key when there is more room or less', () => {
     const key = (w: number) => roomBeside(page('<p>Next service</p>', { p: [20, 1000, w, 30] }), W, H, CLEAR).key
     expect(key(300)).toBe(key(300))
     expect(key(300)).not.toBe(key(340))
+  })
+
+  it('hears of words that change by themselves, but not of the line, which lies among them', async () => {
+    document.body.innerHTML = '<div id="way"><div class="way-line"></div><main><p>This morning at 9am</p></main><footer><p>Sundays at 9am</p></footer></div>'
+    const changed = vi.fn(), told = async (change: () => void) => { changed.mockClear(); change(); await new Promise(done => setTimeout(done)); return changed.mock.calls.length > 0 }
+    watch(document.getElementById('way')!, changed)
+    expect(await told(() => { document.querySelector('main p')!.firstChild!.nodeValue = 'We are gathering right now. Come and join us.' })).toBe(true)
+    expect(await told(() => { document.querySelector('footer p')!.textContent = 'We are gathering right now.' })).toBe(true)
+    expect(await told(() => { document.querySelector('.way-line')!.append(document.createElement('canvas')) })).toBe(false)
   })
 })

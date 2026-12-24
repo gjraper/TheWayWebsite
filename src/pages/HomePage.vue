@@ -173,12 +173,12 @@ const others = chapters.slice(1)
 }
 
 /* Phones: the words stand in the sky, right above the city, and the first button on the trees below it. (Where the horizon is: tokens.css, --words.) */
-@media (max-width: 27.99rem) {
+@media (max-width: 27.99rem), (max-width: 47.99rem) and (min-height: 38rem) {
   .hero { padding-block-start: calc(var(--nav-h) + var(--s-4)); }
   .hero__in { align-content: start; gap: var(--s-5); }
-  .hero__facts { gap: var(--s-3); margin-block-start: max(0px, var(--sky) * 0.765 - var(--words)); }
+  .hero__facts { gap: var(--s-3); margin-block-start: max(0px, var(--sky) * var(--horizon) - var(--words)); }
   .hero__facts .lead { font-size: clamp(1.08rem, 5.4vw, var(--t-l)); } /* the hour on one line, also on a small phone */
-  .hero__facts .actions { margin-block-start: min(10.1vw, 2.5rem); }
+  .hero__facts .actions { margin-block-start: calc(min(10.1vw, 2.5rem) + var(--roofs, 0px)); }
 }
 
 /* --- Heart --- */
