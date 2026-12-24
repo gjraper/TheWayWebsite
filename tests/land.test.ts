@@ -79,15 +79,15 @@ describe('createLand (paints it, a row a frame)', () => {
 
   /** A land of 800 × 300 on a chip that takes whatever it is given. `frame` says how often it was asked to paint in that frame. */
   function open() {
-    let paints = 0, now = 0
+    let paints = 0, now = 0, asked = 0
     const does: Record<string, () => unknown> = { getProgramParameter: () => true, getExtension: () => null, drawArrays: () => { paints++ } }
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => new Proxy({}, { get: (_, key: string) => does[key] ?? (() => ({})) }) as never)
     const canvas = document.createElement('canvas'), live = vi.fn()
-    Object.defineProperties(canvas, { clientWidth: { value: 800 }, clientHeight: { value: 300 } })
-    const land = createLand(canvas, () => 900, live)!
+    Object.defineProperties(canvas, { clientWidth: { value: 800 }, clientHeight: { get: () => { asked++; return 300 } } })
+    const land = createLand(canvas, () => { asked++; return 900 }, live)!
     const frame = (day: number, busy = false) => { const before = paints; const more = land.frame(now += 40, day, busy); return { paints: paints - before, more } }
     land.resize(1)
-    return { land, live, frame }
+    return { land, live, frame, asked: () => asked }
   }
 
   it('is there when the last row is painted, not before, and then rests', () => {
@@ -99,6 +99,13 @@ describe('createLand (paints it, a row a frame)', () => {
     expect(frame(0.1)).toEqual({ paints: 0, more: false })
     expect(frame(0.2)).toEqual({ paints: 1, more: true })
     expect(frame(0.2)).toEqual({ paints: 0, more: false })
+  })
+  it('asks the page for its size only when the window may be another, never while one scrolls', () => {
+    const { land, frame, asked } = open(), first = asked()
+    for (let i = 0; i < 40; i++) frame(0.1 + i * 0.01)
+    expect(asked()).toBe(first)
+    land.resize(1)
+    expect(asked()).toBeGreaterThan(first)
   })
   it('builds nothing while a page turns, not even for a window of another size: it only takes on the hour', () => {
     const { land, live, frame } = open()
