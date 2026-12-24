@@ -36,7 +36,7 @@ describe('the loop', () => {
       vi.spyOn(target, 'addEventListener').mockImplementation((...given: unknown[]) => { listen(...given); heard.push(() => (target.removeEventListener as (...given: unknown[]) => void).apply(target, given)) })
     }
     document.documentElement.dataset.motion = 'full'
-    document.body.innerHTML = '<canvas class="sky"></canvas><div id="way"><main id="main"><section data-sky="0.1,0.6"></section></main><i data-way="90"></i><i data-way="80"></i><i data-way="90"></i></div><canvas class="wipe"></canvas>'
+    document.body.innerHTML = '<canvas class="sky"></canvas><canvas class="land"></canvas><div id="way"><main id="main"><section data-sky="0.1,0.6"></section></main><i data-way="90"></i><i data-way="80"></i><i data-way="90"></i></div><canvas class="wipe"></canvas>'
     const put = (el: Element, y: number, height: number) => { el.getBoundingClientRect = () => new DOMRect(0, y, 1000, height) }
     put(document.getElementById('way')!, 0, 4000)
     put(document.querySelector('section')!, 0, 4000)
@@ -47,6 +47,7 @@ describe('the loop', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     delete document.documentElement.dataset.motion
+    document.documentElement.classList.remove('has-land')
     document.body.innerHTML = ''
   })
 
@@ -62,12 +63,29 @@ describe('the loop', () => {
     expect(ticks(9)).toEqual(Array(9).fill(1))
   })
 
+  it('… also when the land has come, which it says in the middle of a frame', async () => {
+    start()
+    await vi.waitFor(() => { tick(); expect(document.documentElement.classList.contains('has-land')).toBe(true) })
+    expect(ticks(30)).toEqual(Array(30).fill(1))
+  })
+
   it('… also where the sky turns out not to work, in the middle of a frame', () => {
     linked = false
     vi.spyOn(console, 'error').mockImplementation(() => {}) // (in development it says why)
     start()
     expect(Math.max(...ticks(30))).toBe(1)
     expect(document.documentElement.classList.contains('has-sky')).toBe(false)
+  })
+
+  it('goes on without the land if its file cannot be fetched', async () => {
+    vi.resetModules()
+    vi.doMock('@/light/land', () => { throw new Error('offline') })
+    ;(await import('@/light')).start()
+    await expect(import('@/light/land')).rejects.toThrow()
+    expect(ticks(30)).toEqual(Array(30).fill(1))
+    expect(sky().hasAttribute('data-up')).toBe(true)
+    expect(document.documentElement.classList.contains('has-land')).toBe(false)
+    vi.doUnmock('@/light/land')
   })
 
   it.each([

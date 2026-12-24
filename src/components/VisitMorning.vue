@@ -6,7 +6,7 @@ import SplitText from './SplitText.vue'
 /**
  * "Your First Sunday": the order of service over the brightening sky. One great
  * clock stands still and rolls to the time of the step being read: beside the steps on wide screens,
- * with the line running down between the two; on the dark hills below them on phones. The clock is decoration (aria-hidden): every step prints its own time.
+ * with the line running down between the two; on the dark land below them on phones. The clock is decoration (aria-hidden): every step prints its own time.
  */
 const { heading, intro, steps } = visit.firstSunday
 const timeOf = (step: (typeof steps)[number]) => step.time ?? ''

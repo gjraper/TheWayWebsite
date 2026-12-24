@@ -64,7 +64,7 @@ const others = chapters.slice(1)
       <h2 id="heart-heading" class="subheading heart__heading" data-reveal="rise">{{ home.heart.heading }}</h2>
       <SplitText as="p" class="poster heart__text" data-ink :text="home.heart.verses[0]" />
     </div>
-    <!-- "Authentic faith and purposeful living", then the cross, at first light above the hills. -->
+    <!-- "Authentic faith and purposeful living", then the cross, at first light above the city. -->
     <span class="way way--c" data-way="70 cross" data-way-s="62 cross" aria-hidden="true" />
   </section>
 
@@ -143,11 +143,11 @@ const others = chapters.slice(1)
 }
 .hero__in { display: grid; align-content: space-between; gap: var(--s-6); }
 .hero__title { outline: none; }
-.hero__logo { position: relative; display: block; width: min(86vw, 112svh - 27rem, 56rem); min-width: min(86vw, 18rem); }
+.hero__logo { position: relative; display: block; width: var(--logo); }
 .hero__pen { position: absolute; inset: 0; }
 /* Where the tail turns down: a little past the logo, but always on the page. */
 .hero__pen--out { inset-inline: 100% auto; width: min(13%, (100vw - var(--gutter) - 100%) * 0.5); }
-.hero__lettering { width: calc(min(86vw, 112svh - 27rem, 56rem) * 0.86); min-width: min(74vw, 15.5rem); margin-block-start: calc(var(--s-3) * -1); }
+.hero__lettering { width: calc(var(--logo) * 0.86); margin-block-start: calc(var(--s-3) * -1); }
 .hero__sub { display: block; margin-block-start: var(--s-4); font-size: var(--h-l); }
 .hero__sub.enter { --enter: 1000ms; }
 .hero__facts { --enter: 600ms; --after: 0ms; display: grid; gap: var(--s-5); align-items: end; }
@@ -164,6 +164,15 @@ const others = chapters.slice(1)
 @media (min-width: 80rem) {
   .hero__facts { grid-template-columns: auto 1fr auto; column-gap: var(--s-6); }
   .hero__facts .actions { grid-column: auto; }
+}
+
+/* Phones: the words stand in the sky, right above the city, and the first button on the trees below it. (Where the horizon is: tokens.css, --words.) */
+@media (max-width: 27.99rem) {
+  .hero { padding-block-start: calc(var(--nav-h) + var(--s-4)); }
+  .hero__in { align-content: start; gap: var(--s-5); }
+  .hero__facts { gap: var(--s-3); margin-block-start: max(0px, var(--sky) * 0.765 - var(--words)); }
+  .hero__facts .lead { font-size: clamp(1.08rem, 5.4vw, var(--t-l)); } /* the hour on one line, also on a small phone */
+  .hero__facts .actions { margin-block-start: min(10.1vw, 2.5rem); }
 }
 
 /* --- Heart --- */

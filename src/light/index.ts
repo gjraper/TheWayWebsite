@@ -7,6 +7,7 @@
 import { isCalm, onMotionChange } from '@/composables/motionPref'
 import { onPageLeave, onPageSettled, onPageSwapped, setPainter } from '@/composables/usePageTurn'
 import { createLine, type Line } from './line'
+import type { Land } from './land'
 import { createReveals } from './reveal'
 import { createSky } from './sky'
 
@@ -26,6 +27,18 @@ export function start(): void {
     setPainter(wipe)
     const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500))
     idle(() => wipe.prepare(), { timeout: 4000 })
+  }, () => {})
+
+  // The land comes in a file of its own as well: until it is there, or if it never comes, the sky ends at a plain (sky.ts).
+  const landCanvas = document.querySelector<HTMLCanvasElement>('.land')!
+  let land: Land | null = null
+  /** There is a land to be seen. */
+  let seen = false
+  const detail = () => Math.min(window.devicePixelRatio || 1, 2) * [1, 1, 0.6, 0.4][sky?.level ?? 0]!
+  if (sky) import('./land').then(({ createLand }) => {
+    land = createLand(landCanvas, () => skyCanvas.clientHeight, (there) => { root.classList.toggle('has-land', seen = there); wake() })
+    land?.resize(detail())
+    wake()
   }, () => {})
 
   let line: Line | null = null
@@ -79,6 +92,8 @@ export function start(): void {
       if (sky.visible) sky.target = dayAt(y)
       else sky.jump(dayAt(y))
       alive = sky.frame(now, dt, ms)
+      // The land has the hour that is painted on the sky, at any moment. While a page turns nothing of it is built.
+      if (land && (seen ? sky.visible : !sky.busy)) { if (!sky.busy) land.resize(detail()); alive = land.frame(now, sky.day, sky.busy) || alive }
     }
     if (drawing) awake = 3
     // Clouds keep the loop alive only while the sky is on screen; otherwise it sleeps.

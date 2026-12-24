@@ -2,6 +2,7 @@
 
 - **Status:** Accepted for `develop` (Greg, 2026-12-22). It goes live on `main` when Greg says so
 - **Date:** 2026-12-21 · Supersedes 0006 (page curl) and the visual language of the first redesign
+- **Since then:** under the sky lies North Austin instead of hills that could be anywhere ([0010](0010-north-austin-backdrop.md), 2026-12-23)
 
 ## Context
 Greg asked for a cohesive, modern, stunning site driven by high-performance animation, and said the

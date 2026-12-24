@@ -21,6 +21,7 @@ useChapterKeys(main)
 <template>
   <a href="#page-title" class="skip-link">{{ ui.skip }}</a>
   <canvas class="sky" aria-hidden="true" />
+  <canvas class="land" aria-hidden="true" />
   <SiteNav />
   <!-- The line runs through all of this, from the first word to the logo at the foot. -->
   <div id="way" class="way-host">
