@@ -77,6 +77,17 @@ describe('the loop', () => {
     expect(document.documentElement.classList.contains('has-sky')).toBe(false)
   })
 
+  it('takes no harm when a frame carries an earlier time than the measuring before it', () => {
+    document.querySelector<HTMLElement>('section')!.dataset.sky = '0.01,1'
+    start()
+    ticks(3)
+    vi.stubGlobal('scrollY', 3000) // the sky has a long way to go: backwards in time it would leave the day
+    const due = Array.from(asked.values())
+    asked.clear()
+    expect(() => due.forEach(run => run(clock - 60))).not.toThrow()
+    expect(ticks(9)).toEqual(Array(9).fill(1))
+  })
+
   it('goes on without the land if its file cannot be fetched', async () => {
     vi.resetModules()
     vi.doMock('@/light/land', () => { throw new Error('offline') })
@@ -131,10 +142,10 @@ describe('the loop', () => {
       return { fetched, ...(await import('@/light')) }
     }
     const lean = vi.fn(), words = { key: 1 }
-    const roomBeside = vi.fn((..._: unknown[]) => ({ ...words, lean }))
+    const roomBeside = vi.fn((..._: unknown[]) => ({ ...words, lean })), watch = vi.fn((_host: Element, _changed: () => void) => {})
 
     it('the first line waits for it, everything else does not', async () => {
-      const { start } = await light(() => ({ roomBeside }))
+      const { start } = await light(() => ({ roomBeside, watch }))
       start()
       expect(line()).toBe(null)
       expect(document.documentElement.classList.contains('has-sky')).toBe(true)
@@ -144,7 +155,7 @@ describe('the loop', () => {
     })
 
     it('the line leans on it, and again once the words stand elsewhere, but not in a wide window', async () => {
-      const { start } = await light(() => ({ roomBeside }))
+      const { start } = await light(() => ({ roomBeside, watch }))
       lean.mockClear()
       start()
       await vi.waitFor(() => expect(lean).toHaveBeenCalled())
@@ -162,16 +173,46 @@ describe('the loop', () => {
       expect(lean).not.toHaveBeenCalled()
     })
 
+    it('the line looks again when words change by themselves, though the page keeps its size', async () => {
+      const { start } = await light(() => ({ roomBeside, watch }))
+      watch.mockClear()
+      start()
+      await vi.waitFor(() => expect(watch).toHaveBeenCalled())
+      const [host, changed] = watch.mock.lastCall!
+      expect(host).toBe(document.getElementById('way'))
+      await vi.waitFor(() => expect(line()).not.toBe(null))
+      lean.mockClear()
+      words.key = 4
+      changed()
+      await vi.waitFor(() => expect(lean).toHaveBeenCalled())
+    })
+
     it('if it never comes the line is there all the same', async () => {
       const { start } = await light(() => { throw new Error('offline') })
       start()
       await vi.waitFor(() => expect(line()).not.toBe(null))
     })
 
+    it('… also if it only takes too long: the line begins without it, and leans once it is there', async () => {
+      let arrive = () => {}
+      const { start } = await light(() => new Promise<object>((done) => { arrive = () => done({ roomBeside, watch }) }))
+      const later = vi.spyOn(window, 'setTimeout')
+      roomBeside.mockClear()
+      start()
+      expect(line()).toBe(null)
+      const [begin] = later.mock.calls.find(([, ms]) => ms === 2000)! as unknown as [() => void]
+      begin()
+      const first = line()
+      expect(first).not.toBe(null)
+      expect(roomBeside).not.toHaveBeenCalled()
+      await vi.waitFor(() => { arrive(); expect(roomBeside).toHaveBeenCalled() })
+      expect(line()).toBe(first)
+    })
+
     it('a wide window does without it until it becomes a narrow one', async () => {
       wide = true
       roomBeside.mockClear()
-      const { start, fetched } = await light(() => ({ roomBeside }))
+      const { start, fetched } = await light(() => ({ roomBeside, watch }))
       start()
       const first = line()
       expect(first).not.toBe(null)

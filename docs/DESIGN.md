@@ -72,7 +72,7 @@ All of it is in `src/light/`, which is loaded after the page (one loop; the page
 ### The land
 
 Under the sky lies what one sees from the church's part of town, looking south (chosen by Greg, 2026-12-23; [ADR 0010](decisions/0010-north-austin-backdrop.md)):
-downtown on the horizon, right of where the sun comes up; right of downtown, about half as high, the UT Tower and West Campus; the hill country behind them;
+downtown on the horizon, where the sun comes up; right of downtown, about half as high, the UT Tower and West Campus; the hill country behind them;
 and before it all tree tops, with flat roofs and small houses in them.
 
 - **It is the foot of the sky, not a picture of its own.** It never moves, it is never brighter than the words before it, and nothing in it asks to be looked at.
@@ -81,10 +81,10 @@ and before it all tree tops, with flat roofs and small houses in them.
   game that was won, the shaft white and the top orange (`#BF5700`, seen as light). Those lights go out between `day` 0.2 and 0.4, as the lamps in the windows do.
 - **The horizon** lies at 76.5 % of the height of the sky (`--horizon` and `--sky` in `tokens.css`; `FAR` in `src/light/sky.ts` is the rest, and a test compares the two). The gradient
   in `base.css` that is there before the living sky, or instead of it, ends at a plain at the same height, and so does the living sky before the land has come: nothing jumps.
-- **In narrow windows the city stands between the words of Home's first screen and its first button** (under `48rem`; not in a low one, such as a phone held sideways, nor on a 320 px screen, where the address takes two lines). `--words`
+- **In narrow windows the city stands between the words of Home's first screen and its first button** (under `48rem`; not in a low one, such as a phone held sideways, nor on a 320 px screen, where the address takes two lines, nor on one of up to 359 px while the words for a special service take two). `--words`
   (`tokens.css`) says how far down that gap is when the words stand close together, and `--roofs` what the towers need beyond the space on a phone; where the horizon would lie higher,
   the sky is painted that much higher than the window. So whoever changes the type, the lines or the spaces of that screen looks at 390 × 664, 375 × 547, 390 × 844 and 600 × 880 again.
-- **No chapter's opening cuts through the city** on a phone: with `<ChapterOpening land>` it is as much taller as it takes for the towers to stand whole above its lower edge.
+- **No chapter's opening cuts through the city** on a phone: with `<ChapterOpening land>` it is as much taller as it takes for the towers to stand whole above its lower edge (the Calendar, whose opening is as tall as its words, does the same by a rule of its own).
 - To change a building: the lists `CITY` and `CAMPUS` in `src/light/land.ts`.
 
 ### Where the pen is
@@ -105,7 +105,8 @@ A phone has no margins for the line to run in: beside the words there is hardly 
 straight down, for most of every page: "too vertical and too much on the right side … a forced addition" (Greg, 2026-12-23). Now it is drawn there as well:
 
 - **It changes sides between the parts of a page**, in one long swing across the gap or behind a photograph or a card, five to eleven times a page. It stays
-  on one side for two or three screens at most (longer only down the Calendar's list, where it is the thread between date and event). Where two parts follow each other on the same side, it still swings out into the gap and comes back.
+  on one side for two or three screens at most (longer only where one thing goes with all of it: down the Calendar's list, where it is the thread between date and event, and beside the five
+  truths on About Us, which stand still on the screen while the line passes them with a loop for each). Where two parts follow each other on the same side, it still swings out into the gap and comes back.
 - **Beside words it runs along the edge**: 97 on the right, 2.4 on the left (95 to 97.4 where it comes from a swing or a shape; further out the edge of
   the page cuts it; 98.2 only beside a chapter's title). It sways outwards there, the less the nearer the edge is. Through a point in the outer 5 % of the page it runs straight down, never past
   it (unless it comes up to it from below, as it does behind the logo). For a round corner put the points either side of it far apart.

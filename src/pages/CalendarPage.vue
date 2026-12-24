@@ -305,6 +305,10 @@ useHead({
 .way { position: absolute; left: 0; width: 1px; height: 1px; }
 
 .calendar .calendar__opening { --foot: 5.5rem; padding-block: 11.5rem var(--foot); min-height: 0; }
+/* On phones the paper begins below the city, as in the other chapters (by itself this sky would end at 33rem + 29.5vw, in many windows between the roofs). */
+@media (max-width: 47.99rem) {
+  .calendar .calendar__opening { --land: max(0px, var(--sky) * var(--horizon) + 4.5rem - 33rem - 29.5vw); --foot: calc(5.5rem + var(--land)); }
+}
 @media (min-width: 60rem) {
   /* (in a low window the line still passes over the date) */
   .calendar .calendar__opening { --foot: max(18.5svh, 7rem); min-height: max(88svh, 38rem); }

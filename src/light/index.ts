@@ -42,12 +42,15 @@ export function start(): void {
     wake()
   }, () => {})
 
-  // On a phone the line leans into the room beside the words: a file of its own too, which only narrow screens load. The first line waits for it; if it never comes, the line keeps to the edge.
+  // On a phone the line leans into the room beside the words: a file of its own too, which only narrow screens load. The first line waits for it, but no longer than 2 s; without it the line keeps to the edge.
   const wide = matchMedia('(min-width: 48rem)')
   let room: typeof import('./room') | undefined
   let ready = wide.matches
   const roomy = () => {
-    if (!wide.matches && !room) void import('./room').then((r) => { room = r }, () => {}).then(() => { if (!ready) { ready = true; begin() } measure() })
+    if (wide.matches || room) return
+    const go = () => { if (!ready) { ready = true; begin() } measure() }
+    void import('./room').then((r) => { room = r; r.watch(way, remeasure) }, () => {}).then(go)
+    window.setTimeout(() => ready || go(), 2000)
   }
   wide.addEventListener('change', roomy)
   roomy()
@@ -91,7 +94,7 @@ export function start(): void {
 
   function frame(now: number) {
     raf = 0 // first, so that an error in one frame can never stop the next
-    const ms = now - last || 16
+    const ms = Math.max(0, now - last) || 16 // (after a measure() the next frame can carry an earlier time)
     const dt = Math.min(64, ms)
     last = now
     const y = window.scrollY

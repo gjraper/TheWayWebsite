@@ -70,12 +70,12 @@ Everything is in `src/light/`: a lazy chunk with **one** `requestAnimationFrame`
 
 | File | Does | Notes |
 |---|---|---|
-| `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `#way` (main and footer) changes size and when fonts load. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
+| `index.ts` | Measures the page, runs the loop, wires the page-turn hooks | Re-measures on resize, when `#way` (main and footer) changes size, when fonts load and, in narrow windows, when words change. The loop sleeps when the sky is off screen and nothing is being drawn, and in hidden tabs |
 | `sky.ts` | The WebGL sky behind the site; `day` 0 → 1. One shader paints the noise for its clouds into a picture, once; the other paints the sky | See "The sky" below. No WebGL, or a lost context: the CSS gradient in `base.css` stands in |
 | `land.ts` | The land under the sky: North Austin, looking south. Painted once, then only coloured for the hour | A chunk of its own, fetched together with the page turn. See "The land" below. Until it is there, or if it never comes, the sky ends at a plain |
 | `pace.ts` | How finely, and how often, the sky is painted on this machine | Pure; hears only how long frames take and what a paint costs the graphics chip. See "Old machines" below |
 | `line.ts` | Samples a curve through the `data-way` points and paints bristles on short *sheets* | See "The line" below. `samplePath`, `cutSheets` and `pixelEdge` are pure and tested. The last waypoint (`pen`, in `SiteFooter`) ends the line inside the T of the logo; the line then sets `data-pen="written"` on `[data-way-logo]` and CSS writes the lettering. Scrolling back up unwrites it. When the reader comes back to the middle of a page, the line is already drawn that far. Without this chunk the logo stands finished |
-| `room.ts` | On a phone: how far the words reach at every height, and how the line leans into the room beside them | A chunk of its own, which only narrow screens load (also a window that becomes narrow later). The first line waits for it; if it never comes, the line keeps to the edge. It looks at every line of text whenever the page is measured (when it opens, once the fonts are there, after a change of size; 6 to 14 ms on a phone six times slower than this Mac), and `measure` lays the line out again when the words have changed, even if no waypoint has moved. `roomFor` and `lean` are pure and tested. DESIGN.md §4, "On a phone" |
+| `room.ts` | On a phone: how far the words reach at every height, and how the line leans into the room beside them | A chunk of its own, which only narrow screens load (also a window that becomes narrow later). The first line waits for it, but no longer than 2 s; without it the line keeps to the edge. It looks at every line of text whenever the page is measured (when it opens, once the fonts are there, after a change of size, and when words change by themselves, as "Next service" does when a service begins: `watch`; 6 to 14 ms on a phone six times slower than this Mac), and `measure` lays the line out again when the words have changed, even if no waypoint has moved. It counts everything where it will stand, also what has yet to rise into view: a phone measures again whenever its address bar slides away, and the line must not jump then. So whatever gets a new way of coming in has to be known there (`LOW`, `.w`). `roomFor` and `lean` are pure and tested. DESIGN.md §4, "On a phone" |
 | `pen.ts` | Where the pen is: near the lower edge of the screen, at any speed | Pure. `plan` decides once per layout when each bit of the line may be written and when it must be there, `follow` moves the pen. DESIGN.md §4, "Where the pen is" |
 | `shapes.ts` | The cross and the notes the line can write, each one stroke of `[x, y, half-width]` in heights of the shape | Pure data and `strokeOf` (which side the line comes from and goes to). `samplePath` puts the stroke in the path; its samples have `firm: 1` and their own width `hw`, and the hand steadies over 150 px on either side. The `duet` has a second pen (`second`), whose samples are sorted into the same path. Tests check the proportions of the cross |
 | `reveal.ts` | Arms `data-reveal` elements, lights `data-ink` words, writes `--p` for `data-scrub` | Only elements **below the fold**, or under a covered screen at the top of a new page, are ever armed, so nothing on screen disappears; after Back, what is on the screen and above it just stands there. CSS does the moving |
@@ -190,10 +190,10 @@ Enforced by `npm run check:dist` (gzip, 1 KB = 1024 bytes); measured without a b
 | What | Budget | Now |
 |---|---|---|
 | Shared JavaScript (everything Home loads up front) | ≤ 60 KB | 57.6 KB (about 2 KB more if every field were filled to its limit) |
-| `light-*.js` (lazy) | ≤ 12 KB | 11.96 KB: full. Whoever adds something takes something out |
+| `light-*.js` (lazy) | ≤ 12 KB | 11.98 KB: full. Whoever adds something takes something out |
 | `land-*.js` (the land under the sky; lazy) | ≤ 5 KB | 4.3 KB |
 | `wipe-*.js` (the page turn; lazy) | ≤ 2 KB | 1.3 KB |
-| `room-*.js` (room beside the words; lazy, phones only) | ≤ 1.5 KB | 1.0 KB |
+| `room-*.js` (room beside the words; lazy, phones only) | ≤ 1.5 KB | 1.1 KB |
 | CSS, heaviest page | ≤ 25 KB | 12.2 KB (`/calendar`) |
 
 - Vue's Options API is compiled out (`vite.config.ts`): write `<script setup>` only.
