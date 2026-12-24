@@ -72,9 +72,11 @@ const others = chapters.slice(1)
   <section class="room ground ground--torn section" data-tone="morning">
     <span class="way way--d" data-way="2.6" aria-hidden="true" />
     <figure class="wrap room__photo" data-scrub="1,0">
-      <div class="room__frame" data-reveal="sweep"><ResponsiveImage :name="home.plate.image" :alt="home.plate.alt" sizes="(min-width: 105rem) 96rem, 92vw" /></div>
-      <!-- narrow screens: the line crosses over behind the photograph, so it comes out clear of the caption -->
-      <span class="way way--behind" data-way="93" data-way-s="97" aria-hidden="true" />
+      <div class="room__frame" data-reveal="sweep">
+        <ResponsiveImage :name="home.plate.image" :alt="home.plate.alt" sizes="(min-width: 105rem) 96rem, 92vw" />
+        <!-- phones: the line dives behind the photograph and comes out below it, clear of the caption -->
+        <span class="way way--behind" data-way="88" aria-hidden="true" />
+      </div>
       <figcaption class="ui soft">{{ home.plate.caption }}</figcaption>
     </figure>
     <div class="wrap room__words">
@@ -85,8 +87,8 @@ const others = chapters.slice(1)
       <p class="room__link" data-reveal="rise"><RouterLink :to="home.heart.link.to" class="link">{{ home.heart.link.label }} <IconArrow /></RouterLink></p>
     </div>
     <span class="way way--f" data-way="79 eighth" data-way-s="74 eighth" aria-hidden="true" />
-    <!-- narrow screens: back to the edge, clear of the next heading -->
-    <span class="way way--f2" data-way="97" aria-hidden="true" />
+    <!-- phones: on to the other side, clear of the next heading -->
+    <span class="way way--f2" data-way="2.4" aria-hidden="true" />
   </section>
 
   <!-- Two ways in. -->
@@ -95,12 +97,15 @@ const others = chapters.slice(1)
       <h2 id="gather-heading" class="heading gather__heading" data-reveal="words"><SplitText :text="home.gather.heading" /></h2>
       <p class="lead soft gather__intro" data-reveal="rise">{{ home.gather.intro }}</p>
       <div class="gather__doors">
-        <ExternalLink :href="site.address.mapsUrl" class="door" data-reveal="rise">
+        <!-- phones: across behind the two doors -->
+        <span class="way way--g1" data-way="2.4" aria-hidden="true" />
+        <span class="way way--g2" data-way="97" aria-hidden="true" />
+        <ExternalLink :href="site.address.mapsUrl" class="door" data-reveal="rise" data-keep>
           <span class="door__title heading">{{ home.gather.inPerson.title }}</span>
           <span class="lead">{{ home.gather.inPerson.text }}</span>
           <span class="door__go ui"><IconPin /> {{ fullAddress }}</span>
         </ExternalLink>
-        <ExternalLink :href="site.service.online.url" class="door door--online" data-tone="night" data-reveal="rise">
+        <ExternalLink :href="site.service.online.url" class="door door--online" data-tone="night" data-reveal="rise" data-keep>
           <span class="door__title heading">{{ home.gather.online.title }}</span>
           <span class="lead">{{ home.gather.online.text }}</span>
           <span class="door__go ui"><IconFacebook /> {{ site.service.online.platform }}</span>
@@ -111,12 +116,13 @@ const others = chapters.slice(1)
         <a :href="site.calendarFile" class="link"><IconCalendar /> {{ home.gather.calendarLabel }}</a>
       </p>
     </div>
-    <span class="way way--g" data-way="82" data-way-s="96.6" aria-hidden="true" />
+    <span class="way way--g" data-way="82" aria-hidden="true" />
   </section>
 
   <!-- The other chapters. -->
   <nav class="index ground ground--torn-end section" data-tone="morning" :aria-label="ui.footer.chapters">
-    <span class="way way--h" data-way="96" data-way-s="97.4" aria-hidden="true" />
+    <span class="way way--h" data-way="96" data-way-s="97" aria-hidden="true" />
+    <span class="way way--h2" data-way="97" aria-hidden="true" />
     <ol class="wrap index__list">
       <li v-for="c in others" :key="c.id" data-reveal="rise">
         <RouterLink :to="c.path" class="index__item">
@@ -195,7 +201,7 @@ const others = chapters.slice(1)
 /* --- Room --- */
 .way--d { top: 16%; }
 .room { padding-block-start: var(--s-8); }
-.room__frame { overflow: hidden; }
+.room__frame { position: relative; overflow: hidden; }
 .room__frame :deep(img) { width: 100%; scale: calc(1.14 - var(--p, 1) * 0.14); transform-origin: 50% 40%; }
 .room__photo figcaption { margin-block-start: var(--s-3); }
 .room__words { display: grid; gap: var(--s-7); padding-block-start: var(--s-8); }
@@ -206,8 +212,9 @@ const others = chapters.slice(1)
 .way--e2 { top: 56%; }
 .way--f { top: calc(85% + 5.5rem); }
 .way--f2 { top: calc(90% + 4.5rem + 9.75vw); } /* below the foot of the note, which grows with the page */
-.way--behind { top: 55%; }
-@media (min-width: 48rem) { .way--behind, .way--f2 { display: none; } }
+.way--behind { top: 100%; }
+@media (min-width: 48rem) { .way--behind, .way--f2, .way--g1, .way--g2, .way--h2 { display: none; } }
+@media (max-width: 47.99rem) { .way--g { display: none; } }
 @media (min-width: 60rem) {
   .room__story { margin-inline-start: 50%; }
 }
@@ -261,6 +268,10 @@ const others = chapters.slice(1)
 .door > .lead { max-width: 20em; text-wrap: balance; }
 .door__go { text-wrap: balance; display: flex; align-items: center; gap: 0.5em; font-size: var(--t-ui); margin-block-start: var(--s-3); }
 .gather__links { margin-block-start: var(--s-6); }
+.gather__doors { position: relative; }
+.way--g1 { top: -0.5rem; }
+.way--g2 { top: calc(100% + 0.5rem); }
+.way--h2 { top: calc(100% - var(--s-9)); }
 .way--g { top: 66%; }
 @media (min-width: 48rem) { .gather__doors { grid-template-columns: 1.25fr 1fr; } }
 @media (min-width: 60rem) { .door__title { font-size: var(--x-m); line-height: 0.92; letter-spacing: -0.035em; } }

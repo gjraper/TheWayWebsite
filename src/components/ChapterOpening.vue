@@ -42,6 +42,8 @@ withDefaults(defineProps<{ title: string; epigraph?: string; sky?: string; tall?
 @media (max-width: 75rem) { .opening__way--side { top: max(50%, 100% - 28rem); } } /* beside the title on a tall tablet, too */
 .opening__way--out { top: 94%; left: 80%; }
 .opening__way--far { display: none; }
+/* phones: from under the words the line is free to cross */
+@media (max-width: 47.99rem) { .opening__way--out { top: calc(100% - clamp(6rem, 17svh, 12rem) + 1rem); } }
 /* A low window: the title stands right under the bar. The line passes between them, and turns down only beyond the last letter. */
 @media (max-height: 38rem) {
   .opening__way { top: calc(var(--nav-h) + 1.4rem); }

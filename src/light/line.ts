@@ -12,6 +12,7 @@
  */
 
 import { EYE, follow, headFor, plan, type Plan } from './pen'
+import type { Room } from './room'
 import { SHAPES, strokeOf, type ShapeName, type Stroke } from './shapes'
 
 export interface Pt { x: number; y: number; tone: number; loop?: boolean; /** the line writes this here (shapes.ts), `size` px tall */ shape?: ShapeName; size?: number; /** half the width of the stroke here, px (inside a shape) */ hw?: number; /** the line ends here as a pen stroke this many brushes wide */ pen?: number }
@@ -49,9 +50,9 @@ function blank(length: number): Path {
 
 /**
  * Smooth curve through points (centripetal-ish Catmull-Rom → samples every STEP px) on a page `width` wide (0 = no margins to mind).
- * `phone`: laid out for a phone (a scrollbar can make the page narrower than the window that decides it). Pure; unit-tested.
+ * `phone`: laid out for a phone (a scrollbar can make the page narrower than the window that decides it); `room`: beside the words there. Pure; unit-tested.
  */
-export function samplePath(points: Pt[], loopR: number, width = 0, phone = width < 768): Path {
+export function samplePath(points: Pt[], loopR: number, width = 0, phone = width < 768, room?: Room): Path {
   const pts: Pt[] = []
   const pairs: { from: number; to: number; pts: Pt[] }[] = []
   points.forEach((p, i) => {
@@ -71,6 +72,7 @@ export function samplePath(points: Pt[], loopR: number, width = 0, phone = width
   })
   const { out, at } = curve(pts, phone ? width : 0)
   steady(out)
+  room?.lean(out, pts, at)
   wander(out, Math.min(26, loopR * 0.3), width, phone)
   // the line swells into the first stroke of the logo
   const pen = points[points.length - 1]?.pen
@@ -254,7 +256,8 @@ export interface Line {
   destroy(): void
 }
 
-export function createLine(host: HTMLElement, calm: () => boolean): Line {
+/** `beside`: how to find the room beside the words (room.ts), once that is here. */
+export function createLine(host: HTMLElement, calm: () => boolean, beside?: () => typeof import('./room').roomBeside | undefined): Line {
   const layer = document.createElement('div')
   layer.className = 'way-line'
   layer.setAttribute('aria-hidden', 'true')
@@ -329,12 +332,13 @@ export function createLine(host: HTMLElement, calm: () => boolean): Line {
     const sign = ends && logo ? logo.getBoundingClientRect() : null, seen = sign ? sign.top - box.top + sign.height * 0.6 - low : undefined
 
     // Mostly nothing has moved: the fonts were there already, a page turn is over, a phone's toolbar slid away.
-    const now = JSON.stringify([ratio, width, points], (k, v) => (k > 'w' ? Math.round(v) : v)), room = [vh, end, seen].join() // (x and y to the pixel)
-    if (now === route && room === limits) return
+    const room = phone ? beside?.()?.(host, width, box.height, brush + 12) : undefined
+    const now = JSON.stringify([ratio, width, room?.key, points], (k, v) => (k > 'w' ? Math.round(v) : v)), bounds = [vh, end, seen].join() // (x and y to the pixel)
+    if (now === route && bounds === limits) return
     const eye = window.scrollY - hostTop + vh * EYE
     const first = !line.length, moved = now !== route, behind = Math.max(0, headFor(when.due, eye) - head)
     if (moved) {
-      line = points.length > 1 ? samplePath(points, Math.min(110, width * 0.09), width, phone) : blank(0)
+      line = points.length > 1 ? samplePath(points, Math.min(110, width * 0.09), width, phone, room) : blank(0)
       const { length, y } = line, cuts = cutSheets(line)
       half = new Float64Array(length)
       fat = new Float64Array(length)
@@ -352,7 +356,7 @@ export function createLine(host: HTMLElement, calm: () => boolean): Line {
       if (!length) { clear(old); sheets = []; ends = false; write(null) }
     }
     route = now
-    limits = room
+    limits = bounds
     when = plan(line, STEP, width, vh, end, seen)
     // The pen is where it was: as far behind the reader as before.
     if (moved && !first) head = Math.max(0, headFor(when.due, eye) - behind)

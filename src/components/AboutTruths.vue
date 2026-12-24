@@ -18,6 +18,8 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
 
 <template>
   <section class="truths" data-sky="0.3,0.45" data-tone="night">
+    <span class="truths__way truths__way--over" data-way="0 own" aria-hidden="true" />
+    <span class="truths__way truths__way--edge" data-way="97" aria-hidden="true" />
     <span class="truths__veil" aria-hidden="true" />
     <div class="wrap truths__intro">
       <p class="heading truths__lead" data-reveal="words"><SplitText :text="intro" /></p>
@@ -27,11 +29,13 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
       <span class="truths__way truths__way--in" data-way="87" data-way-s="97" aria-hidden="true" />
       <span
         v-for="(_, i) in truths" :key="i" class="truths__way truths__way--loop" :style="{ '--at': i }"
-        data-way="90.4 loop" data-way-s="97" aria-hidden="true"
+        data-way="90.4 loop" data-way-s="87.6 loop" aria-hidden="true"
       />
-      <span class="truths__way truths__way--out" data-way="94" data-way-s="97" aria-hidden="true" />
+      <span class="truths__way truths__way--out" data-way="94" data-way-s="95.2" aria-hidden="true" />
+      <!-- what sticks to the screen passes every place in the scene: the line keeps to the right of it all the way -->
+      <span class="truths__keep" data-keep aria-hidden="true" />
       <span class="truths__bank" aria-hidden="true" />
-      <div class="truths__stage">
+      <div class="truths__stage" data-keep="off">
         <ol class="wrap truths__list" :aria-label="label">
           <li v-for="(t, i) in truths" :key="i" class="truth poster" :class="voice(t)" :style="{ '--at': i }">
             <SplitText :text="t" />
@@ -50,8 +54,13 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
 .truths__way { position: absolute; left: 0; width: 1px; height: 1px; }
 .truths__way--beside { bottom: 0; }
 .truths__way--in { top: 0; }
+.truths__way--over { left: 26%; top: clamp(2.5rem, 9svh, 5.5rem); }
+@media (min-aspect-ratio: 7/10) { .truths__way--over { left: 42%; } }
+.truths__way--edge { top: calc(clamp(8rem, 24svh, 15rem) - 1rem); }
+@media (min-width: 48rem) { .truths__way--over, .truths__way--edge { display: none; } }
 .truths__way--out { bottom: 2rem; }
 .truths__way--loop { top: calc((var(--at) + 0.35) / var(--n) * 100%); }
+.truths__keep { display: none; position: absolute; inset: 0 14% 45svh 0; }
 .truths__list { display: grid; gap: var(--s-8); list-style: none; padding: 0; }
 .truth { max-width: 92%; }
 .truth--loud { font-size: var(--x-l); line-height: 0.88; letter-spacing: -0.045em; }
@@ -70,6 +79,7 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
   .has-sky[data-motion='full'] .truths__run { height: calc(100svh + var(--n) * var(--slot)); padding: 0; }
   .has-sky[data-motion='full'] .truths__way--loop { top: calc(var(--at) * (var(--slot) + 30svh / var(--n)) + 46svh); }
   .has-sky[data-motion='full'] .truths__way--out { bottom: 30svh; }
+  .has-sky[data-motion='full'] .truths__keep { display: block; }
   /* (What sticks only carries its picture, here and below: Safari paints whatever sticks itself anew in every frame.) */
   .has-sky[data-motion='full'] .truths__stage { position: sticky; top: 0; z-index: 2; height: 100svh; overflow: clip; }
   /* A bank of night behind the words, so they read against the sunrise; clear at the horizon, and under the line. */
@@ -106,6 +116,12 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
     transform-origin: 0 100%;
     transition: transform calc(620ms + var(--up) * 480ms) calc(var(--i) * 18ms + var(--up) * (190ms + var(--i) * 34ms)) var(--ease-out);
   }
+}
+/* phones: the words leave the loops their room, however they break */
+@media (max-width: 47.99rem) {
+  .truth, .has-sky[data-motion='full'] .truth--long { max-width: 67.5vw; font-size: min(var(--x-m), 12svh, 12.2vw); }
+  .truth--loud, .has-sky[data-motion='full'] .truth--loud { font-size: min(var(--x-l), 27svh, 17.5vw); }
+  .has-sky[data-motion='full'] .truth--clear { font-size: min(var(--x-l), 15svh, 12.8vw); }
 }
 @media (min-width: 48rem) {
   .truths__lead { margin-inline-start: 28%; }

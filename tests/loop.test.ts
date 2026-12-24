@@ -110,4 +110,56 @@ describe('the loop', () => {
     expect(sheets().length).toBe(before.length)
     expect(sheets().filter(sheet => before.includes(sheet))).toEqual([])
   })
+
+  /** On a phone the line needs to know how far the words reach (src/light/room.ts, a file that only narrow screens load). */
+  describe('and the file for narrow screens', () => {
+    const line = () => document.querySelector('.way-line')
+    let wide = false
+    const turned: (() => void)[] = []
+    const turn = (to: boolean) => { wide = to; turned.forEach(tell => tell()) }
+    beforeEach(() => {
+      wide = false
+      turned.length = 0
+      vi.stubGlobal('matchMedia', () => ({ get matches() { return wide }, addEventListener: (_: string, tell: () => void) => { turned.push(tell) } }))
+    })
+    afterEach(() => { vi.doUnmock('@/light/room'); vi.resetModules() })
+    /** The light, and what it hears from the file. */
+    const light = async (file: () => object) => {
+      const fetched = vi.fn(file)
+      vi.resetModules()
+      vi.doMock('@/light/room', fetched)
+      return { fetched, ...(await import('@/light')) }
+    }
+    const roomBeside = vi.fn(() => ({ key: 1, lean() {} }))
+
+    it('the first line waits for it, everything else does not', async () => {
+      const { start } = await light(() => ({ roomBeside }))
+      start()
+      expect(line()).toBe(null)
+      expect(document.documentElement.classList.contains('has-sky')).toBe(true)
+      await vi.waitFor(() => expect(line()).not.toBe(null))
+      expect(roomBeside).toHaveBeenCalled()
+      expect(document.querySelectorAll('.way-line').length).toBe(1)
+    })
+
+    it('if it never comes the line is there all the same', async () => {
+      const { start } = await light(() => { throw new Error('offline') })
+      start()
+      await vi.waitFor(() => expect(line()).not.toBe(null))
+    })
+
+    it('a wide window does without it until it becomes a narrow one', async () => {
+      wide = true
+      roomBeside.mockClear()
+      const { start, fetched } = await light(() => ({ roomBeside }))
+      start()
+      const first = line()
+      expect(first).not.toBe(null)
+      ticks(20)
+      expect(fetched).not.toHaveBeenCalled()
+      turn(false)
+      await vi.waitFor(() => expect(roomBeside).toHaveBeenCalled())
+      expect(line()).toBe(first) // the same line, laid out anew: it does not begin again at the top
+    })
+  })
 })

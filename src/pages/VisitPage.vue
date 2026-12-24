@@ -26,8 +26,8 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 
   <!-- When and where: one sentence, as big as the page. -->
   <section id="when-where" class="where ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="when-where-heading">
-    <span class="way way--a" data-way="87" data-way-s="97" aria-hidden="true" />
-    <span class="way way--a2" data-way="95.2" data-way-s="97" aria-hidden="true" />
+    <span class="way way--a" data-way="87" data-way-s="2.4" aria-hidden="true" />
+    <span class="way way--a2" data-way="95.2" data-way-s="2.4" aria-hidden="true" />
     <div class="wrap">
       <div class="where__top">
         <h2 id="when-where-heading" class="heading heading--m">{{ visit.whenWhere.heading }}</h2>
@@ -37,7 +37,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
         <SplitText class="where__join" :text="sentence.gather" />{{ ' ' }}<SplitText class="where__fact red-letter" :text="sentence.time" />
       </p>
       <div class="where__gap" aria-hidden="true">
-        <span class="way way--b" data-way="95" data-way-s="97" />
+        <span class="way way--b" data-way="95" data-way-s="2.4" />
         <span class="way way--b2" data-way="54" data-way-s="44 loop" />
       </div>
       <div class="where__place">
@@ -70,7 +70,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
   </section>
 
   <section id="online" class="online ground" data-tone="morning" aria-labelledby="online-heading">
-    <span class="way way--g" data-way="12" data-way-s="97" aria-hidden="true" />
+    <span class="way way--g" data-way="12" data-way-s="2.4" aria-hidden="true" />
     <div class="wrap">
       <div class="online__in">
         <h2 id="online-heading" class="poster" data-reveal="words"><SplitText :text="visit.online.heading" /></h2>
@@ -78,12 +78,12 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
         <p><RouterLink :to="visit.online.link.to" class="link">{{ visit.online.link.label }} <IconArrow /></RouterLink></p>
       </div>
     </div>
-    <span class="way way--h" data-way="13" data-way-s="97" aria-hidden="true" />
+    <span class="way way--h" data-way="13" data-way-s="2.4" aria-hidden="true" />
   </section>
 
   <section id="questions" class="questions ground ground--torn-end section" data-tone="morning" aria-labelledby="faq-heading">
     <!-- "What is the music like?" -->
-    <span class="way way--i" data-way="82 eighth:0.9" data-way-s="72 quarter:0.9" aria-hidden="true" />
+    <span class="way way--i" data-way="82 eighth:0.9" data-way-s="52 quarter:0.9" aria-hidden="true" />
     <span class="way way--i2" data-way="95" data-way-s="97" aria-hidden="true" />
     <div class="wrap">
       <h2 id="faq-heading" class="poster questions__heading" data-reveal="words"><SplitText :text="visit.faq.heading" /></h2>
@@ -138,10 +138,16 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 @media (max-width: 47.99rem) {
   .where__top .lead, .where__online, .note__text, .online__text { max-width: 92%; }
   .where__gap { height: 10rem; }
+  .way--a { top: calc(var(--s-8) - 1rem); }
   .way--b { top: 0; }
   .way--b2 { top: 24%; }
-  .way--i { top: -3.5rem; }
-  .way--i2 { top: calc(8.8vw + 0.5rem); } /* below the foot of the note, which grows with the page */
+  .way--e { top: calc(var(--s-9) - 1rem); }
+  .way--f { top: calc(100% - var(--s-9)); }
+  .way--g { top: calc(var(--s-9) - 1.5rem); }
+  .way--h { top: calc(100% - var(--s-9) + 0.5rem); }
+  .questions { padding-block-start: calc(var(--s-7) + max(4rem, 12vw)); }
+  .way--i { top: calc(6.8vw - 0.75rem); } /* the note stands in the middle of the gap, and grows with the page */
+  .way--i2 { top: calc(var(--s-7) + max(3rem, 16vw - 1rem)); } /* lower than the foot of the note */
   .questions__list { margin-inline-end: var(--s-3); } /* the marks stand clear of the line */
 }
 @media (min-width: 37.5rem) and (max-width: 47.99rem) { .way--b { top: 2.25rem; } .way--b2 { top: 42%; } } /* past the comma first */

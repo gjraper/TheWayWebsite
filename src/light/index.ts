@@ -41,6 +41,16 @@ export function start(): void {
     wake()
   }, () => {})
 
+  // On a phone the line leans into the room beside the words: a file of its own too, which only narrow screens load. The first line waits for it; if it never comes, the line keeps to the edge.
+  const wide = matchMedia('(min-width: 48rem)')
+  let room: typeof import('./room') | undefined
+  let ready = wide.matches
+  const roomy = () => {
+    if (!wide.matches && !room) void import('./room').then((r) => { room = r }, () => {}).then(() => { if (!ready) { ready = true; begin() } measure() })
+  }
+  wide.addEventListener('change', roomy)
+  roomy()
+
   let line: Line | null = null
   let bands: Band[] = []
   let vh = window.innerHeight
@@ -109,9 +119,12 @@ export function start(): void {
     next()
   }
 
-  function open(covered: boolean) {
+  function begin() {
     line?.destroy()
-    line = createLine(way, isCalm)
+    line = ready ? createLine(way, isCalm, () => room?.roomBeside) : null
+  }
+  function open(covered: boolean) {
+    begin()
     reveals.scan(main, covered)
     measure()
     sky?.jump(dayAt(window.scrollY))

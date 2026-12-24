@@ -20,9 +20,9 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
 
   <!-- The people we stand beside. -->
   <section class="together ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="together-heading">
-    <span class="way way--ground" data-way="78" data-way-s="97" aria-hidden="true" />
+    <span class="way way--ground" data-way="78" data-way-s="66" aria-hidden="true" />
     <figure class="photo" data-scrub="1,0">
-      <span class="way way--behind" data-way="85" data-way-s="90" aria-hidden="true" />
+      <span class="way way--behind" data-way="85" data-way-s="82" aria-hidden="true" />
       <div class="photo__frame over" data-reveal="sweep"><ResponsiveImage :name="page.plate.image" :alt="page.plate.alt" sizes="(min-width: 48rem) 90vw, 125vw" /></div>
       <figcaption class="photo__words ui soft over"><span>{{ page.plate.caption }}</span> <span>{{ page.plate.credit }}</span></figcaption>
     </figure>
@@ -87,7 +87,10 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
   .together__text { padding-block-start: 0.5em; }
 }
 @media (max-width: 47.99rem) {
-  .photo__frame { width: 94%; aspect-ratio: 4 / 5; }
+  .way--ground { top: 1.5rem; }
+  .way--behind { top: calc(100% - 4rem); }
+  .photo__frame { width: auto; margin-inline: var(--gutter); aspect-ratio: 4 / 5; }
+  .photo__words { padding-inline-end: 27%; } /* the line comes out beside them */
   /* the pulpit and the pastor at the keyboard stay in the narrow picture */
   .photo__frame :deep(img) { object-position: 72% 50%; }
 }

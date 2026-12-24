@@ -22,8 +22,8 @@ const next = computed(() => neighbours(route.path).next ?? chapters[0]!)
       <span class="ui next-chapter__label">{{ ui.next }}</span>
       <SplitText class="poster poster--l next-chapter__title" data-reveal="words" :text="next.id === 'home' ? ui.nav.welcome : next.title" />
     </span>
-    <span class="next-chapter__way next-chapter__way--mid" data-way="94" data-way-s="97" aria-hidden="true" />
-    <span class="next-chapter__way next-chapter__way--end" data-way="50" data-way-s="54" aria-hidden="true" />
+    <span class="next-chapter__way next-chapter__way--mid" data-way="94" data-way-s="0 own" aria-hidden="true" />
+    <span class="next-chapter__way next-chapter__way--end" data-way="50" data-way-s="0 own" aria-hidden="true" />
   </RouterLink>
 </template>
 
@@ -45,13 +45,16 @@ const next = computed(() => neighbours(route.path).next ?? chapters[0]!)
 .next-chapter__way { position: absolute; top: 2rem; left: 0; width: 1px; height: 1px; } /* (not at the very edge: the turn before it needs the height) */
 .next-chapter__way--mid { top: 62%; }
 .next-chapter__way--end { top: 86%; }
-/* a low window: past a long title first, then across */
-@media (max-width: 47.99rem) { .next-chapter__way--mid { top: max(62%, 50% + 4.5rem); } }
+/* phones: over the title to the left, down beside it, and under it to the far side */
+@media (max-width: 47.99rem) {
+  .next-chapter__way--mid { left: 2.4%; top: calc(50% - 6.5rem); }
+  .next-chapter__way--end { left: 2.4%; top: calc(50% + 5.5rem); }
+}
 @media (min-width: 48rem) and (max-height: 40rem) { .next-chapter__way--mid { top: 70%; } }
-/* a phone held sideways: a little more ground, or the turn below the title is a sharp point */
-@media (max-height: 30rem) {
+/* a phone held sideways, or a window as wide for its height: down the near side of the title and across below it, with a little more ground, or the turns are sharp points */
+@media (max-height: 30rem), (max-width: 47.99rem) and (min-aspect-ratio: 7/10) {
   .next-chapter { --foot: calc(var(--s-9) + 3rem); padding-block-end: var(--foot); }
-  .next-chapter__way--mid { top: calc(100% - var(--foot) + 0.5rem); }
-  .next-chapter__way--end { top: calc(100% - 3.5rem); }
+  .next-chapter__way--mid { left: 97%; top: calc(100% - var(--foot) + 0.5rem); }
+  .next-chapter__way--end { left: 54%; top: calc(100% - 3.5rem); }
 }
 </style>
