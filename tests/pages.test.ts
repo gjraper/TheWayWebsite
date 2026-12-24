@@ -188,7 +188,8 @@ describe('Plan Your Visit', () => {
     expect(text).toContain(visit.intro)
     for (const s of [visit.whenWhere, visit.firstSunday, visit.online, visit.faq]) expect(text).toContain(s.heading)
     for (const s of [visit.wear, visit.parking, visit.kids, visit.accessibility, visit.online]) {
-      expect(text).toContain(s.heading)
+      // A note without words (accessibility, until somebody has tried the entrance) is not there at all: no heading alone.
+      expect(text.includes(s.heading), s.heading).toBe(s.verses.length > 0)
       for (const v of s.verses) expect(text).toContain(v)
     }
     for (const s of visit.firstSunday.steps) expect(text).toContain(s.text)
@@ -292,6 +293,7 @@ describe('Watch & Listen', () => {
       expect(w.findAll(`a[href="${s.url}"]`).some(a => a.text().includes(s.title))).toBe(true)
     }
     expect(w.find(`a[href="${watch.messages.allVideos.href}"]`).exists()).toBe(true)
+    expect(w.findAll('ol, ul').filter(l => !l.findAll('li').length), 'a list with nothing in it').toEqual([])
   })
   it('formats sermon dates the same in every timezone', async () => {
     const w = await mountPage(WatchPage, '/watch')

@@ -136,7 +136,7 @@ export const docs: Doc[] = [
           },
         ],
       },
-      long('wear', 'What to wear', { max: 400 }), long('parking', 'Parking', { max: 400 }), long('kids', 'Kids', { max: 400 }), long('accessibility', 'Accessibility', { max: 400 }), long('onlineInstead', 'Online instead?', { max: 400 }),
+      long('wear', 'What to wear', { max: 400 }), long('parking', 'Parking', { max: 400 }), long('kids', 'Kids', { max: 400 }), long('accessibility', 'Accessibility', { max: 400, optional: true, help: 'Only what somebody has tried. While this is empty, the page leaves the note out.' }), long('onlineInstead', 'Online instead?', { max: 400 }),
       {
         type: 'list', key: 'questions', label: 'Questions and answers', item: 'question', title: 'q', min: 1, max: 12,
         fields: [text('q', 'Question', { max: 120 }), long('a', 'Answer', { max: 500 })],

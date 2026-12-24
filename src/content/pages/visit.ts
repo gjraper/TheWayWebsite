@@ -9,7 +9,8 @@ interface VisitWords {
   wear: string
   parking: string
   kids: string
-  accessibility: string
+  /** Left out until somebody has tried the entrance. */
+  accessibility?: string
   onlineInstead: string
   questions: { q: string; a: string }[]
 }
@@ -47,7 +48,7 @@ export const visit = {
   wear: { heading: 'What to Wear', verses: [words.wear] },
   parking: { heading: 'Parking', verses: [words.parking] },
   kids: { heading: 'Kids', verses: [words.kids] },
-  accessibility: { heading: 'Accessibility', verses: [words.accessibility] },
+  accessibility: { heading: 'Accessibility', verses: words.accessibility ? [words.accessibility] : [] },
 
   online: {
     heading: 'Online Instead?',

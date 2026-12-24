@@ -36,7 +36,7 @@ pages do not say how they see online giving: before adding a "Give" button, ask 
 
 | | Who | What |
 |---|---|---|
-| 1 | Greg | The new design is live on the public site (merged into `main`), so that the new address opens with it |
+| 1 | Greg | Done on 2026-12-24: the new design is live on the public site (merged into `main`), so that the new address opens with it |
 | 2 | Greg | Buy the domain |
 | 3 | Greg, or Claude in the browser with Greg signed in | Vercel → project **the-way-website** → **Settings → Domains → Add Existing**: enter `www.example.org`, and let it add `example.org` too. Make **www the main one**; the bare name redirects to it (Vercel's own advice) |
 | 4 | the same | Copy the two records Vercel shows into the domain's DNS page: an **A** record for the bare name (`@`) and a **CNAME** for `www`. Use the values on *that* page, they differ per project. Delete any other A or AAAA record the shop put on `@` or `www` ("parking" records) |

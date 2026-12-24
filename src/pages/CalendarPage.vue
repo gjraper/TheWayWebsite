@@ -44,6 +44,9 @@ import IconArrow from '@/components/icons/IconArrow.vue'
 const chapter = chapters.find(c => c.id === 'calendar')!
 usePageMeta(chapter)
 
+/** The legend explains the open dot only while something on the calendar is not confirmed yet. */
+const hasDrafts = events.some(e => e.draft)
+
 /** How many occurrences the Upcoming list (and the Event JSON-LD) shows. */
 const UPCOMING_COUNT = 10
 
@@ -209,7 +212,7 @@ useHead({
           <CalendarMonthKey :year="view.year" :month="view.month" :events="events" />
           <p class="month__legend ui soft">
             <span>{{ calendarPage.month.legend }}</span>
-            <span class="month__draft">{{ calendarPage.upcoming.draftLabel }}</span>
+            <span v-if="hasDrafts" class="month__draft">{{ calendarPage.upcoming.draftLabel }}</span>
           </p>
         </div>
         <span class="spine spine--top" data-way="40 own" data-way-s="20 own" aria-hidden="true" />

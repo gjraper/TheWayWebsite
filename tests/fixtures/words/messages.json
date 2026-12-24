@@ -1,0 +1,17 @@
+{
+  "messages": [
+    {
+      "title": "An Example with a Reading",
+      "date": "2026-11-29",
+      "speaker": "Somebody",
+      "scripture": "Psalm 23",
+      "url": "https://www.facebook.com/thewaypraise/videos/1"
+    },
+    {
+      "title": "An Example without One",
+      "date": "2026-03-01",
+      "speaker": "Somebody Else",
+      "url": "https://www.facebook.com/thewaypraise/videos/2"
+    }
+  ]
+}

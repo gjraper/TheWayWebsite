@@ -5,7 +5,7 @@ import { formatDate } from '@/lib/dates'
 import ExternalLink from './ExternalLink.vue'
 import IconArrow from './icons/IconArrow.vue'
 
-/** Recent messages as a list of titles. The whole row is the link; a stroke of first sun is pulled across it. */
+/** Recent messages as a list of titles (nothing at all while there are none). The whole row is the link; a stroke of first sun is pulled across it. */
 const messages = sermons.map(s => ({
   ...s,
   // Formatted in UTC, so identical on the server and in every browser.
@@ -14,7 +14,7 @@ const messages = sermons.map(s => ({
 </script>
 
 <template>
-  <ol class="messages">
+  <ol v-if="messages.length" class="messages">
     <li v-for="m in messages" :key="m.date + m.title" class="messages__item">
       <h3 class="heading messages__title">{{ m.title }}</h3>
       <div class="ui messages__facts">

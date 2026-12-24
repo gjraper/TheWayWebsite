@@ -13,7 +13,7 @@
       {
         "time": "{early}",
         "title": "Arrive",
-        "text": "Come a few minutes early to find a seat, grab a coffee and say hello. Someone will be glad to welcome you."
+        "text": "Come a few minutes early to find a seat, have something to eat and say hello. Someone will be glad to welcome you."
       },
       {
         "time": "{time}",
@@ -22,23 +22,18 @@
       },
       {
         "title": "The Message",
-        "text": "Our pastor shares a message from the Bible that speaks to everyday life."
-      },
-      {
-        "title": "Prayer",
-        "text": "We close in prayer. If you would like someone to pray with you, just ask."
+        "text": "We hear a message from the Bible that speaks to everyday life."
       },
       {
         "time": "until {end}",
-        "title": "Fellowship",
-        "text": "Stay a while afterwards to meet people and get to know our church family."
+        "title": "Worship",
+        "text": "We finish the way we began, with a little more worship."
       }
     ]
   },
   "wear": "Come as you are. You will see everything from jeans to Sunday best, and you will be welcome in either.",
-  "parking": "There is free parking on site, in a paved lot and a gravel lot. The service is in the main building, the largest one. If it is your first time, let us know and we will help you find your way in.",
+  "parking": "There is free parking on site, in a paved lot and a gravel lot. The service is in the main building, the largest one.",
   "kids": "Children are always welcome in the service with their families. Little ones make a joyful noise, and we love to hear it.",
-  "accessibility": "Our building has a step-free entrance and accessible restrooms. If you need any help getting in or finding a seat, please ask anyone on our welcome team.",
   "onlineInstead": "If you can’t join us in person, you can still worship with us. We stream every service live on Facebook Live, {times}.",
   "questions": [
     {
@@ -47,15 +42,15 @@
     },
     {
       "q": "Do I need to sign up or let you know I am coming?",
-      "a": "No. Just come. If you would like to say hello beforehand, you can send us a message on Facebook."
+      "a": "No, there is no sign-up. Just come."
     },
     {
       "q": "What is the music like?",
-      "a": "Our worship is lively and heartfelt, with a band leading songs that are easy to join in with."
+      "a": "Our worship is lively and heartfelt, with a band and choir leading songs that are easy to join in with."
     },
     {
       "q": "Will I be expected to give?",
-      "a": "Not at all. You are our guest. There is an opportunity to give during the service for those who call The Way their home, but please don’t feel any pressure."
+      "a": "Not at all. You are our guest. We don’t take up an offering during the service. There is a giving box in the building for anyone who would like to give."
     },
     {
       "q": "Can someone pray with me?",
