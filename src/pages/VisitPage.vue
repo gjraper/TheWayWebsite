@@ -18,7 +18,7 @@ const chapter = chapters.find(c => c.id === 'visit')!
 usePageMeta(chapter)
 
 const { sentence } = visit.whenWhere
-const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
+const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility].filter(note => note.verses.length)
 </script>
 
 <template>
@@ -57,7 +57,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility]
 
   <VisitMorning />
 
-  <!-- Four things people ask themselves in the car. -->
+  <!-- What people ask themselves in the car. -->
   <section class="notes ground ground--torn section" data-tone="morning">
     <span class="way way--e" data-way="95" data-way-s="97" aria-hidden="true" />
     <div class="wrap notes__list">

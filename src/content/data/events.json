@@ -1,59 +1,17 @@
 {
   "sunday": {
     "title": "Sunday Worship",
-    "description": "Worship, a message and prayer. All are welcome. Join us in person or on Facebook Live."
+    "description": "Worship and a message. All are welcome. Join us in person or on Facebook Live."
   },
   "events": [
-    {
-      "id": "prayer-night",
-      "title": "Prayer Night",
-      "date": "2026-12-04",
-      "start": "19:00",
-      "end": "20:30",
-      "repeat": {
-        "freq": "monthly",
-        "weekday": 5,
-        "nth": 1
-      },
-      "location": "{address}",
-      "description": "An evening of worship and prayer for our church, our city and one another. Come for all of it or part of it.",
-      "category": "prayer",
-      "draft": true
-    },
-    {
-      "id": "community-meal",
-      "title": "Community Meal",
-      "date": "2026-12-19",
-      "start": "12:00",
-      "end": "14:00",
-      "repeat": {
-        "freq": "monthly",
-        "weekday": 6,
-        "nth": 3
-      },
-      "location": "{address}",
-      "description": "A shared meal for members, neighbours and friends. Bring a dish if you can, or just bring yourself.",
-      "category": "community",
-      "draft": true
-    },
     {
       "id": "christmas-eve-2026",
       "title": "Christmas Eve Service",
       "date": "2026-12-24",
       "start": "17:00",
       "location": "{address}",
-      "description": "Carols, candlelight and the Christmas story. A warm welcome to family and friends.",
+      "description": "A warm welcome to family and friends. Join us in person or on Facebook Live.",
       "category": "special"
-    },
-    {
-      "id": "watch-night-2026",
-      "title": "Watch Night Service",
-      "date": "2026-12-31",
-      "start": "22:00",
-      "location": "{address}",
-      "description": "We see out the old year and welcome the new one in worship and prayer, together.",
-      "category": "special",
-      "draft": true
     }
   ]
 }

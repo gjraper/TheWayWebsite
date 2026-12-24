@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { chapters } from '@/content/chapters'
 import { watch } from '@/content/pages/watch'
+import { sermons } from '@/content/sermons'
 import { site } from '@/content/site'
 import { usePageMeta } from '@/composables/usePageMeta'
 import ChapterOpening from '@/components/ChapterOpening.vue'
@@ -16,6 +17,9 @@ import IconFacebook from '@/components/icons/IconFacebook.vue'
 
 const chapter = chapters.find(c => c.id === 'watch')!
 usePageMeta(chapter)
+
+/** While no message is listed, the way to the videos stands right under the introduction, as a button. */
+const listed = sermons.length > 0
 </script>
 
 <template>
@@ -74,14 +78,16 @@ usePageMeta(chapter)
   </section>
 
   <!-- Daylight: Sunday is over, the messages are still here. -->
-  <section class="again ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="messages-heading">
+  <section class="again ground ground--torn ground--torn-end" :class="{ 'again--bare': !listed }" data-tone="morning" aria-labelledby="messages-heading">
     <span class="way way--in" data-way="45" aria-hidden="true" />
     <span class="way way--d" data-way="2.4" aria-hidden="true" />
     <div class="wrap">
       <h2 id="messages-heading" class="poster again__heading" data-reveal="words"><SplitText :text="watch.messages.heading" /></h2>
       <p class="lead soft again__intro" data-reveal="rise">{{ watch.messages.intro }}</p>
-      <div class="again__list"><span class="way way--intro" data-way="2.4" aria-hidden="true" /><span class="way way--list" data-way="97" aria-hidden="true" /><WatchMessages /></div>
-      <p class="again__all"><ExternalLink :href="watch.messages.allVideos.href" class="link"><IconFacebook /> {{ watch.messages.allVideos.label }}</ExternalLink></p>
+      <div v-if="listed" class="again__list"><span class="way way--intro" data-way="2.4" aria-hidden="true" /><span class="way way--list" data-way="97" aria-hidden="true" /><WatchMessages /></div>
+      <p class="again__all"><ExternalLink :href="watch.messages.allVideos.href" :class="listed ? 'link' : 'button'"><IconFacebook /> {{ watch.messages.allVideos.label }}</ExternalLink></p>
+      <!-- narrow screens, without a list: here the line has room to swing across -->
+      <div v-if="!listed" class="again__gap" aria-hidden="true"><span class="way way--across" data-way="2.4" /></div>
     </div>
     <span class="way way--e" data-way="2.4" data-way-s="97" aria-hidden="true" />
     <span class="way way--f" data-way="66 pair:0.9" data-way-s="70 eighth:0.9" aria-hidden="true" />
@@ -138,6 +144,10 @@ usePageMeta(chapter)
 .way--list { top: 2.5rem; }
 .again__intro { max-width: 26em; margin-block: var(--s-5) var(--s-8); }
 .again__all { margin-block-start: var(--s-7); }
+.again--bare .again__intro { margin-block-end: 0; }
+.again--bare .again__all { margin-block-start: var(--s-6); }
+.again__gap { display: none; position: relative; height: calc(var(--s-8) + 1.5rem); }
+.way--across { top: 0.5rem; }
 .way--in { top: var(--s-5); }
 .way--d { top: var(--s-9); }
 .way--e { top: calc(100% - max(20svh, 8.8vw + 5rem)); }
@@ -164,6 +174,7 @@ usePageMeta(chapter)
   .way--b { top: calc(100% - var(--s-9)); }
   .way--behind { top: 92%; }
   .again__intro { margin-block-end: calc(var(--s-8) + 1.5rem); }
+  .again__gap { display: block; }
 }
 /* (a window that is wide for its height: the turn half-way between the two, and not so far across, or it is a sharp point) */
 @media (max-width: 47.99rem) and (min-aspect-ratio: 7/10) { .way--wide { left: 42%; top: calc(11svh - var(--s-9) / 2 - 0.75rem); } }

@@ -54,14 +54,14 @@ Files are in `src/content/data/` unless another folder is given.
 | The Facebook links | `church.json` | `links.facebook` (also where we stream), `links.facebookVideos` |
 | A page's title, the line under it, what Google shows for it | `visit`, `about`, `calendar`, `watch`, `sister-churches` `.json` | `page.title`, `page.line`, `page.description` |
 | Home: welcome line, "The Heart of Our Community", the two ways to join, "Join Us This Sunday", what Google shows | `home.json` | `welcome`, `heart`, `gather`, `joinUs`, `description` |
-| Plan Your Visit: introduction, first Sunday step by step, what to wear, parking, kids, accessibility, questions | `visit.json` | `intro`, `online`, `firstSunday.steps[]`, `wear`, `parking`, `kids`, `accessibility`, `onlineInstead`, `questions[]` |
+| Plan Your Visit: introduction, first Sunday step by step, what to wear, parking, kids, accessibility, questions | `visit.json` | `intro`, `online`, `firstSunday.steps[]`, `wear`, `parking`, `kids`, `accessibility?` (without it the page leaves that note out), `onlineInstead`, `questions[]` |
 | Our Beliefs, the truths ⚑ | `about.json` | `beliefs` (`opening`, `truthsIntro`, `truths[]`, `closing`). If the number of truths changes, `truthsIntro` says it in words |
 | Our Story, the pastor | `about.json` | `story` |
 | An event on the calendar (add, change, call off a date) | `events.json` | `events[]`: `id` (never rename), `title`, `date`, `start`/`end`, `repeat?`, `until?`, `exceptions?` (dates of a repeating event that are called off), `cancelled?` (the whole event is called off), `location?`, `description?`, `category`, `draft?`. See below |
 | Sunday Worship on the calendar | `events.json` | `sunday`: `title`, `description`, `exceptions?` (Sundays without a service). See below. Time and place are the church facts |
 | Calendar page: introduction, "nothing else is planned", subscribe text | `calendar.json` | `intro`, `empty`, `subscribeHeading`, `subscribeText` |
 | Watch & Listen: "Join Us Live", "Recent Messages" | `watch.json` | `live`, `messages` |
-| The list of recent messages | `messages.json` | `messages[]`: `title`, `date`, `speaker`, `scripture?`, `url` (newest first) |
+| The list of recent messages | `messages.json` | `messages[]`: `title`, `date`, `speaker`, `scripture?`, `url` (newest first). May be empty: the page then only leads to the videos on Facebook |
 | Sister Churches: "Growing Together", "Our Extended Community", the churches | `sister-churches.json` | `together`, `community`, `churches[]`: `name`, `service` (in their own language), `lang` (`en` or `es`), `address?`, `mapsUrl?`, `facebookUrl?` |
 | The church's name, where the calendar file is | `src/content/site.ts` | `site.name`, `site.shortName`, `site.copyrightHolder` |
 | The website's own address, for shared links, search engines and calendar files | `src/content/site.ts` | `site.url`; a domain of the church's own: [DOMAIN.md](DOMAIN.md) |

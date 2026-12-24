@@ -3,9 +3,9 @@
 > Status log. Tick items in the same commit that completes them. `/status` summarises this file.
 > Production is `main` on Vercel; nothing goes there without Greg's explicit OK.
 
-**Current phase:** First Light is on `develop` (asked for by Greg on 2026-12-22), and Vercel shows it on
-a preview link. Production still shows the old site. The previous design, "The Book of The Way", stays
-untouched on `feature/animejs-animations`.
+**Current phase:** First Light is the public website since 2026-12-24 (Greg's yes, that day): https://thewaypraise.vercel.app,
+built from `main`. `develop` shows the next state on a preview link. The design before it, "The Book of The Way", was never
+public; it stays untouched on `feature/animejs-animations`.
 
 ## First Light ([ADR 0007](decisions/0007-first-light.md), [DESIGN.md](DESIGN.md))
 
@@ -28,7 +28,7 @@ untouched on `feature/animejs-animations`.
 - [x] The same on tablets and laptops for readers who have chosen larger text in their browser (18, 20 and 24 px instead of 16) and in zoomed windows: line and layout change at the same width (2026-12-23). Not yet on phones, see "Larger text on a phone"
 - [x] None of its bends comes to a point any more, on phones, tablets and laptops (2026-12-23). From 768 px width there is still a soft knuckle here and there an eighth of the page from the edge, where the tremble begins to go outwards only; the phones' slower change (`wander` in `line.ts`) would smooth it, but moves the line by a few px, so all words would have to be measured again
 - [x] After a graphics reset (a driver that starts anew, a phone that wanted its memory back while the reader was in another app) the line comes back as the sky does. Before, what had stood on the screen stayed away until the reader went a good way off and came back, or opened another page (2026-12-23)
-- [ ] On tablets and laptops the line still leaves the page for a screen or so at a few places down its edge (Plan Your Visit beside the four notes, Watch & Listen beside the messages, Sister Churches under the photograph), on larger phones held sideways for two or three of their low screens. It was so from the beginning. Greg decides whether it should stay in sight there too, as on phones. Tried on paper: `curve(pts, width)` in `samplePath`, for every window, does it on the first two pages and touches no word, but the bends at the edge get squarer
+- [ ] On tablets and laptops the line still leaves the page for a screen or so at a few places down its edge (Plan Your Visit beside the notes, Watch & Listen beside the messages, once there are some, Sister Churches under the photograph), on larger phones held sideways for two or three of their low screens. It was so from the beginning. Greg decides whether it should stay in sight there too, as on phones. Tried on paper: `curve(pts, width)` in `samplePath`, for every window, does it on the first two pages and touches no word, but the bends at the edge get squarer
 - [x] **Under the sky lies North Austin** instead of hills that could be anywhere: downtown on the horizon, the UT Tower and West Campus beside it, trees, low houses and offices before them (Greg chose it from three, 2026-12-23; [ADR 0010](decisions/0010-north-austin-backdrop.md), which also says how to go back to the version without the tower). At night the top of the tower is orange, as after a football game that was won
 - [x] In narrow windows (under 768 px) the city stands between the words of Home's first screen and its first button, no longer behind "Next service", and no chapter's opening cuts through it (2026-12-23)
 - [ ] Remove what the old design left behind: `Colophon`, `CrossRef`, `Plate`, `RedLetter`, `RibbonNav`, `RunningHead`, `TurnCorners`, `Verse` in `src/components/`; `public/images/textures/`; `the-way-ink.png`, `the-way-gilt.png`, `the-way-480.jpg` in `public/images/logo/`; and the guide to the removed animation library, `.agents/skills/animejs/`
@@ -54,20 +54,22 @@ calendar and write blog posts. Asked for by Greg on 2026-12-21.
 - [x] The Desk itself: sign-in, allow-list, editing, review, publish, undo (`desk/`), with a trial mode on this computer
 - [x] Two rounds of review (security, staff use, the website itself) and the findings fixed
 - [ ] **Greg tries it** on this computer: `npm run desk` (DESK.md, "Trying it on this computer")
-- [ ] First Light is live on `main` (the Desk changes files that exist only there)
+- [x] First Light is live on `main` (the Desk changes files that exist only there)
 - [ ] **Greg makes** the Google sign-in, the GitHub key and the second Vercel project (DESK.md, steps 2 to 5)
 - [ ] Trial on the branch `desk-trial` with the real Google and GitHub, then on `main` (DESK.md, step 6)
 - [ ] From then on: bring `main` into `develop` before new work, because the staff's words arrive on `main`
 
 ## Copy to confirm (Greg / pastor)
 
-21 questions are open. They are in `src/content/data/to-confirm.json`; `npm run check:dist` lists them, and
-the Desk shows them on its first screen with "Yes, this is right" and "Change it".
+Greg answered all 21 questions on 2026-12-24, so `src/content/data/to-confirm.json` is empty. New ones go there: `npm run check:dist`
+lists them, and the Desk shows them on its first screen with "Yes, this is right" and "Change it".
 
-- [ ] **Events**: monthly prayer night, community meal, Watch Night: do they happen, when, where? Until confirmed they show "To be confirmed" and stay out of the calendar files. (Greg, 2026-12-23: the Christmas Eve service is at 5pm; there is no midweek Bible study. Still open for Christmas Eve: its description is a guess, when does it end, and is it on Facebook Live as well? Watch & Listen names it as the next service too)
-- [ ] **Plan Your Visit**: arrival time, order of service, children, step-free entrance and restrooms, sign-up, music, giving, prayer after the service
-- [ ] **Recent messages**: all four are placeholders; real titles, dates, speakers and video links
-- [ ] **Watch & Listen**: can people comment and ask for prayer during the stream?
+- [x] **Events**: there is no prayer night, community meal, Watch Night or midweek Bible study; they are off the calendar. The Christmas Eve service is at 5pm and on Facebook Live as well; what it will look like, and when it ends, is left open on purpose
+- [x] **Plan Your Visit**: people come early and there is food (coffee is not mentioned, on purpose); worship, a message, a little more worship; a band and choir; no offering during the service, but a giving box in the building; children stay in the service, there is no separate room for them; no sign-up; the pastor prays with anyone who asks
+- [x] **Watch & Listen**: the whole service is streamed, and recordings stay on Facebook. The site does not invite comments or messages there: whoever would like prayer asks the pastor
+- [ ] **Accessibility note**: off Plan Your Visit until Greg has tried the entrance without steps. Then add `accessibility` to `visit.json` and the note is back; ask about restrooms and parking at the same time
+- [ ] **Recent messages**: the four examples are gone, and the page leads to the videos on Facebook. Real titles, dates, speakers and video links are welcome
+- [ ] **How to reach the pastor**: the site names no phone number and no e-mail address. Greg decides (see "Prayer / contact form" below)
 - [ ] **Google listing for The Way**: Google Maps does not know the church (looked up on 2026-12-22), so "Get Directions" opens the bare address, and its pin stands on the building next door, where 1a Iglesia Apostolica de la Fe en Cristo Jesus meets. Greg's rule: the link leads to the business or stays as it is, never to a bare pin. So the church makes a free Google Business Profile, sets the pin on the main building, and then `address.mapsUrl` in `church.json` becomes the link of that listing. The sister churches keep theirs
 
 ## Carried over from the hand-off
@@ -95,7 +97,6 @@ the Desk shows them on its first screen with "Yes, this is right" and "Change it
    Greg decides on the name, who owns it and where to buy it.
 2. **Contact / prayer form** — do you want one? Which provider, and who receives the messages?
 3. **Online giving** — which provider, if any?
-4. **Going live** — when may First Light replace the old site on `main`?
 
 ---
 

@@ -57,6 +57,13 @@ describe('Calendar page — draft and cancelled events', () => {
   })
   afterEach(() => { vi.useRealTimers() })
 
+  it('explains the open dot under the month', async () => {
+    const router = makeRouter()
+    await router.push('/calendar')
+    const w = mount(CalendarPage, { global: { plugins: [router, createClientHead()] } })
+    expect(w.find('.month__draft').text()).toBe(calendarPage.upcoming.draftLabel)
+  })
+
   it('lists drafts without an "Add to calendar" link, marked as to be confirmed', async () => {
     const router = makeRouter()
     router.push('/calendar')
