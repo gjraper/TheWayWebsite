@@ -25,6 +25,8 @@ export const createApp = ViteSSG(
       // Everything that moves (src/light) is loaded afterwards. If it never arrives, the page is
       // simply the page: nothing waits for it and nothing is hidden for it.
       import('./light').then(m => m.start(), () => {})
+      // On a phone the line waits for this one: asked for only by the light, it would come a round trip later.
+      if (!matchMedia('(min-width: 48rem)').matches) import('./light/room').catch(() => {})
     }, () => {})
   },
   // Take over the pre-rendered page as it stands (the logo may already be written, a question

@@ -178,12 +178,12 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
   /** Units: 0 and 1 the facts that are being shown, 2 chance, 3 whatever is being made. */
   let dice: WebGLTexture | null = null
   const drop = (f: Facts | null) => f?.at.forEach(t => gl.deleteTexture(t))
-  /** The window's height in pixels of the land. */
-  const tall = () => canvas.height * whole() / canvas.clientHeight
+  /** The window's height in pixels of the land. (Asked for only when the size may be another: while one scrolls, the question alone would cost as much as the painting.) */
+  let tall = 0
 
   /** The next row into both pictures. */
   function paint(f: Facts & { row: number }) {
-    const town = f.row === ROWS.length, H = tall(), wide = f.w / H, frame = gl.createFramebuffer()
+    const town = f.row === ROWS.length, H = tall, wide = f.w / H, frame = gl.createFramebuffer()
     const { z, air } = ROWS[f.row] ?? { z: 0.03, air: 0 }
     // Only as much as it can cover: down to where the next row begins, up to its highest roof.
     const from = Math.max(0, Math.floor((FAR - z / 0.735) * H)), to = town ? f.h : Math.ceil((FAR - z * 0.28) * H)
@@ -220,7 +220,8 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
 
   const land: Land = {
     resize(scale) {
-      const w = Math.max(2, Math.round(canvas.clientWidth * scale)), h = Math.max(2, Math.round(canvas.clientHeight * scale))
+      const w = Math.max(2, Math.round(canvas.clientWidth * scale)), high = canvas.clientHeight, h = Math.max(2, Math.round(high * scale))
+      tall = h * whole() / high
       if (canvas.width === w && canvas.height === h) return
       canvas.width = w
       canvas.height = h
@@ -245,7 +246,7 @@ export function createLand(canvas: HTMLCanvasElement, whole: () => number, live:
         facts.at.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t) })
         pass.unit('b', 1)
         pass.unit('z', 2)
-        pass.set('r', w, tall(), h)
+        pass.set('r', w, tall, h)
         pass.set('d', day)
         for (const [name, v] of Object.entries(landOf(day))) pass.set(name, ...v)
         pass.draw()
