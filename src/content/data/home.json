@@ -1,0 +1,22 @@
+{
+  "welcome": "All are welcome here.",
+  "heart": {
+    "heading": "The Heart of Our Community",
+    "who": "The Way Praise and Worship is more than just a place to gather on Sundays. It is a vibrant community dedicated to the pursuit of authentic faith and purposeful living.",
+    "path": "We believe that every story matters and everyone has a unique path to follow.",
+    "quote": "Your best life begins with your current life. We are here to walk that path with you, one step at a time."
+  },
+  "gather": {
+    "heading": "Attend in-person or join us online",
+    "intro": "We gather every Sunday at {time} — all are welcome.",
+    "inPersonTitle": "In-Person",
+    "inPersonText": "Join us on {times}",
+    "onlineTitle": "Church Online",
+    "onlineText": "Watch with our online community {times}"
+  },
+  "joinUs": {
+    "heading": "Join Us This Sunday",
+    "text": "We would love to have you join our community. Whether in-person or online, your presence is welcome here."
+  },
+  "description": "Welcome to The Way Praise and Worship. Join us for worship services, community and spiritual growth in Austin, TX — {times}, in person or online."
+}

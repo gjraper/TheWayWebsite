@@ -1,0 +1,138 @@
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+
+/* Scroll-driven custom properties (set by src/light/reveal.ts). */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--night);
+  scrollbar-gutter: stable;
+  scrollbar-color: color-mix(in oklab, var(--light-soft) 50%, var(--night)) var(--night);
+}
+
+body {
+  position: relative; /* the line lies in it, from the top of the page to its end */
+  min-height: 100dvh;
+  overflow-x: clip;
+  font-family: var(--font-body);
+  font-size: var(--t-m);
+  line-height: 1.55;
+  color: var(--light);
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- The sky ---------------------------------------------------------------
+   A fixed gradient is always there (no JavaScript, no WebGL); the living sky
+   (canvas.sky, src/light/sky.ts) fades in over it, with its horizon at the same
+   height (--horizon), so that nothing jumps. Both are fixed layers of
+   their own, so scrolling never repaints them. They come first in the page and
+   #way after them: never put them below it with a negative z-index, or Safari
+   keeps three copies of the whole page (ARCHITECTURE.md §4, "Layers"). */
+body::before, .sky {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: var(--sky);
+  pointer-events: none;
+}
+body::before {
+  background: linear-gradient(var(--night) 0%, var(--night-2) 38%, var(--night-3) 65.5%, color-mix(in oklab, var(--dawn) 55%, var(--night-3)) calc(var(--horizon) * 100% - 0.1%), color-mix(in oklab, var(--dawn) 14%, var(--night)) calc(var(--horizon) * 100% + 0.1%), var(--night) 88%);
+}
+/* (They only ever fade in: a canvas that goes has lost its picture, and is white.) */
+.sky { opacity: 0; }
+.has-sky .sky[data-up] { opacity: 1; transition: opacity 1.2s linear; }
+/* The land under it (src/light/land.ts): the lowest third, up to two pixels for one of the page. (4 px are whole pixels at 100, 125, 150, 175 and 200 %: a canvas with a fraction of one is stretched and gets soft.) */
+.land { position: fixed; inset: var(--sky) 0 auto; z-index: 0; width: 100%; height: calc(var(--sky) * 0.34); transform: translateY(-100%); opacity: 0; pointer-events: none; }
+@supports (height: round(1px, 1px)) { .land { height: round(var(--sky) * 0.34, 4px); } }
+.has-sky.has-land .land { opacity: 1; transition: opacity 0.8s linear; } /* never without the living sky: by day it would stand under the night of the gradient */
+/* Under the living sky, once it is there, nobody sees the gradient: one picture of the window less to keep. */
+body:has(> #app > .sky[data-up])::before { visibility: hidden; transition: visibility 0s 1.2s; }
+/* Without the living sky, morning skies are painted by the section itself. */
+html:not(.has-sky) [data-sky][data-tone='morning'] {
+  background: linear-gradient(color-mix(in oklab, var(--night-3) 25%, var(--morning)) 0%, var(--morning) 100%);
+}
+
+/* --- The page turn --- */
+.wipe { position: fixed; inset: 0; z-index: 60; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+.is-turning .wipe { pointer-events: auto; }
+
+img, picture, svg, canvas { display: block; max-width: 100%; }
+img { height: auto; }
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  transition: text-decoration-color var(--dur-1), color var(--dur-1);
+}
+a:hover { text-decoration-color: currentColor; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 2px; }
+h1:focus-visible { outline: none; }
+
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+::selection { background: var(--gold); color: var(--ink); }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s-4);
+  top: -6rem;
+  z-index: 100;
+  padding: var(--s-3) var(--s-5);
+  background: var(--light);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--t-s);
+}
+.skip-link:focus { top: var(--s-4); }
+
+/* The page behind the open menu stays where it was. */
+html:has(.menu[open]) { overflow: hidden; }
+/* Tabbing backwards never leaves the focused thing under the bar. */
+html { scroll-padding-top: calc(var(--nav-h) + var(--s-4)); }
+/* Controls that need JavaScript are not offered without it (the inline script sets data-motion). */
+html:not([data-motion]) :is(.motion-toggle, .month__controls) { display: none; }
+
+/* --- On paper: ink on white, nothing missing, no empty sheets --- */
+@media print {
+  .sky, .land, .wipe, .way-line, .bar, .menu, .next-chapter, .motion-toggle, .month__controls { display: none !important; }
+  *, *::before, *::after { background: none !important; box-shadow: none !important; }
+  body { color: var(--ink); font-size: 11pt; }
+  [data-tone] {
+    --bg: transparent;
+    --bg-raised: transparent;
+    --fg: var(--ink);
+    --fg-soft: var(--ink-soft);
+    --accent: var(--red-letter);
+  }
+  main > *, main section, main li, main div, .site-footer { min-height: 0 !important; }
+  main > *, main > * > section, .site-footer { padding-block: 1.2rem !important; }
+  main > * + *, main section + section { margin-block: 0 !important; }
+  .poster, .heading { font-size: 22pt !important; line-height: 1.1 !important; }
+  .lead { font-size: 12pt !important; }
+  .button { color: var(--ink) !important; border: 1px solid; min-height: 0; }
+  main img { max-height: 9cm; width: auto; }
+  [data-ink] .w > span { opacity: 1 !important; }
+  details::details-content { content-visibility: visible !important; block-size: auto !important; height: auto !important; opacity: 1 !important; }
+  li, figure, blockquote, details { break-inside: avoid; }
+  main li { padding-block: 0.4rem; }
+  main > :last-child, .site-footer { margin-block: 0 !important; }
+  h2, h3 { break-after: avoid; }
+  .logo { width: 5cm !important; filter: brightness(0); }
+  .site-footer__top { gap: 1rem !important; }
+  .site-footer__base { margin-block-start: 1rem !important; }
+}

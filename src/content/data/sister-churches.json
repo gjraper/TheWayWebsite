@@ -1,0 +1,32 @@
+{
+  "page": {
+    "title": "Sister Churches",
+    "description": "Learn about our sister churches and our extended community of faith across Austin."
+  },
+  "together": {
+    "heading": "Growing Together",
+    "text": "Our faith extends beyond our own doors. We are proud to stand alongside our sister churches, sharing a common mission to serve and grow together in the heart of Austin.",
+    "quote": "Different voices, one spirit. We are unified by our shared pursuit of truth and community."
+  },
+  "community": {
+    "heading": "Our Extended Community",
+    "intro": "United in faith, growing together."
+  },
+  "churches": [
+    {
+      "name": "1a Iglesia Apostolica de la Fe en Cristo Jesus",
+      "service": "Únete a nosotros los domingos a las 12pm",
+      "lang": "es",
+      "address": "{address}",
+      "mapsUrl": "https://maps.app.goo.gl/aGM31CTC6gNRK8uFA"
+    },
+    {
+      "name": "New Wine Prayer Ministry International",
+      "service": "Join us on Sundays at 10am",
+      "lang": "en",
+      "address": "{address}",
+      "mapsUrl": "https://maps.app.goo.gl/FmkVEZk5YENj8SJJ7",
+      "facebookUrl": "https://www.facebook.com/NewwineprayerministryINT/"
+    }
+  ]
+}

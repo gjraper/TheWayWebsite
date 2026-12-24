@@ -1,0 +1,17 @@
+{
+  "sunday": {
+    "title": "Sunday Worship",
+    "description": "Worship and a message. All are welcome. Join us in person or on Facebook Live."
+  },
+  "events": [
+    {
+      "id": "christmas-eve-2026",
+      "title": "Christmas Eve Service",
+      "date": "2026-12-24",
+      "start": "17:00",
+      "location": "{address}",
+      "description": "A warm welcome to family and friends. Join us in person or on Facebook Live.",
+      "category": "special"
+    }
+  ]
+}

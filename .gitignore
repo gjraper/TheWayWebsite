@@ -1,1 +1,16 @@
-.DS_Store  
+.DS_Store
+node_modules/
+dist/
+.vite-ssg-temp/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.vercel/
+test-results/
+playwright-report/
+.verify/
+# Scratch folders and Greg's screenshots — never commit
+_to_delete/
+Claude outputs/
