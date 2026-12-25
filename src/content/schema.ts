@@ -66,12 +66,13 @@ const text = (key: string, label: string, more: Partial<Extract<Field, { type: '
 const long = (key: string, label: string, more: Partial<Extract<Field, { type: 'long' }>> = {}): Field => ({ type: 'long', key, label, max: 700, tokens: true, ...more })
 const BELIEFS = 'What the church believes. Please agree changes here with the pastor first.'
 
-/** Title in the menu, search description and opening line of a page. */
+/** Title in the menu, opening line, and what search results show of a page. */
 const page = (line = true): Field => ({
   type: 'group', key: 'page', label: 'The page itself',
   fields: [
     text('title', 'Title', { max: 40, help: 'Large at the top of the page, and in the menu.' }),
     ...(line ? [text('line', 'Line under the title', { max: 120, optional: true })] : []),
+    text('search', 'Title for Google', { max: 60, optional: true, tokens: true, help: 'The headline in search results and the name of the browser tab, before the church’s name. Say what people look for, best in fewer than 30 letters: the name needs the other half of the room. Empty: the title above.' }),
     long('description', 'Description for Google', { max: 200, help: 'Shown in search results. Visitors do not see it on the page.' }),
   ],
 })
@@ -87,7 +88,7 @@ export const docs: Doc[] = [
         ],
       },
       {
-        type: 'group', key: 'address', label: 'Address', fields: [
+        type: 'group', key: 'address', label: 'Address', help: 'After a move, also rewrite the questions about the way, the bus and the service in Spanish on Plan Your Visit.', fields: [
           text('street', 'Street', { max: 60 }), text('city', 'City', { max: 40 }), text('region', 'State', { max: 2 }), text('postalCode', 'ZIP code', { max: 10 }),
           { type: 'url', key: 'mapsUrl', label: 'Map link', hosts: MAPS, help: 'In Google Maps: Share, then Copy link.' },
         ],
@@ -176,7 +177,7 @@ export const docs: Doc[] = [
       type: 'list', key: 'messages', label: 'Messages', item: 'message', title: 'title', max: 60, fields: [
         text('title', 'Title', { max: 90 }), { type: 'date', key: 'date', label: 'Sunday it was given' }, text('speaker', 'Speaker', { max: 60 }),
         text('scripture', 'Bible reading', { max: 60, optional: true, help: 'For example Psalm 23.' }),
-        { type: 'url', key: 'url', label: 'Link to the video', hosts: VIDEO, help: 'Open the video on Facebook, then Share, then Copy link.' },
+        { type: 'url', key: 'url', label: 'Link to the video', hosts: VIDEO, help: 'Only a video that stays: Facebook deletes live recordings after 30 days. Upload the message as an ordinary video first, then Share, then Copy link.' },
       ],
     }],
   },
@@ -205,7 +206,7 @@ export const docs: Doc[] = [
           { type: 'repeat', key: 'repeat', label: 'Repeats', optional: true },
           { type: 'date', key: 'until', label: 'Last date', optional: true }, { type: 'dates', key: 'exceptions', label: 'Dates it does not take place', optional: true, help: 'The website shows these dates as cancelled.' },
           text('location', 'Place', { max: 120, optional: true, tokens: true, help: 'Leave as {address} for the church.' }),
-          { type: 'switch', key: 'online', label: 'Also on Facebook Live', optional: true, help: 'People’s calendars and search engines then get the link to our Facebook page.' },
+          { type: 'switch', key: 'online', label: 'Also on Facebook Live', optional: true, help: 'People’s calendars then get the link to our Facebook page.' },
           long('description', 'Description', { max: 400, optional: true }),
           {
             type: 'choice', key: 'category', label: 'Kind', help: 'A “Special service” or “Worship” on one day, confirmed and with a start time, is named as the next service on every page when its turn comes. Keep its name short: about 30 letters.', options: [

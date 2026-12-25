@@ -11,6 +11,7 @@ import { calendarPage } from '@/content/pages/calendar'
 import { events } from '@/content/events'
 import { site } from '@/content/site'
 import { addMonths, formatMonth, icsPath, parseDate, upcoming } from '@/lib/calendar'
+import { heard } from './heard'
 
 // A calendar of our own, so that a change to the real one never breaks these tests.
 vi.mock('@/content/data/events.json', () => import('./fixtures/words/events.json'))
@@ -65,8 +66,10 @@ describe('Calendar page (client)', () => {
     expect(w.text()).toContain(calendarPage.intro)
     const table = w.find('table')
     expect(table.attributes('aria-labelledby')).toBe('month-heading')
-    expect(w.find('#month-heading').text()).toBe(buildMonth)
-    expect(table.findAll('thead th[scope="col"]').map(th => th.text())).toEqual([...calendarPage.weekdays.short])
+    expect(heard(w.find('#month-heading').element)).toBe(buildMonth)
+    const days = table.findAll('thead th[scope="col"]')
+    expect(days.map(th => th.find('[aria-hidden="true"]').text())).toEqual([...calendarPage.weekdays.short])
+    expect(days.map(th => heard(th.element))).toEqual([...calendarPage.weekdays.long])
     expect(table.findAll('tbody tr')).toHaveLength(6)
     for (const tr of table.findAll('tbody tr')) expect(tr.findAll('td')).toHaveLength(7)
   })
@@ -107,14 +110,14 @@ describe('Calendar page (client)', () => {
     const next = addMonths(BUILD.year, BUILD.month, 1)
     const prev = addMonths(BUILD.year, BUILD.month, -1)
     await w.find(`button[aria-label="${calendarPage.month.nextLabel}"]`).trigger('click')
-    expect(w.find('#month-heading').text()).toBe(formatMonth(next.year, next.month))
+    expect(heard(w.find('#month-heading').element)).toBe(formatMonth(next.year, next.month))
     expect(w.findAll('tbody tr')).toHaveLength(6)
     await w.find(`button[aria-label="${calendarPage.month.prevLabel}"]`).trigger('click')
     await w.find(`button[aria-label="${calendarPage.month.prevLabel}"]`).trigger('click')
-    expect(w.find('#month-heading').text()).toBe(formatMonth(prev.year, prev.month))
+    expect(heard(w.find('#month-heading').element)).toBe(formatMonth(prev.year, prev.month))
     const todayButton = w.findAll('button').find(b => b.text() === calendarPage.month.todayLabel)!
     await todayButton.trigger('click')
-    expect(w.find('#month-heading').text()).toBe(buildMonth)
+    expect(heard(w.find('#month-heading').element)).toBe(buildMonth)
   })
 
   it('plays the turn of the month only after the reader turns it', async () => {
@@ -130,7 +133,7 @@ describe('Calendar page (client)', () => {
     expect(w.find('.month__bar').classes()).toContain('is-turned')
     expect(w.find('table').classes()).toContain('month-grid--ripple')
     const leaving = w.find('.month__title--leaving')
-    expect(leaving.text()).toBe(buildMonth)
+    expect(leaving.find('[aria-hidden="true"]').text()).toBe(buildMonth)
     expect(leaving.attributes('aria-hidden')).toBe('true')
     await leaving.trigger('animationend')
     expect(w.find('.month__title--leaving').exists()).toBe(false)
@@ -155,12 +158,14 @@ describe('Calendar page (client)', () => {
     const items = w.findAll('.upcoming__item')
     const expected = upcoming(events, __BUILD_DATE__, 10)
     expect(items).toHaveLength(expected.length)
-    const sunday = items.find(i => i.find('h3').text() === 'Sunday Worship')!
+    const sunday = items.find(i => i.find('h3').text().startsWith('Sunday Worship'))!
     expect(sunday).toBeTruthy()
     expect(sunday.text()).toContain('9:00 – 10:30 am')
     const add = sunday.find('a.upcoming__add')
     expect(add.attributes('href')).toBe(icsPath('sunday-worship'))
-    expect(add.text()).toContain(calendarPage.upcoming.addLabel)
+    // The date belongs to the title, and the link says that it saves every Sunday, not this one.
+    expect(heard(sunday.find('h3').element)).toMatch(/^Sunday Worship, Sunday, \w+ \d+/)
+    expect(heard(add.element)).toBe(`${calendarPage.upcoming.addLabel}: Sunday Worship, every Sunday`)
   })
 
   it('offers the https feed, and a webcal:// link once mounted', async () => {
@@ -189,24 +194,8 @@ describe('Calendar page (server render + hydration)', () => {
     expect(text).toContain(site.service.timeLabel)
   })
 
-  it('adds valid Event JSON-LD for at most 10 upcoming occurrences', async () => {
-    const { headTags } = await renderServer()
-    const m = /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(headTags)
-    expect(m).toBeTruthy()
-    const data = JSON.parse(m![1]!) as Array<Record<string, any>> // eslint-disable-line @typescript-eslint/no-explicit-any -- parsed JSON
-    expect(Array.isArray(data)).toBe(true)
-    expect(data.length).toBeGreaterThan(0)
-    expect(data.length).toBeLessThanOrEqual(10)
-    const sunday = data.find(e => e.name === 'Sunday Worship')!
-    expect(sunday['@type']).toBe('Event')
-    expect(sunday['@context']).toBe('https://schema.org')
-    expect(sunday.startDate).toMatch(/^\d{4}-\d{2}-\d{2}T09:00:00-0[56]:00$/)
-    expect(sunday.endDate).toMatch(/T10:30:00-0[56]:00$/)
-    // In the building and on Facebook Live, so both are given.
-    expect(sunday.eventAttendanceMode).toBe('https://schema.org/MixedEventAttendanceMode')
-    expect(sunday.eventStatus).toBe('https://schema.org/EventScheduled')
-    expect(sunday.location[1]).toEqual({ '@type': 'VirtualLocation', url: site.service.online.url })
-    expect(sunday.location[0].address).toMatchObject({ '@type': 'PostalAddress', streetAddress: '11010 Georgian Dr', postalCode: '78753' })
+  it('tells search engines nothing about single services: Google takes that only from a page about one event', async () => {
+    expect((await renderServer()).headTags).not.toContain('ld+json')
   })
 
   it('hydrates without mismatches, then switches to the visitor’s month', async () => {
@@ -232,7 +221,7 @@ describe('Calendar page (server render + hydration)', () => {
 
     const messages = [...warn.mock.calls, ...error.mock.calls].map(c => c.map(String).join(' '))
     expect(messages.filter(m => /hydrat|mismatch/i.test(m))).toEqual([])
-    expect(container.querySelector('#month-heading')?.textContent).toBe('June 2030')
+    expect(heard(container.querySelector('#month-heading')!)).toBe('June 2030')
     expect(container.querySelector('a[href^="webcal://"]')).not.toBeNull()
     app.unmount()
     container.remove()

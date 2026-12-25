@@ -44,7 +44,7 @@ To play without touching the real words, let it work on a copy of this folder:
 | They can | They cannot |
 |---|---|
 | The words on every page, within a sensible length | The design, the photographs on the pages, the menu order |
-| The service time, address, map and Facebook links; these change on every page and in the calendar at once | The day: Sunday is part of too many sentences |
+| The service time, address, map and Facebook links; these change on every page and in the calendar at once (what describes the place, such as the way by bus, is rewritten by hand) | The day: Sunday is part of too many sentences |
 | Events: once, weekly or monthly; cancel one date or a whole event; "not confirmed yet" | Add or remove a page |
 | Recent messages, sister churches, questions and answers | Anything else in the code |
 | Blog posts with one photograph each; change them or take them down | Use HTML, or place pictures inside the text |

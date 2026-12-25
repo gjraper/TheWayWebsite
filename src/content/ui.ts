@@ -9,7 +9,7 @@ export const ui = {
     home: 'The Way, home',
     menu: 'Menu',
     close: 'Close',
-    menuTitle: 'Contents',
+    menuTitle: 'Menu',
     welcome: 'Welcome',
     /** Read out only: the list of pages on Home. The one in the footer is called “Chapters”, and two of one name could not be told apart. */
     others: 'Other pages',

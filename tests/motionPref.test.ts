@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isCalm, motion, onMotionChange, setMotion, syncMotion } from '@/composables/motionPref'
+import { followSystem, isCalm, motion, onMotionChange, setMotion, syncMotion } from '@/composables/motionPref'
 
 afterEach(() => { vi.restoreAllMocks(); localStorage.clear(); delete document.documentElement.dataset.motion })
 
@@ -23,6 +23,21 @@ describe('motion preference', () => {
     off()
     setMotion('calm')
     expect(heard).toEqual(['calm', 'full'])
+  })
+
+  it('follows the system while the page is open, stores nothing for it, and the choice made here wins', () => {
+    let change: (e: { matches: boolean }) => void = () => {}
+    vi.stubGlobal('matchMedia', () => ({ addEventListener: (_: string, cb: typeof change) => { change = cb } }))
+    document.documentElement.dataset.motion = 'full'
+    followSystem()
+    change({ matches: true })
+    expect([isCalm(), motion.value, localStorage.getItem('tw-motion')]).toEqual([true, 'calm', null])
+    change({ matches: false })
+    expect([isCalm(), localStorage.getItem('tw-motion')]).toEqual([false, null])
+    setMotion('full')
+    change({ matches: true })
+    expect(isCalm()).toBe(false)
+    vi.unstubAllGlobals()
   })
 
   it('works when storage is blocked', () => {

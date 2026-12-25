@@ -2,7 +2,8 @@
   "page": {
     "title": "Calendar",
     "line": "The days and seasons of our life together.",
-    "description": "Upcoming services and events at The Way Praise and Worship in Austin, TX. Add them to your calendar or subscribe to stay up to date."
+    "search": "Church Calendar and Services",
+    "description": "Sunday worship at {time} at The Way Praise and Worship in north Austin, and special services once they are planned. Add a date to your phone or subscribe."
   },
   "intro": "Sunday worship is the heart of our week. Here is what is coming up at The Way. Everyone is welcome at every gathering.",
   "empty": "Nothing else is on the calendar just yet. We gather {times}, and we would love to see you there.",

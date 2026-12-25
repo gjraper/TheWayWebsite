@@ -54,7 +54,7 @@ beforeEach(async () => {
   log.length = 0
   setMotion('full')
   window.history.replaceState(null, '', '/')
-  const page = (name: string) => ({ template: `<h1 id="page-title" tabindex="-1">${name}</h1><p id="part">…</p>` })
+  const page = (name: string) => ({ template: `<h1 id="page-title" tabindex="-1">${name}</h1><a id="on" href="/">on</a><p id="part">…</p>` })
   router = createRouter({
     history: createWebHistory(),
     scrollBehavior: placePage,
@@ -308,6 +308,21 @@ describe('page turn', () => {
       expect(window.scrollY).toBe(0)
       expect(places).toEqual([0, 0, 1500, 700, 300, 0])
       expectClear()
+    })
+
+    it('take the focus to the link the reader left by, also within one page', async () => {
+      const at = (path: string, id: string) => vi.waitFor(async () => {
+        await playOut()
+        expect(router.currentRoute.value.fullPath).toBe(path)
+        expect(document.activeElement?.id).toBe(id)
+      })
+      const press = () => document.getElementById('on')!.focus()
+      press(); await go('/#part'); await at('/#part', 'part')
+      press(); await go('/visit'); await at('/visit', 'page-title')
+      router.go(-1); await at('/#part', 'on')
+      document.getElementById('part')!.focus()
+      router.go(-1); await at('/', 'on')
+      router.go(1); await at('/#part', 'part')
     })
 
     it('the same page twice has two places', async () => {

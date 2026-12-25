@@ -55,18 +55,21 @@ const dialog = ref<HTMLDialogElement | null>(null)
 const open = ref(false)
 const show = () => { dialog.value?.showModal(); open.value = true }
 const close = () => dialog.value?.close()
-watch(() => route.path, () => { if (open.value) close() })
+watch(() => route.path, close) // (also when the browser opened it, before the scripts ran)
 </script>
 
 <template>
   <header class="bar" :class="{ 'is-away': away, 'is-solid': solid }" :data-tone="tone">
+    <!-- Shown when a keyboard reaches it. The other two switches stand at the foot of the page and in the menu: a long way through moving pages for whoever cannot bear them. -->
+    <MotionToggle class="skip-link" data-tone="morning" />
     <RouterLink to="/" class="bar__logo" :aria-label="ui.nav.home"><span class="bar__mark" /></RouterLink>
     <nav class="bar__links ui" :aria-label="ui.nav.label">
       <RouterLink v-for="c in links" :key="c.id" :to="c.path" class="bar__link" :aria-current="chapters[current]?.id === c.id ? 'page' : undefined">
         {{ c.title }}
       </RouterLink>
     </nav>
-    <button type="button" class="bar__menu ui" :aria-expanded="open" aria-haspopup="dialog" aria-controls="menu" @click="show">
+    <!-- command: today's browsers open and close the menu by themselves while the scripts are still on their way, or if they never come (.prevent: once they are here, not both) -->
+    <button type="button" class="bar__menu ui" command="show-modal" commandfor="menu" :aria-expanded="open" aria-haspopup="dialog" aria-controls="menu" @click.prevent="show">
       {{ ui.nav.menu }}<span class="bar__stroke" aria-hidden="true" />
     </button>
   </header>
@@ -75,7 +78,7 @@ watch(() => route.path, () => { if (open.value) close() })
     <div class="menu__top">
       <h2 id="menu-title" class="visually-hidden">{{ ui.nav.menuTitle }}</h2>
       <span class="bar__mark" aria-hidden="true" />
-      <button type="button" class="bar__menu bar__menu--close ui" @click="close">{{ ui.nav.close }}</button>
+      <button type="button" class="bar__menu bar__menu--close ui" command="close" commandfor="menu" @click.prevent="close">{{ ui.nav.close }}</button>
     </div>
     <ol class="menu__list">
       <li v-for="(c, i) in chapters" :key="c.id" :style="{ '--i': i }">
@@ -118,11 +121,12 @@ watch(() => route.path, () => { if (open.value) close() })
   transition: opacity var(--dur-1), background-color var(--dur-1);
 }
 .bar.is-solid::before { opacity: 0.95; }
-.bar.is-away:not(:focus-within) { transform: translateY(-102%); }
+/* It stays for whoever goes through it by keyboard; not for a mouse or a finger that only left the focus there (Back, the closed menu). */
+.bar.is-away:not(:has(:focus-visible)) { transform: translateY(-102%); }
 .bar__logo { flex: none; display: grid; place-items: center start; min-width: var(--touch); min-height: var(--touch); }
 .bar__mark {
   display: block;
-  width: 5.1rem;
+  width: min(5.1rem, 26vw); /* (in very large text it leaves room for the word Menu) */
   aspect-ratio: 900 / 548;
   background: currentColor;
   mask: url('/images/logo/the-way.svg') 50% 50% / contain no-repeat;
@@ -135,7 +139,7 @@ watch(() => route.path, () => { if (open.value) close() })
   inset-inline: -0.2em -0.4em;
   bottom: 0.45rem;
   height: 0.4rem;
-  background: var(--dawn);
+  background: var(--mark);
   mask: var(--brush-rule) 0 50% / 100% 100% no-repeat;
   transform: scaleX(0);
   transform-origin: 0 50%;
@@ -146,13 +150,14 @@ watch(() => route.path, () => { if (open.value) close() })
   display: inline-flex;
   align-items: center;
   gap: 0.75em;
+  min-width: 0; /* (very large reader font sizes: the word stays, its stroke gets shorter) */
   min-height: var(--touch);
   padding-inline: var(--s-2);
   margin-inline-end: calc(-1 * var(--s-2));
   font-size: var(--t-ui);
   font-weight: 600;
 }
-.bar__stroke { width: 2.1rem; height: 0.5rem; background: var(--dawn); mask: var(--brush-rule) 0 50% / 100% 100% no-repeat; }
+.bar__stroke { flex: 0 1 auto; width: 2.1rem; height: 0.5rem; background: var(--dawn); mask: var(--brush-rule) 0 50% / 100% 100% no-repeat; }
 @media (min-width: 60rem) {
   .bar__links { display: flex; }
   .bar__menu:not(.bar__menu--close) { display: none; }
@@ -198,6 +203,11 @@ watch(() => route.path, () => { if (open.value) close() })
 html:not([data-motion]) .bar__menu { display: none; }
 html:not([data-motion]) .bar__links { display: flex; min-width: 0; overflow-x: auto; white-space: nowrap; }
 .menu__foot a { display: inline-block; padding-block: 0.75em; }
+@media (forced-colors: active) {
+  .bar__mark { background: CanvasText; }
+  .bar::before { background: Canvas; opacity: 1; }
+  .bar__stroke, .bar__link::after, .menu__item::after { background: CanvasText; }
+}
 [data-motion='full'] .menu[open] { animation: menu-down 0.65s var(--ease-out); }
 [data-motion='full'] .menu[open] li { animation: menu-item 0.85s calc(140ms + var(--i) * 55ms) var(--ease-out) backwards; }
 @keyframes menu-down { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }

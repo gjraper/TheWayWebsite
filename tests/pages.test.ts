@@ -200,49 +200,72 @@ describe('Plan Your Visit', () => {
     expect(steps.map(s => s.find('h3').text())).toEqual(visit.firstSunday.steps.map(s => s.title))
     visit.firstSunday.steps.forEach((s, i) => { if (s.time) expect(read(steps[i]!)).toContain(s.time) })
   })
-  it.each([5, 12, 40, 1500])('shows every step by the time it is read, at %i px a frame', async (speed) => {
-    // As much of a browser as this needs: a screen 800 px high, and an observer that calls when a step comes into its field or leaves it.
-    const SCREEN = 800, STEP = 460
-    let scroll = 0
-    const watching: { call: IntersectionObserverCallback; from: number; to: number; inside: Map<Element, boolean> }[] = []
-    vi.stubGlobal('IntersectionObserver', class {
-      field
-      constructor(call: IntersectionObserverCallback, { rootMargin = '0%' } = {}) {
-        const m = rootMargin.split(' ').map(v => (parseFloat(v) / 100) * SCREEN)
-        watching.push(this.field = { call, from: -m[0]!, to: SCREEN + (m[2] ?? m[0]!), inside: new Map() })
+  describe('as the reader comes to them', () => {
+    // As much of a browser as this needs: a screen 768 px high, and an observer that calls when a step comes into its field or leaves it.
+    const SCREEN = window.innerHeight, STEP = 460
+    async function morning() {
+      let scroll = 0
+      const watching: { call: IntersectionObserverCallback; from: number; to: number; inside: Map<Element, boolean> }[] = []
+      vi.stubGlobal('IntersectionObserver', class {
+        field
+        constructor(call: IntersectionObserverCallback, { rootMargin = '0%' } = {}) {
+          const m = rootMargin.split(' ').map(v => (parseFloat(v) / 100) * SCREEN)
+          watching.push(this.field = { call, from: -m[0]!, to: SCREEN + (m[2] ?? m[0]!), inside: new Map() })
+        }
+        observe(el: Element) { this.field.inside.set(el, false) }
+        disconnect() {}
+      })
+      const w = await mountPage(VisitPage, '/visit')
+      const steps = w.findAll('#first-sunday li')
+      const waits = (i: number) => steps[i]!.classes('is-ahead')
+      const place = (i: number) => 1000 + i * STEP - scroll
+      // (a step that still waits stands 2rem below its place)
+      steps.forEach((s, i) => { s.element.getBoundingClientRect = () => new DOMRect(0, place(i) + (waits(i) ? 32 : 0), 300, STEP) })
+      const goTo = async (y: number) => {
+        scroll = y
+        for (const { call, from, to, inside } of watching) {
+          const news = [...inside].flatMap(([target, was]) => {
+            const { top, bottom } = target.getBoundingClientRect(), isIntersecting = top <= to && bottom >= from
+            inside.set(target, isIntersecting)
+            return was === isIntersecting ? [] : [{ target, isIntersecting } as IntersectionObserverEntry]
+          })
+          if (news.length) call(news, {} as IntersectionObserver)
+        }
+        await w.vm.$nextTick()
       }
-      observe(el: Element) { this.field.inside.set(el, false) }
-      disconnect() {}
+      return { w, steps, waits, place, goTo }
+    }
+    it.each([5, 12, 40, 1500])('shows every step by the time it is read, at %i px a frame', async (speed) => {
+      const { steps, waits, place, goTo } = await morning()
+      const end = 1000 + steps.length * STEP
+      for (let y = 500; y < end; y += speed) {
+        await goTo(y)
+        steps.forEach((_, i) => { if (place(i) < SCREEN * 0.4) expect(waits(i), `step ${i} at ${place(i)} on the way down`).toBe(false) })
+      }
+      for (let y = end; y > 500; y -= speed) {
+        await goTo(y)
+        steps.forEach((_, i) => { if (place(i) < SCREEN * 0.4) expect(waits(i), `step ${i} at ${place(i)} on the way up`).toBe(false) })
+      }
+      await goTo(0)
+      expect(steps.every((_, i) => waits(i))).toBe(true)
     })
-    const w = await mountPage(VisitPage, '/visit')
-    const steps = w.findAll('#first-sunday li')
-    const waits = (i: number) => steps[i]!.classes('is-ahead')
-    const place = (i: number) => 1000 + i * STEP - scroll
-    // (a step that still waits stands 2rem below its place)
-    steps.forEach((s, i) => { s.element.getBoundingClientRect = () => new DOMRect(0, place(i) + (waits(i) ? 32 : 0), 300, STEP) })
-    const goTo = async (y: number) => {
-      scroll = y
-      for (const { call, from, to, inside } of watching) {
-        const news = [...inside].flatMap(([target, was]) => {
-          const { top, bottom } = target.getBoundingClientRect(), isIntersecting = top <= to && bottom >= from
-          inside.set(target, isIntersecting)
-          return was === isIntersecting ? [] : [{ target, isIntersecting } as IntersectionObserverEntry]
-        })
-        if (news.length) call(news, {} as IntersectionObserver)
-      }
-      await w.vm.$nextTick()
-    }
-    const end = 1000 + steps.length * STEP
-    for (let y = 500; y < end; y += speed) {
-      await goTo(y)
-      steps.forEach((_, i) => { if (place(i) < SCREEN * 0.4) expect(waits(i), `step ${i} at ${place(i)} on the way down`).toBe(false) })
-    }
-    for (let y = end; y > 500; y -= speed) {
-      await goTo(y)
-      steps.forEach((_, i) => { if (place(i) < SCREEN * 0.4) expect(waits(i), `step ${i} at ${place(i)} on the way up`).toBe(false) })
-    }
-    await goTo(0)
-    expect(steps.every((_, i) => waits(i))).toBe(true)
+    it('shows all that is on the screen to whoever jumps, and lets the others come to it', async () => {
+      const { w, steps, waits, goTo } = await morning()
+      const seen = () => steps.filter((_, i) => !waits(i)).length
+      const rest = async () => { window.dispatchEvent(new Event('scrollend')); await new Promise(r => setTimeout(r, 130)); await w.vm.$nextTick() }
+      const aside = () => w.get('#first-sunday .clock').classes('is-aside')
+      await rest()
+      expect(seen()).toBe(0)
+      await goTo(1200) // steps 0 and 1 at -200 and 260, the next at 720
+      window.dispatchEvent(new Event('wheel'))
+      await rest()
+      expect([seen(), aside()]).toEqual([2, false])
+      await goTo(1210)
+      await rest() // no wheel, no finger: the space bar, a search
+      expect([seen(), aside()]).toEqual([3, true])
+      await goTo(1700)
+      expect([seen(), aside()]).toEqual([3, false])
+    })
   })
   it('uses native details/summary for the questions', async () => {
     const w = await mountPage(VisitPage, '/visit')

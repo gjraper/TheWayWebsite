@@ -1,8 +1,8 @@
 /**
  * What search engines read about the church: schema.org data (JSON-LD), made only from the church facts
  * (content/site.ts), so it can never say anything else than the pages do. It is data, not script: the
- * Content-Security-Policy needs no hash for it. The services are in searchEvents.ts, a file of its own:
- * Home needs this one, and must not bring the whole calendar into what every page loads.
+ * Content-Security-Policy needs no hash for it. The services are not in it: Google takes the data of an event
+ * only from a page about that one event, and a list of them, as on the Calendar, is against its rules.
  */
 import { site } from '@/content/site'
 
@@ -35,7 +35,7 @@ export function churchData(origin: string, page: { description: string; image: s
       },
       {
         // A place to go to, and the people who meet there. No opening hours: by definition it would be closed at all
-        // other times. The services are on the Calendar, with a date each.
+        // other times.
         '@type': ['Church', 'Organization'],
         ...idOf(origin),
         url: `${origin}/`,

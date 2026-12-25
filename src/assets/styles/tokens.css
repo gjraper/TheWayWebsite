@@ -29,6 +29,7 @@
   --fg-soft: var(--ink-soft);
   --accent: var(--red-letter);
   --focus: var(--red-letter);
+  --mark: var(--red-letter);       /* small brush marks that tell something: + and −, today, where the reader is. (--dawn has only 2.6:1 on morning) */
 
   /* --- Type --------------------------------------------------------------- */
   --font-display: 'Commissioner Flare', 'Commissioner Fallback', 'Helvetica Neue', Arial, sans-serif;
@@ -49,7 +50,7 @@
   --x-m: clamp(3rem, 1.4rem + 7vw, 7.75rem);
   --x-l: clamp(3.4rem, 0.9rem + 11.2vw, 11.5rem);
   --x-xl: clamp(6rem, 1rem + 22vw, 21rem);
-  --x-menu: clamp(2.4rem, min(12vw, 9.2dvh), 6rem);   /* chapter names in the full-screen menu */
+  --x-menu: min(clamp(2.4rem, min(12vw, 9.2dvh), 6rem), 19vw);   /* chapter names in the full-screen menu (19vw: whole words also in very large reader font sizes) */
 
   /* --- Space --------------------------------------------------------------- */
   --s-1: 0.25rem;
@@ -61,7 +62,7 @@
   --s-7: 3.5rem;
   --s-8: clamp(4rem, 2.9rem + 4.8vw, 7rem);
   --s-9: clamp(6rem, 4rem + 8.8vw, 12rem);
-  --gutter: clamp(1.25rem, 0.4rem + 3.8vw, 4.5rem);
+  --gutter: min(clamp(1.25rem, 0.4rem + 3.8vw, 4.5rem), 6.5vw);   /* (6.5vw: on a phone with very large reader font sizes the room is for the words) */
   --page-max: 96rem;
   --measure: 34em;
   --nav-h: clamp(4rem, 3.7rem + 1.2vw, 5rem);
@@ -117,6 +118,7 @@
   --fg-soft: var(--light-soft);
   --accent: var(--gold);
   --focus: var(--gold);
+  --mark: var(--dawn);
 }
 [data-tone='morning'] {
   --bg: var(--morning);
@@ -126,6 +128,7 @@
   --fg-soft: var(--ink-soft);
   --accent: var(--red-letter);
   --focus: var(--red-letter);
+  --mark: var(--red-letter);
 }
 /* Mixed from the current tone, so they are worked out again wherever the tone changes. */
 :root, [data-tone] {

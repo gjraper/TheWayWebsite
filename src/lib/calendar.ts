@@ -49,8 +49,7 @@ export interface ChurchEvent {
   cancelled?: boolean
   /**
    * Unconfirmed (pencilled in). Shown on the Calendar page (marked "to be confirmed"), but
-   * excluded from the .ics files (`calendarFiles`) and the page's schema.org JSON-LD, so
-   * subscribers and search engines only ever see confirmed events.
+   * excluded from the .ics files (`calendarFiles`), so subscribers only ever see confirmed events.
    */
   draft?: boolean
 }
@@ -121,11 +120,6 @@ export function nthWeekdayOfMonth(year: number, month: number, weekday: number, 
  */
 export function todayIn(timeZone: string = TIMEZONE, now: Date = new Date()): string {
   return dateInZone(now, timeZone)
-}
-
-/** The visitor's local date ("YYYY-MM-DD") for an instant. Client-only (`onMounted`). */
-export function localDate(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
 }
 
 function dateInZone(instant: Date, timeZone: string): string {
@@ -489,7 +483,7 @@ export function toICS(events: readonly ChurchEvent[], opts: ICSOptions = {}): st
   return lines.map(foldLine).join('\r\n') + '\r\n'
 }
 
-/** Events that are confirmed (not `draft`) — the only ones published to .ics and JSON-LD. */
+/** Events that are confirmed (not `draft`) — the only ones published to the .ics files. */
 export function publishedEvents<T extends Pick<ChurchEvent, 'draft'>>(events: readonly T[]): T[] {
   return events.filter(e => !e.draft)
 }

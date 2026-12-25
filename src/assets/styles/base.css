@@ -74,7 +74,7 @@ a {
 a:hover { text-decoration-color: currentColor; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 2px; }
-h1:focus-visible { outline: none; }
+:is(h1, [tabindex='-1']):focus-visible { outline: none; }
 
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 ::selection { background: var(--gold); color: var(--ink); }
@@ -88,6 +88,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 
 .skip-link {
+  --focus: var(--gold); /* it lies on the sky */
   position: absolute;
   left: var(--s-4);
   top: -6rem;
@@ -102,10 +103,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* The page behind the open menu stays where it was. */
 html:has(.menu[open]) { overflow: hidden; }
-/* Tabbing backwards never leaves the focused thing under the bar. */
-html { scroll-padding-top: calc(var(--nav-h) + var(--s-4)); }
+/* What the browser brings into view (the next Tab stop, a word found on the page) is never under the bar, nor at the very foot of
+   the screen, where things may still wait to appear (light/reveal.ts). The space bar goes a little less far for the same reason. */
+html { scroll-padding-block: calc(var(--nav-h) + var(--s-4)) 12svh; }
 /* Controls that need JavaScript are not offered without it (the inline script sets data-motion). */
 html:not([data-motion]) :is(.motion-toggle, .month__controls) { display: none; }
+/* … and the bar, which then cannot take the tone of what is under it, stays at the top of the page. */
+html:not([data-motion]) .bar { position: absolute; }
 
 /* --- On paper: ink on white, nothing missing, no empty sheets --- */
 @media print {
@@ -126,6 +130,7 @@ html:not([data-motion]) :is(.motion-toggle, .month__controls) { display: none; }
   .lead { font-size: 12pt !important; }
   .button { color: var(--ink) !important; border: 1px solid; min-height: 0; }
   main img { max-height: 9cm; width: auto; }
+  .lettering { filter: brightness(0); }
   [data-ink] .w > span { opacity: 1 !important; }
   details::details-content { content-visibility: visible !important; block-size: auto !important; height: auto !important; opacity: 1 !important; }
   li, figure, blockquote, details { break-inside: avoid; }

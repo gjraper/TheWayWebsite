@@ -42,5 +42,7 @@ const pen = useId()
 }
 @keyframes letter { from { stroke-dashoffset: 1; } }
 @keyframes pen-down { from { visibility: hidden; } }
+/* Without the painted sky the ground of a light contrast theme is white, like the lettering (see TheLogo.vue). */
+@media (forced-colors: active) and (prefers-color-scheme: light) { :root:not(.has-sky) .lettering { filter: brightness(0); } }
 @media print { .lettering__pen { stroke-dasharray: none !important; animation: none !important; } }
 </style>

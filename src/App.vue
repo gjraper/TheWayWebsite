@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { chapterIndex, chapters } from '@/content/chapters'
 import { ui } from '@/content/ui'
 import { turningTo } from '@/composables/usePageTurn'
 import { useChapterKeys } from '@/composables/useChapterKeys'
+import { followSystem } from '@/composables/motionPref'
 import SiteNav from '@/components/SiteNav.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 
@@ -16,6 +17,7 @@ const turning = computed(() => chapters[chapterIndex(turningTo.value || '?')])
 // <RouterView> has a key per address: from one blog post to the next is a new page like any other.
 const main = ref<HTMLElement | null>(null)
 useChapterKeys(main)
+onMounted(followSystem)
 </script>
 
 <template>

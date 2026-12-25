@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import {
   chapterPaths, countNaN, cspDirective, cspFromVercel, cspHash, elements, feedPosts, foreignLoads, incompleteImages,
-  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, ownAddress, pageAssets, pageFiles, routeFile, sitemapAddresses,
+  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, otherStorage, ownAddress, pageAssets, pageFiles, routeFile, sitemapAddresses,
 } from './lib/dist-html.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -16,8 +16,8 @@ const DIST = join(ROOT, 'dist')
 const VERCEL = join(ROOT, 'vercel.json')
 const CONTENT = join(ROOT, 'src/content')
 
-/** Gzip budgets in KB (1 KB = 1024 bytes). */
-const BUDGET = { sharedJs: 60, light: 12, turn: 2, land: 5, room: 1.5, css: 25 }
+/** Gzip budgets in KB (1 KB = 1024 bytes). In sharedJs are 2 KB for words: Home's, and the title and description of every page. Staff may add some, and that must never stop the website. */
+const BUDGET = { sharedJs: 62, light: 12, turn: 2, land: 5, room: 1.5, css: 25 }
 const kb = bytes => bytes / 1024
 /** A file that is missing weighs nothing here: another check names it. */
 const gz = url => (existsSync(join(DIST, url)) ? kb(gzipSync(readFileSync(join(DIST, url)), { level: 9 }).length) : 0)
@@ -163,14 +163,9 @@ const CHECKS = [
       const open = (csp ?? '').split(/[;\s]+/).filter(s => !s.startsWith("'") && /[.*]|^(https?|wss?):/.test(s) && s !== 'https://www.facebook.com')
       if (open.length) errors.push(`vercel.json: the Content-Security-Policy lets in ${open.join(', ')}`)
       if (/set-cookie/i.test(readFileSync(join(ROOT, 'vercel.json'), 'utf8'))) errors.push('vercel.json sets a cookie')
-      const kept = []
-      for (const f of readdirSync(join(DIST, 'assets')).filter(f => f.endsWith('.js'))) {
-        const js = readFileSync(join(DIST, 'assets', f), 'utf8')
-        const word = /document\.cookie|cookieStore|sendBeacon|indexedDB|serviceWorker|caches\.open|_vercel\/(insights|speed-insights)/.exec(js)
-        if (word) errors.push(`assets/${f}: ${word[0]}`)
-        kept.push(...(js.match(/(local|session)Storage(\.setItem\([^,]{0,40}|\[[^\]]{1,40}\]\s*=(?!=)|\.(?!setItem|getItem|removeItem|clear|key|length)\w+\s*=(?!=))/g) ?? []))
-      }
-      if (kept.length !== 2) errors.push(`the scripts keep ${kept.length} things in the browser (${kept.join(' | ')}); the note says two: the Motion choice and the place on a page`)
+      const scripts = readdirSync(join(DIST, 'assets')).filter(f => f.endsWith('.js')).map(f => ({ file: `assets/${f}`, js: readFileSync(join(DIST, 'assets', f), 'utf8') }))
+      scripts.push(...pages.flatMap(({ file, page }) => inlineScripts(page).map(js => ({ file, js }))))
+      for (const { file, js } of scripts) errors.push(...otherStorage(js).map(use => `${file}: ${use} … the note says that only the Motion choice and the place on a page are kept`))
       return { errors }
     },
   },

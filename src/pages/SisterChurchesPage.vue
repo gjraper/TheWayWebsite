@@ -9,7 +9,7 @@ import SisterSunday from '@/components/SisterSunday.vue'
 import SplitText from '@/components/SplitText.vue'
 
 const chapter = chapters.find(c => c.id === 'sister-churches')!
-usePageMeta(chapter)
+usePageMeta(chapter) // (its photograph belongs to one of the sister churches: nobody has asked it whether we may send that along with our links)
 
 /** The first sentence of the quote is set large; the rest follows it. */
 const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.+)$/) ?? [null, page.together.quote]
@@ -28,7 +28,7 @@ const [, voices = '', shared = ''] = page.together.quote.match(/^(.+?[.!?])\s+(.
     </figure>
     <span class="way way--beside" data-way="98" data-way-s="97" aria-hidden="true" />
     <div class="wrap together__words">
-      <h2 id="together-heading" class="heading" data-reveal="words"><SplitText :text="page.together.heading" /></h2>
+      <SplitText as="h2" id="together-heading" class="heading" data-reveal="words" :text="page.together.heading" />
       <div class="together__text" data-reveal="rise">
         <p v-for="v in page.together.verses" :key="v" class="lead">{{ v }}</p>
       </div>

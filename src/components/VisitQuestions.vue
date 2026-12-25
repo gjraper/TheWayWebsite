@@ -38,7 +38,7 @@ import { visit } from '@/content/pages/visit'
   content: '';
   position: absolute;
   inset: 36% 0;
-  background: var(--dawn);
+  background: var(--mark);
   mask: var(--brush-rule) 50% 50% / 100% 100% no-repeat;
 }
 .faq__mark::after { transform: rotate(-94deg); }

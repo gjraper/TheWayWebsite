@@ -98,7 +98,7 @@ const others = chapters.slice(1)
   <!-- Two ways in. -->
   <section id="services" class="gather ground" data-tone="morning" aria-labelledby="gather-heading">
     <div class="wrap">
-      <h2 id="gather-heading" class="heading gather__heading" data-reveal="words"><SplitText :text="home.gather.heading" /></h2>
+      <SplitText as="h2" id="gather-heading" class="heading gather__heading" data-reveal="words" :text="home.gather.heading" />
       <p class="lead soft gather__intro" data-reveal="rise">{{ home.gather.intro }}</p>
       <div class="gather__doors">
         <!-- phones: across behind the two doors -->
@@ -163,10 +163,12 @@ const others = chapters.slice(1)
 .hero__facts { --enter: 600ms; --after: 0ms; display: grid; gap: var(--s-5); align-items: end; }
 .hero__where { font-size: var(--t-ui); line-height: 1.6; }
 .hero__where :deep(.service-time__label) { display: block; }
-.hero__where a { display: inline-block; padding-block: 0.75em; margin-block: -0.75em; }
+.hero__where a { display: inline-block; padding-block: 0 1.5em; margin-block: 0 -1.5em; outline-offset: 2px; } /* all the room to touch it is below: a ring around it must not cross out the time above */
 .way--a { top: 74%; }
 .way--a2 { top: 90%; }
 @media (min-width: 48rem) { .hero__where :deep(.service-time__label) { display: inline; } }
+/* Contrast themes put a ground behind every line of words on the sky, but none behind a block inside a line. */
+@media (forced-colors: active) { .hero__where :deep(.service-time__label) { width: fit-content; background: Canvas; } }
 @media (min-width: 60rem) {
   .hero__facts { grid-template-columns: auto 1fr; column-gap: var(--s-7); padding-inline-end: var(--s-7); }
   .hero__facts .actions { grid-column: 1 / -1; }
@@ -256,7 +258,8 @@ const others = chapters.slice(1)
   text-decoration: none;
   transition: color var(--dur-1) 80ms;
 }
-.door--online { background: var(--night); }
+.door--online { background: var(--night); --focus: var(--red-letter); } /* the ring lies outside, on the daylight */
+@media (forced-colors: active) { .door { border: 1px solid; } }
 .door::before {
   content: '';
   position: absolute;

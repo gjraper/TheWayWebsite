@@ -33,9 +33,10 @@ short, plain words; big type, few elements, generous space; people and the real 
 | `--ink`, `--ink-soft` / `--light`, `--light-soft` | Text and secondary text on morning / on night |
 | `--red-letter` | Key statements on morning (as Bibles print the words of Jesus in red). ≤ 2 passages a page |
 
-**Always style with the roles** `--bg --bg-raised --fg --fg-soft --accent --rule --rule-strong --focus`.
+**Always style with the roles** `--bg --bg-raised --fg --fg-soft --accent --rule --rule-strong --focus --mark`.
 They flip with `data-tone="night|morning"`, which every full-width section sets. The navigation bar
-and the line read `data-tone` too. All text ≥ 4.5:1 *where it is read* — on the sky, put light text in
+and the line read `data-tone` too. `--mark` is for small brush marks that tell something (+ and − of a question, today in the
+month, the page or the hour the reader is at): they need 3:1, and `--dawn` has only 2.6:1 on morning. All text ≥ 4.5:1 *where it is read* — on the sky, put light text in
 the upper part of the screen at `day` ≤ 0.46, and ink text only at `day` ≥ 0.7.
 
 ## 3. Type and layout
@@ -62,7 +63,7 @@ All of it is in `src/light/`, which is loaded after the page (one loop; the page
 | `data-way="x"`, `"x,y"` | Waypoint of the line: x % of the page width, y % of this element's height. On an empty, absolutely placed `<span aria-hidden>`. Words after it: `loop`, a shape (`cross`, `duet`, `pair`, `quarter`, `eighth`, `half`, `clef`; `clef:1.2` = a fifth larger; see below), `own` (x % of the element), `pen` (only in the footer: the line ends inside the first stroke of the logo, which then writes itself). `data-way-s` = the same for the phones' layout (under `48rem`: 768 px at the usual text size), see "On a phone" below. The line may cross *behind* an opaque card or photograph. `data-way-wait` (ms, first waypoint) = hold the line until the logo is written |
 | `data-keep` | On a card: on a phone the line keeps clear of all of it, not only of the words on it. `data-keep="off"`: words that travel with the screen; the line takes no notice of them |
 | `data-reveal="rise"` | Rises and fades in on arrival, once |
-| `data-reveal="words"` | A `<SplitText>` inside comes up word by word (headings) |
+| `data-reveal="words"` | On a heading (`<SplitText as="h2">`): comes up word by word |
 | `data-reveal="sweep"` | Swept in by a brush (photographs; put it on a wrapper, never on a parent of other reveals) |
 | `data-ink` | On a `<SplitText>`: words light up as they are read (≤ 1 per page) |
 | `data-scrub="in,out"` | `--p` goes 0 → 1 while the element crosses the screen (in: its top at `in` × screen height; out: its bottom at `out` × height). Use it in CSS `calc()` on `transform`/`opacity`/`scale`. Always write the resting value as the fallback for calm motion: `var(--p, 1)`. With a third value, `in,out,steps`, `--p` is the number of steps reached instead (0, 1 … `steps`): for a scene with many words, which is then styled again only when one of them has to move |
@@ -189,7 +190,7 @@ Every chapter but Home ends with `<NextChapter />`, where the line runs on to th
 
 - ✅ Use `ChapterOpening`, `NextChapter`, `SplitText`, `ResponsiveImage`, `ExternalLink`, `.button`, `.link`, `.lead`.
 - ❌ No new colours, fonts, sizes, shadows, gradients on text, icons as decoration, or carousels.
-- ✅ Words that pass over the sunrise get a bank of night behind them: `--bank-stage` (sticky, full motion) or `--bank-calm` (the whole section, calm motion). The Calendar's first words have a thin one of their own in narrow and in low windows. Measure: 4.5:1, or 3:1 from 24 px.
+- ✅ Words that pass over the sunrise get a bank of night behind them: `--bank-stage` (sticky, full motion) or `--bank-calm` (the whole section, calm motion). The Calendar's first words have a thin one of their own in narrow and in low windows, "Your First Sunday" on Plan Your Visit one that moves with the words and, for whoever jumps, a thin one on the stage. Measure: 4.5:1, or 3:1 from 24 px.
 - ✅ A night section that follows a morning *sky* is solid ground (`<NextChapter ground />`), so the sky never falls dark behind words still being read.
 - ✅ A called-off date is crossed out (`<s>`), muted, never red, and always has the word "Cancelled" beside it: a line alone is silent to a screen reader.
 - ✅ Everything prints: reveals live in `@media screen`, and `base.css` puts ink on white. New pinned scenes go in `@media screen` too.

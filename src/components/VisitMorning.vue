@@ -23,12 +23,15 @@ const rows = [[0, 1], [2, 3]]
 const list = ref<HTMLOListElement | null>(null)
 /** The step being read; −1 = not there yet. */
 const now = ref(-1)
+/** The last step on show: the one being read or, for whoever jumps, the last one on the screen. */
+const shown = ref(-1)
 const stop = computed(() => stopOf[Math.max(0, now.value)]!)
 /** A step without a time of its own: the clock steps back rather than claim one. */
 const quiet = computed(() => now.value >= 0 && !timeOf(steps[now.value]!))
 /** Only a running clock follows the reader; without JavaScript it stays with the first step. */
 const running = ref(false)
 let watching: IntersectionObserver | undefined
+let ear: AbortController | undefined
 onMounted(() => {
   if (!('IntersectionObserver' in window)) return
   running.value = true
@@ -39,22 +42,45 @@ onMounted(() => {
   const reached = new Set<Element>()
   watching = new IntersectionObserver((news) => {
     for (const { target, isIntersecting } of news) reached[isIntersecting ? 'add' : 'delete'](target)
-    now.value = reached.size - 1
+    now.value = shown.value = reached.size - 1
   }, { rootMargin: '9999% 0px -55% 0px' })
   for (const el of list.value!.children) watching.observe(el)
+
+  // Whoever turns the wheel or moves a finger passes every step in its time. Whoever jumps (the space bar, a search, a link into the text,
+  // a spoken "scroll down") may come to rest where steps still wait, and would never know: then every step on the screen is on show.
+  let hand = false
+  const move = () => { hand = true }
+  const rest = () => {
+    // (a moment later: the observer's news of a jump comes just after `scrollend`, and would hide the step again)
+    if (!hand) window.setTimeout(() => {
+      const here = [...(list.value?.children ?? [])].filter(li => li.getBoundingClientRect().top < window.innerHeight)
+      shown.value = Math.max(shown.value, here.length - 1)
+    }, 100)
+    hand = false
+  }
+  ear = new AbortController()
+  const { signal } = ear
+  window.addEventListener('wheel', move, { passive: true, signal })
+  window.addEventListener('touchmove', move, { passive: true, signal })
+  window.addEventListener('scrollend', rest, { signal })
+  window.addEventListener('keydown', () => { hand = false }, { signal }) // (a wheel or finger that scrolled nothing is forgotten)
+  // A phone that was turned shows another part of the page than before. (Not `resize`: phones send it whenever the address bar moves.)
+  matchMedia('(orientation: portrait)').addEventListener('change', () => { hand = false; rest() }, { signal })
+  rest()
 })
-onBeforeUnmount(() => watching?.disconnect())
+onBeforeUnmount(() => { watching?.disconnect(); ear?.abort() })
 </script>
 
 <template>
-  <section id="first-sunday" class="morning" data-sky="0.3,0.34" data-tone="night" aria-labelledby="first-sunday-heading">
+  <section id="first-sunday" class="morning" data-sky="0.28,0.32" data-tone="night" aria-labelledby="first-sunday-heading">
     <span class="way way--in" data-way="83" aria-hidden="true" />
     <span class="way way--in2" data-way="80" aria-hidden="true" />
+    <span class="morning__bank" :class="{ 'is-on': shown > now }" aria-hidden="true"><span /></span>
     <div class="wrap">
       <div class="morning__say">
         <!-- phones: down the other side of these words (held sideways there is no height to come back over the first step) -->
         <span class="way way--say" data-way="0 own" aria-hidden="true" />
-        <h2 id="first-sunday-heading" class="poster morning__heading" data-reveal="words"><SplitText :text="heading" /></h2>
+        <SplitText as="h2" id="first-sunday-heading" class="poster morning__heading" data-reveal="words" :text="heading" />
         <p class="lead morning__intro" data-reveal="rise">{{ intro }}</p>
         <span class="way way--said" data-way="0 own" aria-hidden="true" />
       </div>
@@ -62,13 +88,13 @@ onBeforeUnmount(() => watching?.disconnect())
 
     <div class="wrap morning__scene">
       <ol ref="list" class="timeline" :class="{ 'is-running': running }">
-        <li v-for="(step, i) in steps" :key="i" class="timeline__step" :class="{ 'is-ahead': i > now }">
+        <li v-for="(step, i) in steps" :key="i" class="timeline__step" :class="{ 'is-ahead': i > shown }">
           <h3 class="poster timeline__title">{{ step.title }}</h3>
           <span class="timeline__time heading heading--m">{{ timeOf(step) }}</span>
           <p class="lead timeline__text">{{ step.text }}</p>
         </li>
       </ol>
-      <div class="clock" :class="{ 'is-running': running, 'is-quiet': quiet, 'is-early': now < 0 }" data-keep="off" aria-hidden="true">
+      <div class="clock" :class="{ 'is-running': running, 'is-quiet': quiet, 'is-early': now < 0, 'is-aside': shown > now }" data-keep="off" aria-hidden="true">
         <div class="clock__face poster" :style="{ '--stop': stop }">
           <span v-for="row in rows" :key="row[0]" class="clock__row">
             <span v-if="row[0]" class="clock__colon">:</span>
@@ -80,8 +106,8 @@ onBeforeUnmount(() => watching?.disconnect())
       </div>
     </div>
 
-    <!-- The sun waits for the last step, then comes up while it is read. -->
-    <span class="morning__sunrise" data-sky="0.34,0.46" aria-hidden="true" />
+    <!-- The sun waits for the last step, then comes up while it is read. (Until then no later than 0.32: a step comes in over the glow, and at 0.34 it was too bright for small words.) -->
+    <span class="morning__sunrise" data-sky="0.32,0.46" aria-hidden="true" />
     <!-- The spine: one point beside every step; beside the second, where the singing begins, a note. (Phones: 90 and 97 in turns, never two
          at the very edge: between those the line leans in beside the words, and here the clock passes every place.) -->
     <span
@@ -133,6 +159,33 @@ onBeforeUnmount(() => watching?.disconnect())
   [data-motion='full'] .timeline.is-running .is-ahead { opacity: 0; transform: translateY(2rem); }
 }
 
+/* The heading and its introduction pass over the brightest part of the sky: a soft bank of night goes with them, gone before the first step. */
+@media screen and (min-height: 34rem) {
+  [data-motion='full'] .morning {
+    --bank: color-mix(in oklab, var(--night) 45%, transparent);
+    --said: calc(var(--head) - 16svh); /* where the introduction ends */
+    --torn: max(clamp(28px, 5vw, 84px), var(--said) - 18rem); /* below the torn paper: on it, in a low window, it was a grey strip */
+    background: linear-gradient(transparent var(--torn), var(--bank) max(var(--torn) + 4rem, var(--said) - 9rem), var(--bank) calc(var(--said) + 0.5rem), transparent) 0 0 / 100% calc(var(--said) + 7rem) no-repeat;
+  }
+}
+/* Whoever jumps sees steps before their time, low on the stage where the sky is brightest: a thin bank stands there with them,
+   and goes a second after the last one was reached (sooner, and it would flicker from jump to jump). */
+.morning__bank { position: absolute; inset: 0; }
+.morning__bank > span { position: sticky; top: 0; display: block; height: min(100svh, 100%); visibility: hidden; }
+@media screen and (min-height: 34rem) {
+  /* (What sticks only carries the picture: Safari paints it anew in every frame otherwise. It reaches down to the horizon, which on a phone is lower than 85 %.) */
+  [data-motion='full'] .morning__bank > span::before {
+    --thin: color-mix(in oklab, var(--night) 36%, transparent);
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 20%, var(--thin) 45%, var(--thin) max(85%, var(--sky) * var(--horizon) + 1rem), transparent);
+    opacity: 0;
+    transition: opacity var(--dur-2) 1s, visibility var(--dur-2) 1s;
+  }
+  [data-motion='full'] .morning__bank.is-on > span::before { visibility: visible; opacity: 1; transition-delay: 0s; }
+}
+
 /* Where every step is always on show, a bank of night behind them keeps them readable over the sunrise. */
 [data-motion='calm'] .morning { background: var(--bank-calm); }
 @media (max-height: 33.99rem) { .morning { background: var(--bank-calm); } }
@@ -142,6 +195,7 @@ onBeforeUnmount(() => watching?.disconnect())
   [data-motion='full'] .clock.is-running { display: block; position: sticky; bottom: 3svh; z-index: 2; pointer-events: none; }
   .clock__face { margin-inline-end: 14vw; font-size: min(var(--x-xl), 30vw); } /* (with larger text "10:30" would be wider than the screen) */
   [data-motion='full'] .clock.is-running.is-early .clock__face { transition-duration: var(--dur-1); } /* on the way back up it leaves the screen to the line, which crosses there */
+  [data-motion='full'] .clock.is-running.is-aside .clock__face { opacity: 0; } /* it would stand on a step that is shown early */
 }
 
 .morning__sunrise { position: absolute; inset: auto 0 0; height: calc(var(--foot) + var(--last) + 16svh); pointer-events: none; }

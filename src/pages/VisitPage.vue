@@ -22,7 +22,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility].filte
 </script>
 
 <template>
-  <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.16,0.34" land />
+  <ChapterOpening :title="chapter.title" :epigraph="chapter.epigraph" sky="0.16,0.32" land />
 
   <!-- When and where: one sentence, as big as the page. -->
   <section id="when-where" class="where ground ground--torn ground--torn-end" data-tone="morning" aria-labelledby="when-where-heading">
@@ -73,7 +73,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility].filte
     <span class="way way--g" data-way="12" data-way-s="2.4" aria-hidden="true" />
     <div class="wrap">
       <div class="online__in">
-        <h2 id="online-heading" class="poster" data-reveal="words"><SplitText :text="visit.online.heading" /></h2>
+        <SplitText as="h2" id="online-heading" class="poster" data-reveal="words" :text="visit.online.heading" />
         <p v-for="(v, i) in visit.online.verses" :key="i" class="lead online__text">{{ v }}</p>
         <p><RouterLink :to="visit.online.link.to" class="link">{{ visit.online.link.label }} <IconArrow /></RouterLink></p>
       </div>
@@ -86,7 +86,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility].filte
     <span class="way way--i" data-way="82 eighth:0.9" data-way-s="52 quarter:0.9" aria-hidden="true" />
     <span class="way way--i2" data-way="95" data-way-s="97" aria-hidden="true" />
     <div class="wrap">
-      <h2 id="faq-heading" class="poster questions__heading" data-reveal="words"><SplitText :text="visit.faq.heading" /></h2>
+      <SplitText as="h2" id="faq-heading" class="poster questions__heading" data-reveal="words" :text="visit.faq.heading" />
       <VisitQuestions class="questions__list" />
     </div>
     <span class="way way--j" data-way="95" data-way-s="97" aria-hidden="true" />
@@ -172,7 +172,7 @@ const notes = [visit.wear, visit.parking, visit.kids, visit.accessibility].filte
   .where__address .where__join { display: block; }
 }
 @media (min-width: 60rem) {
-  .where__address:not(.where__address--long) { white-space: nowrap; }
+  .where__address:not(.where__address--long) { margin-inline-end: calc(-1 * var(--gutter)); text-wrap: wrap; } /* one line; more only in large reader font sizes */
   .note { grid-template-columns: 1fr 1fr; column-gap: var(--s-7); }
 }
 </style>

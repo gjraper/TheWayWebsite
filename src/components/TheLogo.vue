@@ -59,6 +59,11 @@ const strokes = [
   transition: stroke-dashoffset calc(var(--dur-write) * var(--len)) calc(var(--dur-write) * var(--at)) var(--ease-pen);
 }
 .logo[data-pen='written'] .logo__pen:first-child { transition-timing-function: var(--ease-out); }
+/* On the white ground of a light contrast theme the light logo would not be seen. (The one on Home stands on the sky, which stays night, as soon as that is painted.) */
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  .logo { filter: brightness(0); }
+  .has-sky .logo--load { filter: none; }
+}
 @media print { .logo .logo__pen { stroke-dasharray: none !important; stroke-dashoffset: 0 !important; transition: none !important; animation: none !important; } }
 @keyframes write { from { stroke-dashoffset: 1.01; } }
 </style>
