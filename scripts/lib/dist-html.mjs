@@ -134,8 +134,34 @@ export const feedPosts = xml => [...xml.matchAll(/<entry>[\s\S]*?<link\b[^>]*hre
 /** Church facts that were not filled into the words: ['{time}', …]. */
 export const openTokens = html => html.match(/\{(?:time|times|end|early|address)\}/g) ?? []
 
+/** The address a page gives itself for search engines; nothing for a page that asks to be left out (the 404 page). */
+export function ownAddress(page) {
+  const hidden = page.some(e => e.name === 'meta' && e.attrs.name === 'robots' && /\bnoindex\b/i.test(e.attrs.content ?? ''))
+  return hidden ? undefined : page.find(e => e.name === 'link' && e.attrs.rel === 'canonical')?.attrs.href
+}
+
+/** sitemap.xml: the pages search engines should know. No dates: a build does not know when the words of a page last changed. */
+export const sitemap = addresses => [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...addresses.map(a => `  <url><loc>${a.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</loc></url>`),
+  '</urlset>',
+  '',
+].join('\n')
+
+/** The addresses in a sitemap. */
+export const sitemapAddresses = xml => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace(/&lt;/g, '<').replace(/&amp;/g, '&'))
+
 /** The file a route is pre-rendered to (vite-ssg `dirStyle: 'flat'`). */
 export const routeFile = route => (route === '/' ? 'index.html' : `${route.slice(1)}.html`)
 
 /** One line for each open question in src/content/data/to-confirm.json: where it is, and what to ask. */
 export const openQuestions = list => list.map(({ at, question }) => `${at.join(' › ')}: ${question}`)
+
+/** Addresses of other hosts that a page asks for by itself, without a click: scripts, styles, pictures, frames, preconnects. Links do not count, nor does the page's own address (canonical). */
+export function foreignLoads(page) {
+  return page.flatMap(({ name, attrs }) => {
+    if (name === 'a' || name === 'area' || (name === 'link' && /\b(canonical|alternate)\b/.test(attrs.rel ?? ''))) return []
+    return [attrs.src, attrs.href, attrs.data, attrs.poster, ...(attrs.srcset ?? '').split(',')].map(u => (u ?? '').trim()).filter(u => /^(https?:)?\/\//i.test(u))
+  })
+}

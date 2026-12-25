@@ -10,6 +10,7 @@
  *   nth -1 = last). Use `until` to stop, `exceptions` for single dates that are called
  *   off. They stay on the page, crossed out, so that nobody comes for nothing.
  * - `cancelled: true` = the whole event is called off; it stays on the page in the same way.
+ * - `online: true` = also on Facebook Live: the calendar files and the data for search engines name our page there.
  * - `draft: true` = not confirmed yet: shown on the Calendar page, but not sent to subscribers (the
  *   .ics files) or search engines (the page's structured data). What is still open, and the question
  *   to ask, is in data/to-confirm.json.
@@ -21,7 +22,10 @@ import data from './data/events.json'
 import { fill } from './fill'
 import { fullAddress, site } from './site'
 
-const words = fill<{ sunday: Pick<ChurchEvent, 'title' | 'description' | 'exceptions'>; events: ChurchEvent[] }>(data)
+/** An event as staff write it: `online` = also on Facebook Live, which gives it the link to our page there. */
+type EventWords = Omit<ChurchEvent, 'url'> & { online?: boolean }
+const words = fill<{ sunday: Pick<ChurchEvent, 'title' | 'description' | 'exceptions'>; events: EventWords[] }>(data)
+const { url } = site.service.online
 
 export const events: ChurchEvent[] = [
   {
@@ -32,9 +36,9 @@ export const events: ChurchEvent[] = [
     start: site.service.start24h,
     end: site.service.end24h,
     location: fullAddress,
-    url: site.service.online.url,
+    url,
     category: 'worship',
     repeat: { freq: 'weekly' },
   },
-  ...words.events,
+  ...words.events.map(({ online, ...event }) => (online ? { ...event, url } : event)),
 ]

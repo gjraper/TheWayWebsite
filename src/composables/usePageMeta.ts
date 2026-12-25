@@ -16,9 +16,20 @@ const shareImage = (() => {
   return { path: imageUrl(name, w, 'jpg'), width: w, height: Math.round(w / e.aspect), alt: home.plate.alt }
 })()
 
+/** The same picture with its full address, for search engines. */
+export const shareImageUrl = `${SITE_URL}${shareImage.path}`
+
+/**
+ * schema.org data for search engines (lib/searchData.ts). Only the finished page needs it, so call it inside
+ * `if (import.meta.env.SSR)`: then nothing of it, and nothing that makes it, is in the scripts.
+ */
+export function useSearchData(key: string, data: object) {
+  if (SITE_URL) useHead({ script: [{ type: 'application/ld+json', key, textContent: JSON.stringify(data).replace(/</g, '\\u003c') }] })
+}
+
 /** Title, description, canonical and social tags for a page. */
 export function usePageMeta(chapter: Pick<Chapter, 'title' | 'description' | 'path'> & { noindex?: boolean }) {
-  const title = chapter.path === '/' ? `${site.name} | A Community of Faith` : `${chapter.title} | ${site.name}`
+  const title = chapter.path === '/' ? `${site.name} | ${site.kind}` : `${chapter.title} | ${site.name}`
   const url = SITE_URL ? `${SITE_URL}${chapter.path}` : undefined
   const image = SITE_URL ? `${SITE_URL}${shareImage.path}` : undefined
 
@@ -41,7 +52,8 @@ export function usePageMeta(chapter: Pick<Chapter, 'title' | 'description' | 'pa
             { name: 'twitter:card', content: 'summary_large_image' },
           ]
         : [{ name: 'twitter:card', content: 'summary' }]),
-      ...(chapter.noindex ? [{ name: 'robots', content: 'noindex' }] : []),
+      // Search results may show our photograph large; without this word they choose a small one.
+      { name: 'robots', content: chapter.noindex ? 'noindex' : 'max-image-preview:large' },
     ],
     link: [
       ...(url && !chapter.noindex ? [{ rel: 'canonical' as const, href: url }] : []),

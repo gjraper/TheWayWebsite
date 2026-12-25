@@ -31,7 +31,7 @@ public; it stays untouched on `feature/animejs-animations`.
 - [ ] On tablets and laptops the line still leaves the page for a screen or so at a few places down its edge (Plan Your Visit beside the notes, Watch & Listen beside the messages, once there are some, Sister Churches under the photograph), on larger phones held sideways for two or three of their low screens. It was so from the beginning. Greg decides whether it should stay in sight there too, as on phones. Tried on paper: `curve(pts, width)` in `samplePath`, for every window, does it on the first two pages and touches no word, but the bends at the edge get squarer
 - [x] **Under the sky lies North Austin** instead of hills that could be anywhere: downtown on the horizon, the UT Tower and West Campus beside it, trees, low houses and offices before them (Greg chose it from three, 2026-12-23; [ADR 0010](decisions/0010-north-austin-backdrop.md), which also says how to go back to the version without the tower). At night the top of the tower is orange, as after a football game that was won
 - [x] In narrow windows (under 768 px) the city stands between the words of Home's first screen and its first button, no longer behind "Next service", and no chapter's opening cuts through it (2026-12-23)
-- [ ] Remove what the old design left behind: `Colophon`, `CrossRef`, `Plate`, `RedLetter`, `RibbonNav`, `RunningHead`, `TurnCorners`, `Verse` in `src/components/`; `public/images/textures/`; `the-way-ink.png`, `the-way-gilt.png`, `the-way-480.jpg` in `public/images/logo/`; and the guide to the removed animation library, `.agents/skills/animejs/`
+- [ ] Remove what the old design left behind: `Colophon`, `CrossRef`, `Plate`, `RedLetter`, `RibbonNav`, `RunningHead`, `TurnCorners`, `Verse` in `src/components/`; `public/images/textures/`; `the-way-gilt.png`, `the-way-480.jpg` in `public/images/logo/` (not `the-way-ink.png`: search engines get it as the church's logo); and the guide to the removed animation library, `.agents/skills/animejs/`
 - [ ] Update `CLAUDE.md`, `.claude/agents/` and `.claude/commands/` (they still describe the Book). A patch is prepared; it needs Greg's OK because these files steer Claude
 - [x] Full `/verify`: every route at 390, 820 and 1440 px, calm motion, no JavaScript (2026-12-23; paper: see "Small things")
 - [ ] A real iPhone and a real Android phone, the older the better. (Safari's engine and Firefox were tested on this Mac on 2026-12-22; Safari here is 18.1, from October 2024, so the newest one is still to be seen)
@@ -82,13 +82,11 @@ lists them, and the Desk shows them on its first screen with "Yes, this is right
 
 ## Backlog / ideas
 
-- Sitemap and `Sitemap:` line in `robots.txt`: possible now that the site has an address ([DOMAIN.md](DOMAIN.md), step 7)
 - New app icon: the favicon is still the wooden cross from the old site; the brushed T of the logo would match
-- `Church` JSON-LD for service time and address (`Event` JSON-LD is done on /calendar)
 - Share image per chapter
 - Sermon archive fed from the church's videos (likely needs an agent via `/new-agent`)
 - Spanish translation of the Sister Churches page (one congregation worships in Spanish)
-- Privacy-friendly analytics (only if Greg wants it)
+- Privacy-friendly analytics (only if Greg wants it; the privacy note at the foot of every page must be corrected with it, ARCHITECTURE.md §5)
 
 ## Open questions for Greg
 
