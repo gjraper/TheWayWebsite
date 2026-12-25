@@ -10,6 +10,7 @@
       "date": "2026-12-24",
       "start": "17:00",
       "location": "{address}",
+      "online": true,
       "description": "A warm welcome to family and friends. Join us in person or on Facebook Live.",
       "category": "special"
     }

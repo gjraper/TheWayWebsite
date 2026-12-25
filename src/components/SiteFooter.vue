@@ -47,6 +47,13 @@ const year = __BUILD_YEAR__
     <div class="wrap site-footer__base ui">
       <p>© {{ year }} {{ site.copyrightHolder }}</p>
       <MotionToggle />
+      <details class="site-footer__privacy">
+        <summary>{{ ui.privacy.label }}</summary>
+        <div class="prose">
+          <p v-for="(line, i) in ui.privacy.text" :key="i">{{ line }}</p>
+          <p><ExternalLink :href="ui.privacy.link.href">{{ ui.privacy.link.label }}</ExternalLink></p>
+        </div>
+      </details>
     </div>
   </footer>
 </template>
@@ -73,6 +80,12 @@ li { break-inside: avoid; }
 li a, address a, .site-footer__grid > div a { display: inline-block; padding-block: 0.55rem; text-decoration-color: transparent; }
 li a:hover, address a:hover, .site-footer__grid > div a:hover { text-decoration-color: currentColor; }
 .site-footer__base { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); margin-block-start: var(--s-7); color: var(--fg-soft); }
+/* On a line of its own, so that the word stays where it is when the note opens. */
+.site-footer__privacy { flex-basis: 100%; }
+summary { width: fit-content; padding-block: 0.8rem; cursor: pointer; }
+summary:hover { color: var(--fg); }
+.site-footer__privacy .prose { padding-block: var(--s-3) var(--s-4); font-family: var(--font-body); font-size: var(--t-m); font-weight: 400; line-height: 1.5; }
+@media print { .site-footer__privacy { display: none; } }
 @media (min-width: 40rem) {
   .site-footer__next :deep(.service-time__label) { display: inline; }
   .site-footer__grid { grid-template-columns: 1fr 1fr; }

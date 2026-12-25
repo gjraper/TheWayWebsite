@@ -11,6 +11,8 @@ export const ui = {
     close: 'Close',
     menuTitle: 'Contents',
     welcome: 'Welcome',
+    /** Read out only: the list of pages on Home. The one in the footer is called “Chapters”, and two of one name could not be told apart. */
+    others: 'Other pages',
     hint: 'Use the ← and → keys, or swipe, to move between chapters.',
   },
   /** Read out after links that leave the site. */
@@ -41,6 +43,20 @@ export const ui = {
     offToday: 'No service today, {date}.',
   },
   footer: { visit: 'Find us', chapters: 'Chapters', online: 'Online' },
+  /**
+   * The short note at the foot of every page. Every sentence was measured (docs/ARCHITECTURE.md §5, "What a visitor's browser keeps").
+   * Before adding anything that counts visitors, sets a cookie or comes from another company: correct this first.
+   */
+  privacy: {
+    label: 'Privacy and cookies',
+    text: [
+      'This website uses no cookies, shows no ads and does not track you.',
+      'Your browser remembers two small things for this website, only on your own device. If you turn Motion on or off, it keeps your choice until your browsing data is cleared. And it keeps your place on each page you open until you close the tab, so that the Back button takes you there again.',
+      'Our pages are sent to you by a web host, Vercel. Like every web host, it sees the internet address of your device and which pages it asks for.',
+      'Posts from our Facebook page are loaded only when you press the button for them. Facebook then sees that address too, and that you are on our website. It may set cookies, and use what it sees for ads.',
+    ],
+    link: { label: 'How Facebook uses cookies', href: 'https://www.facebook.com/privacy/policies/cookies/' },
+  },
   notFound: {
     metaTitle: 'Page not found',
     metaDescription: 'This page could not be found.',

@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
-  chapterPaths, countNaN, cspDirective, cspFromVercel, cspHash, elements, feedPosts, incompleteImages,
-  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, pageAssets, pageFiles, routeFile,
+  chapterPaths, countNaN, cspDirective, cspFromVercel, cspHash, elements, feedPosts, foreignLoads, incompleteImages,
+  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, ownAddress, pageAssets, pageFiles, routeFile, sitemap, sitemapAddresses,
 } from '../scripts/lib/dist-html.mjs'
 import { chapters } from '@/content/chapters'
 
@@ -50,6 +50,12 @@ describe('dist HTML checks (scripts/check-dist.mjs)', () => {
     // Once somebody has typed it, words no longer count, but a broken style, size or waypoint still does.
     expect(count('<p title="NaN">Sunday NaN</p>', true)).toBe(0)
     expect(count('<style>a{top:NaNpx}</style><img alt="NaN" width="NaN"><i style="--i:NaN" data-way="NaN"></i>', true)).toBe(4)
+  })
+
+  it('finds what a page fetches from other companies by itself, but not links or its own address', () => {
+    const page = '<a href="https://www.facebook.com/x">f</a><link rel="canonical" href="https://a.example/"><img src="/a.jpg" srcset="/a.jpg 1x, https://b.example/b.jpg 2x">' +
+      '<script src="//c.example/c.js"></script><iframe src="https://d.example/"></iframe><link rel="preconnect" href="https://e.example">'
+    expect(foreignLoads(elements(page))).toEqual(['https://b.example/b.jpg 2x', '//c.example/c.js', 'https://d.example/', 'https://e.example'])
   })
 
   it('finds images without alt, width or height (an empty alt is a decision, not a mistake)', () => {
@@ -104,6 +110,21 @@ describe('dist HTML checks (scripts/check-dist.mjs)', () => {
   it('reads the posts named in the feed, with or without the site’s address', () => {
     const entry = (href: string) => `<entry><title>x</title><link rel="alternate" type="text/html" href="${href}"/></entry>`
     expect(feedPosts(`<feed><link rel="alternate" href="/blog"/>${entry('/blog/one')}${entry('https://www.example.org/blog/two')}</feed>`)).toEqual(['/blog/one', '/blog/two'])
+  })
+
+  it('knows which address a page gives itself, and leaves out a page that does not want to be found', () => {
+    const link = '<link rel="canonical" href="https://church.example/visit">'
+    expect(ownAddress(elements(`<head>${link}<meta name="robots" content="max-image-preview:large"></head>`))).toBe('https://church.example/visit')
+    expect(ownAddress(elements(`<head>${link}<meta name="robots" content="noindex"></head>`))).toBeUndefined()
+    expect(ownAddress(elements('<head><title>No address yet</title></head>'))).toBeUndefined()
+  })
+
+  it('writes a sitemap that gives back the same addresses, also with an ampersand in one', () => {
+    const addresses = ['https://church.example/', 'https://church.example/blog/hope?a=1&b=2']
+    const xml = sitemap(addresses)
+    expect(xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/)
+    expect(xml).toContain('a=1&amp;b=2')
+    expect(sitemapAddresses(xml)).toEqual(addresses)
   })
 
   it('finds church facts that were not filled in, and nothing else in braces', () => {

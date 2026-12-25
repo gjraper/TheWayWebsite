@@ -8,7 +8,6 @@ warmFormatters()
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useHead } from '@unhead/vue'
 import { chapters } from '@/content/chapters'
 import { calendarPage } from '@/content/pages/calendar'
 import { events } from '@/content/events'
@@ -16,7 +15,6 @@ import { fullAddress, site } from '@/content/site'
 import { ui } from '@/content/ui'
 import {
   addMonths,
-  chicagoDateTime,
   FEED_PATH,
   formatDayLabel,
   formatMonth,
@@ -25,11 +23,11 @@ import {
   localDate,
   monthGrid,
   parseDate,
-  publishedEvents,
   upcoming,
   type Occurrence,
 } from '@/lib/calendar'
-import { usePageMeta } from '@/composables/usePageMeta'
+import { SITE_URL, usePageMeta, useSearchData } from '@/composables/usePageMeta'
+import { eventsData } from '@/lib/searchEvents'
 import ChapterOpening from '@/components/ChapterOpening.vue'
 import CalendarMonthKey from '@/components/CalendarMonthKey.vue'
 import CalendarNext from '@/components/CalendarNext.vue'
@@ -129,44 +127,7 @@ const list = computed(() => {
   }))
 })
 
-/* SEO: schema.org Event data for the upcoming occurrences as of the build (static, so the
-   server and client heads agree). JSON-LD is data, not script: no CSP hash needed. */
-const place = (location: string | undefined) =>
-  !location || location === fullAddress
-    ? {
-        '@type': 'Place',
-        name: site.name,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: site.address.street,
-          addressLocality: site.address.city,
-          addressRegion: site.address.region,
-          postalCode: site.address.postalCode,
-          addressCountry: 'US',
-        },
-      }
-    : { '@type': 'Place', name: location, address: location }
-
-// Draft (unconfirmed) events are never published to search engines; a called-off date says that it is off.
-const jsonLd = upcoming(publishedEvents(events), __BUILD_DATE__, UPCOMING_COUNT).map(({ event, date, cancelled }) => {
-  const timed = !event.allDay && !!event.start
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Event',
-    name: event.title,
-    startDate: timed ? chicagoDateTime(date, event.start!) : date,
-    ...(timed && event.end ? { endDate: chicagoDateTime(date, event.end) } : {}),
-    ...(event.description ? { description: event.description } : {}),
-    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    eventStatus: `https://schema.org/${cancelled ? 'EventCancelled' : 'EventScheduled'}`,
-    location: place(event.location),
-    organizer: { '@type': 'Organization', name: site.name },
-  }
-})
-
-useHead({
-  script: [{ type: 'application/ld+json', key: 'calendar-events', textContent: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }],
-})
+if (import.meta.env.SSR) useSearchData('calendar-events', eventsData(SITE_URL, events, __BUILD_DATE__, UPCOMING_COUNT))
 </script>
 
 <template>
