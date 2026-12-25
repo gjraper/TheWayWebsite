@@ -19,7 +19,7 @@ Rules, button words, prices and addresses were looked up on 2026-12-24.
 |---|---|---|
 | 1 | Who owns the building, and may the church use this address and list itself here? | Google can ask for it. Good to have on paper: "The Way Praise and Worship meets at 11010 Georgian Dr, Austin, TX 78753, every Sunday from 9:00 to 10:30am. The church may use this address and list itself here." |
 | 2 | Is there a permanent sign with the church's full name, and what does it say, word for word? | Google wants to see one, and the name in the profile must be the name on the sign. Letters on the door or a window are enough. A sign outside may need a [permit from the city](https://www.austintexas.gov/page/sign-permits) |
-| 3 | Which building is it on the map: the northern one, by the paved lot (30.37715, -97.68291), or the southern one, by the green turf (30.37696, -97.68300)? Has it a number? | The pin is set by hand. The address is always **11010** Georgian Dr. Some public records write 11012: check which number stands on the papers you show |
+| 3 | Which building is it on the map? Answered by Greg (2026-12-22): the southern of the two, [30.37691, -97.68299](https://www.google.com/maps?q=30.37691,-97.68299), right below the place where Google puts the address. The City has 11010 there too | The pin is set by hand, because Google's own for the address stands on the northern building (30.37715, -97.68293), where the sister churches meet. The address is always **11010** Georgian Dr. Some public records write 11012: check which number stands on the papers you show |
 | 4 | Do people really say "The Way Praise" or "The Way Praise ATX"? | The site names both to Google as other names of the church (`otherNames` in `src/content/site.ts`). If nobody does, they go |
 | 5 | A phone number or an e-mail address that the church really answers | Google accepts the website instead, Apple asks for a number, and some people want to call. The site would show it too |
 | 6 | Which Google account belongs to the church, and who is the second person with access? | So that nothing hangs on one person |
@@ -66,7 +66,7 @@ church at the address. If not, open <https://business.google.com/add>:
 |---|---|
 | Name | exactly as on the sign: no "Austin", no "church" added |
 | Category | Non-denominational church; if it is not offered, Church |
-| Address | 11010 Georgian Dr, Austin, TX 78753; the pin on the main building, by hand |
+| Address | 11010 Georgian Dr, Austin, TX 78753; the pin by hand, on the southern building (question 3 above) |
 | Website | the church's address (never the Facebook page) |
 | Hours | none: **Open with no main hours**. Many guides for churches say to enter the service times here; Google's own rule says not to |
 | Opening date | the month and year the church began |
@@ -81,7 +81,7 @@ no film made earlier with the camera, so the sign has to be up before.) One take
 a door only the church can open. No faces, no papers with numbers. The answer comes within 5 working days, and it can take up to 30 days until the church shows steadily. Do not change the name, the address or the
 category in the meantime.
 
-When it is there: press **Share**, copy the link and send it to Claude. "Get Directions" on the site then leads to the church itself (`address.mapsUrl` in `church.json`, and `hasMap` in `src/lib/searchData.ts`; the
+When it is there: press **Share**, copy the link and send it to Claude. "Get Directions" on the site then leads to the church itself (`address.mapsUrl` in `church.json`, and `hasMap` and `geo` in `src/lib/searchData.ts`; the
 sister churches keep theirs). Once a week, **Posts → Add post → Event**: "Sunday Worship", 9:00 to 10:30am, with a button to Plan Your Visit; special services about two weeks ahead.
 
 **If Google says no:** read the reason, film again and show what was missing. If it takes the church for a copy of another one here: several churches at one address may each have a profile when their names and signs are
