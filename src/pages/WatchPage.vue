@@ -62,7 +62,7 @@ const listed = sermons.length > 0
       <span class="way way--c3" data-way="97" />
     </div>
     <div class="wrap page">
-      <h2 id="facebook-heading" class="heading page__heading" data-reveal="words"><SplitText :text="watch.facebook.heading" /></h2>
+      <SplitText as="h2" id="facebook-heading" class="heading page__heading" data-reveal="words" :text="watch.facebook.heading" />
       <FacebookEmbed
         class="page__embed"
         :page-url="site.social.facebook"
@@ -82,7 +82,7 @@ const listed = sermons.length > 0
     <span class="way way--in" data-way="45" aria-hidden="true" />
     <span class="way way--d" data-way="2.4" aria-hidden="true" />
     <div class="wrap">
-      <h2 id="messages-heading" class="poster again__heading" data-reveal="words"><SplitText :text="watch.messages.heading" /></h2>
+      <SplitText as="h2" id="messages-heading" class="poster again__heading" data-reveal="words" :text="watch.messages.heading" />
       <p class="lead soft again__intro" data-reveal="rise">{{ watch.messages.intro }}</p>
       <div v-if="listed" class="again__list"><span class="way way--intro" data-way="2.4" aria-hidden="true" /><span class="way way--list" data-way="97" aria-hidden="true" /><WatchMessages /></div>
       <p class="again__all"><ExternalLink :href="watch.messages.allVideos.href" :class="listed ? 'link' : 'button'"><IconFacebook /> {{ watch.messages.allVideos.label }}</ExternalLink></p>

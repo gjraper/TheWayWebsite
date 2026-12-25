@@ -10,6 +10,7 @@ import { createMemoryHistory, createRouter, RouterView, useRoute } from 'vue-rou
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { postHtml } from '@/lib/postHtml'
 import { atomFeed, blogPlugin, readPosts } from '../vite/blogPlugin'
+import { heard } from './heard'
 
 /*
  * The blog with the test posts in tests/fixtures/blog. This site has none of its own to begin with,
@@ -133,7 +134,7 @@ describe('once there is a post', () => {
 
   it('lists every post, newest first, each with its date', async () => {
     const { w } = await open('/blog')
-    expect(w.findAll('h2 a, h3 a').map(a => [a.attributes('href'), a.text()])).toEqual(posts.map(p => [`/blog/${p.slug}`, p.title]))
+    expect(w.findAll('h2 a, h3 a').map(a => [a.attributes('href'), heard(a.element)])).toEqual(posts.map(p => [`/blog/${p.slug}`, p.title]))
     expect(w.findAll('time').map(t => t.attributes('datetime'))).toEqual(posts.map(p => p.date))
   })
 

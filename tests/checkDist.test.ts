@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   chapterPaths, countNaN, cspDirective, cspFromVercel, cspHash, elements, feedPosts, foreignLoads, incompleteImages,
-  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, ownAddress, pageAssets, pageFiles, routeFile, sitemap, sitemapAddresses,
+  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, otherStorage, ownAddress, pageAssets, pageFiles, routeFile, sitemap, sitemapAddresses,
 } from '../scripts/lib/dist-html.mjs'
 import { chapters } from '@/content/chapters'
 
@@ -56,6 +56,18 @@ describe('dist HTML checks (scripts/check-dist.mjs)', () => {
     const page = '<a href="https://www.facebook.com/x">f</a><link rel="canonical" href="https://a.example/"><img src="/a.jpg" srcset="/a.jpg 1x, https://b.example/b.jpg 2x">' +
       '<script src="//c.example/c.js"></script><iframe src="https://d.example/"></iframe><link rel="preconnect" href="https://e.example">'
     expect(foreignLoads(elements(page))).toEqual(['https://b.example/b.jpg 2x', '//c.example/c.js', 'https://d.example/', 'https://e.example'])
+  })
+
+  it('knows the two things the site keeps in the browser, and finds anything else', () => {
+    const router = 'const bl=`vue-router:scroll`;function a(){return JSON.parse(sessionStorage[bl])}function b(){sessionStorage[bl]=JSON.stringify(x)}'
+    expect(otherStorage(`${router}try{localStorage.setItem(\`tw-motion\`,e)}catch{}`)).toEqual([])
+    expect(otherStorage('try{t=localStorage.getItem("tw-motion")}catch(t){}')).toEqual([])
+    for (const js of [
+      'localStorage.setItem("visits",n)', 'localStorage?.setItem("tw-motion",n)', 'const s=localStorage;s.setItem("a",1)', 'window.localStorage.visits=1',
+      'sessionStorage.setItem("a",1)', `${router}sessionStorage[bx]=1`, 'sessionStorage[bl]=1', 'document.cookie="a=1"', 'await cookieStore.set("a","1")',
+      'localStorage.setItem("tw-motion",e),localStorage.setItem("visits",n)', // right behind a known one
+      'navigator.sendBeacon("/x")', 'indexedDB.open("a")', 'navigator.serviceWorker.register("/sw.js")', 'caches.open("a")', 'import("/_vercel/insights/script.js")',
+    ]) expect(otherStorage(js), js).toHaveLength(1)
   })
 
   it('finds images without alt, width or height (an empty alt is a decision, not a mistake)', () => {

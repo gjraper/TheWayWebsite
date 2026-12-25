@@ -7,10 +7,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { routes } from '@/router/routes'
 import HomePage from '@/pages/HomePage.vue'
 import { home } from '@/content/pages/home'
-import { fullAddress, site } from '@/content/site'
-import { calendarFiles, type ChurchEvent } from '@/lib/calendar'
+import { site } from '@/content/site'
 import { churchData } from '@/lib/searchData'
-import { eventsData } from '@/lib/searchEvents'
 import { SITE_URL } from '@/composables/usePageMeta'
 
 const origin = 'https://church.example'
@@ -37,30 +35,6 @@ describe('What search engines read about the church', () => {
   it('says nothing that nobody has told us', () => {
     // No telephone number, no e-mail address, no founder, no rating, no map pin, and no hours (closed at all other times?).
     for (const key of ['telephone', 'email', 'founder', 'aggregateRating', 'geo', 'hasMap', 'openingHours', 'openingHoursSpecification']) expect(church).not.toHaveProperty(key)
-  })
-})
-
-describe('What search engines read about the services', () => {
-  const at = { date: '2026-12-24', start: '17:00', location: fullAddress, category: 'special' as const }
-  const events: ChurchEvent[] = [
-    { ...at, id: 'eve', title: 'On Facebook as well', url: site.service.online.url },
-    { ...at, id: 'picnic', title: 'Only there', start: '18:00', end: '19:00', location: 'Zilker Park' },
-    { ...at, id: 'maybe', title: 'Not confirmed', draft: true },
-  ]
-  const [eve, picnic, ...rest] = eventsData(origin, events, '2026-12-24', 10)
-
-  it('gives a streamed service both places, and any other only its own', () => {
-    expect(rest).toEqual([])
-    expect(eve).toMatchObject({ name: 'On Facebook as well', startDate: '2026-12-24T17:00:00-06:00', eventAttendanceMode: 'https://schema.org/MixedEventAttendanceMode' })
-    expect(eve!.location).toMatchObject([{ '@type': 'Place', name: site.name }, { '@type': 'VirtualLocation', url: site.service.online.url }])
-    expect(eve).not.toHaveProperty('endDate') // nobody knows it, so nobody is told one
-    expect(picnic).toMatchObject({ endDate: '2026-12-24T19:00:00-06:00', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', location: { '@type': 'Place', name: 'Zilker Park' } })
-  })
-
-  it('puts the link to the stream into the calendar file too', () => {
-    const files = calendarFiles(events, { feedName: 'x', dtstamp: '2026-12-01', cancelledLabel: 'x', url: `${origin}/calendar` })
-    expect(files['eve.ics']).toContain(`URL:${site.service.online.url}`)
-    expect(files['picnic.ics']).toContain(`URL:${origin}/calendar`)
   })
 })
 

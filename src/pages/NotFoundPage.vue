@@ -31,7 +31,7 @@ const orbit = [
     <!-- low windows, and those hardly wide enough for two columns: over the first words of the footer, not through them -->
     <span class="way way--over" data-way="60" aria-hidden="true" />
     <div class="over lost__in">
-      <h1 id="page-title" tabindex="-1" class="poster poster--l enter lost__title"><SplitText :text="ui.notFound.title" /></h1>
+      <SplitText as="h1" id="page-title" tabindex="-1" class="poster poster--l enter lost__title" :text="ui.notFound.title" />
       <div class="enter-soft lost__body">
         <p class="lead">{{ ui.notFound.text }}</p>
         <p><RouterLink to="/" class="button">{{ ui.notFound.cta }} <IconArrow /></RouterLink></p>

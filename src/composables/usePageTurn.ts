@@ -42,6 +42,33 @@ export const onPageSwapped = on(hooks.swapped)
 /** The screen is clear again. */
 export const onPageSettled = on(hooks.settled)
 
+/** A Back gesture the system animates by itself (iOS swipe-back, Android predictive back) must not get a second animation from us. */
+let uaAnimated = false
+// Here and not in installPageTurn: it has to be heard before the router's own listener, which starts the page turn.
+if (!import.meta.env.SSR) window.addEventListener('popstate', (e) => {
+  uaAnimated = Boolean((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition)
+})
+
+/** The links and questions of a page, in order; and which of them had the focus when an address was left. */
+const stops = () => Array.from(document.querySelectorAll<HTMLElement>('a[href], summary'))
+const left = new Map<string, number>()
+/** Back or Forward: the reader comes to a page they have been on. */
+let returned = false
+
+/** Back or Forward: the focus returns to the link the reader left by. */
+function resume(to: RouteLocationNormalized): boolean {
+  const link = stops()[left.get(to.fullPath) ?? -1]
+  link?.focus({ preventScroll: true })
+  return Boolean(link) && document.activeElement === link
+}
+
+/** A link to a place on the same page takes the focus along, or the next Tab would go on from the link. */
+function follow(place: HTMLElement) {
+  const el = place.querySelector<HTMLElement>('h2, h3') ?? place
+  el.tabIndex = -1
+  el.focus({ preventScroll: true })
+}
+
 /**
  * Where a page is shown (for the router's `scrollBehavior`): a new page at its top or its #anchor; with Back
  * and Forward, where the reader left it. The router keeps those places. It calls this one tick after
@@ -50,9 +77,17 @@ export const onPageSettled = on(hooks.settled)
  */
 export const placePage: RouterScrollBehavior = (to, from, saved) => {
   const go = (top: number) => window.scrollTo({ top, left: 0, behavior: 'instant' })
-  if (saved && from.matched.length) go(saved.top)
+  const place = to.hash ? document.getElementById(to.hash.slice(1)) : null
+  returned = Boolean(saved && from.matched.length)
+  if (saved && returned) {
+    go(saved.top)
+    if (to.path === from.path && !resume(to) && place) follow(place)
+  }
   // The router scrolls to an #anchor itself, below the bar.
-  else if (to.hash && document.getElementById(to.hash.slice(1))) return { el: to.hash, top: 88 }
+  else if (place) {
+    if (from.matched.length && to.path === from.path) follow(place)
+    return { el: to.hash, top: 88 }
+  }
   else if (from.matched.length && to.path !== from.path) go(0)
   return false
 }
@@ -73,13 +108,6 @@ export function installPageTurn(router: Router): void {
   let ready = false
   router.isReady().then(() => { ready = true }, () => { ready = true })
 
-  // Back/forward gestures the OS already animates (iOS swipe-back, Android
-  // predictive back) must not get a second animation from us.
-  let uaAnimated = false
-  window.addEventListener('popstate', (e) => {
-    uaAnimated = Boolean((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition)
-  }, { capture: true })
-
   let covering: Promise<void> | null = null
   let latest: RouteLocationNormalized | null = null
   const turning = (on: boolean) => document.documentElement.classList.toggle('is-turning', on)
@@ -87,7 +115,9 @@ export function installPageTurn(router: Router): void {
   router.beforeResolve(async (to, from) => {
     const skip = uaAnimated
     uaAnimated = false
-    if (!ready || to.path === from.path) return
+    if (!ready) return
+    left.set(from.fullPath, stops().indexOf(document.activeElement as HTMLElement))
+    if (to.path === from.path) return
     latest = to
     hooks.leave.forEach(cb => quietly(cb))
     if (skip || isCalm() || !painter) {
@@ -113,7 +143,7 @@ export function installPageTurn(router: Router): void {
     if (!failure) {
       await nextTick() // the page is in the DOM and placePage has run
       // Moving focus to the new page's title announces it to screen readers.
-      document.getElementById('page-title')?.focus({ preventScroll: true })
+      if (!returned || !resume(to)) document.getElementById('page-title')?.focus({ preventScroll: true })
       if (to !== latest) return
     }
     const covered = Boolean(covering)

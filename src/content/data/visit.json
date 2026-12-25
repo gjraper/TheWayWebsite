@@ -2,7 +2,8 @@
   "page": {
     "title": "Plan Your Visit",
     "line": "Come as you are. We have saved you a seat.",
-    "description": "Planning your first Sunday at The Way Praise and Worship in Austin, TX? Service times, directions and what to expect — {times}."
+    "search": "Plan Your Visit: {times}",
+    "description": "Sunday service from {time} to {end} at {address}. Free parking, children welcome, no sign-up. What to expect on your first visit."
   },
   "intro": "Visiting a church for the first time can feel like a big step. We want you to know what to expect before you arrive, so you can simply come, settle in and worship with us.",
   "online": "Can’t be there in person? The whole service is streamed on Facebook Live.",
@@ -55,6 +56,22 @@
     {
       "q": "Can someone pray with me?",
       "a": "Yes. Our pastor is a firm believer in the power of prayer and would be glad to pray with you. Just ask after the service."
+    },
+    {
+      "q": "What denomination are you?",
+      "a": "We are a nondenominational church drawing inspiration from Methodist, Baptist, and Pentecostal beliefs. All are welcome. You will find our core truths on the About Us page."
+    },
+    {
+      "q": "Is there a service in Spanish?",
+      "a": "Yes, at one of our sister churches. 1a Iglesia Apostolica de la Fe en Cristo Jesus worships in Spanish on Sundays, at the same address as The Way. You will find the time and directions on the Sister Churches page."
+    },
+    {
+      "q": "How do I find you?",
+      "a": "We are in the North Lamar neighborhood of north Austin. Take Braker Lane to Georgian Drive: from I-35, use the Braker Lane exit, go west and turn left; from North Lamar Boulevard, go east and turn right. We are at the end of that stretch, by Victor Street. Please don’t follow Georgian Drive north from Rundberg Lane: the street has gaps and will not bring you to us. I-35 is being rebuilt, so allow a few extra minutes."
+    },
+    {
+      "q": "Can I come by bus?",
+      "a": "Yes. CapMetro Route 392 (Braker) runs on Sunday mornings and stops at Braker Lane and Georgian Drive, a few minutes’ walk from us. Coming from Tech Ridge, get off at Braker and Hornsby instead, where there is a light to cross. Times change now and then, so please check capmetro.org before you set out."
     }
   ]
 }

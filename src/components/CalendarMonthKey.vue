@@ -44,5 +44,9 @@ const rows = computed(() => {
 .is-off b { font-weight: 600; }
 .is-red { color: var(--accent); }
 .month-key__days { color: var(--fg-soft); }
+@media (forced-colors: active) {
+  li:not(.is-draft, .is-off) > .month-key__dot { background: CanvasText; }
+  .is-draft .month-key__dot { outline: 1.5px solid; outline-offset: -1.5px; }
+}
 @media (min-width: 48rem) { .month-key { display: none; } }
 </style>

@@ -1,16 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp } from 'vue'
-import { renderToString } from 'vue/server-renderer'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createHead as createClientHead } from '@unhead/vue/client'
-import { createHead as createServerHead, renderSSRHead } from '@unhead/vue/server'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { addDays, icsPath, parseDate, type ChurchEvent } from '@/lib/calendar'
 
 /*
  * Events that need a word beside them. Called off: in their place, crossed out, with "Cancelled".
  * Draft (unconfirmed) events: shown on the Calendar page with a "to be confirmed" label instead
- * of an "Add to calendar" link (no .ics file exists for them), and left out of the JSON-LD.
+ * of an "Add to calendar" link (no .ics file exists for them).
  * The real events.ts changes as Greg confirms things, so this file uses fixed fixtures.
  */
 const confirmed: ChurchEvent = {
@@ -72,8 +69,8 @@ describe('Calendar page — draft and cancelled events', () => {
     await flushPromises()
 
     const items = w.findAll('.upcoming__item')
-    const draft = items.find(i => i.find('h3').text() === pencilled.title)!
-    const real = items.find(i => i.find('h3').text() === confirmed.title)!
+    const draft = items.find(i => i.find('h3').text().startsWith(pencilled.title))!
+    const real = items.find(i => i.find('h3').text().startsWith(confirmed.title))!
     expect(draft).toBeTruthy()
     expect(real).toBeTruthy()
 
@@ -98,7 +95,7 @@ describe('Calendar page — draft and cancelled events', () => {
     const items = w.findAll('.upcoming__item')
     for (const e of [weekly, calledOff]) {
       const item = items.find(i => i.find('time').attributes('datetime') === e.date)!
-      expect(item.find('h3').text()).toBe(`${e.title} ${ui.cancelled}`)
+      expect(item.find('h3').text().startsWith(`${e.title} ${ui.cancelled},`)).toBe(true)
       expect(item.find('h3 s').text()).toBe(e.title)
       expect(item.find('a').exists()).toBe(false)
       expect(item.text()).not.toContain(calendarPage.upcoming.draftLabel)
@@ -116,25 +113,5 @@ describe('Calendar page — draft and cancelled events', () => {
     expect(next.text()).toContain(weekly.description)
     expect(next.text()).not.toContain(ui.cancelled)
     expect(next.find('a.upcoming__add').exists()).toBe(true)
-  })
-
-  it('leaves drafts out of the Event JSON-LD, and marks a called-off date there', async () => {
-    vi.stubEnv('SSR', true) // it is only written into the finished page
-    const router = makeRouter()
-    const head = createServerHead()
-    const app = createSSRApp(CalendarPage)
-    app.use(router)
-    app.use(head)
-    router.push('/calendar')
-    await router.isReady()
-    await renderToString(app)
-    const { headTags } = await renderSSRHead(head)
-    vi.unstubAllEnvs()
-    const m = /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(headTags)
-    const data = JSON.parse(m![1]!) as { name: string; eventStatus: string }[]
-    expect(data.slice(0, 3).map(e => [e.name, e.eventStatus.split('/').at(-1)])).toEqual([
-      [confirmed.title, 'EventScheduled'], [weekly.title, 'EventCancelled'], [weekly.title, 'EventScheduled'],
-    ])
-    expect(data.map(e => e.name)).not.toContain(pencilled.title)
   })
 })

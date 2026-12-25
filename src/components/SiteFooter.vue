@@ -60,7 +60,7 @@ const year = __BUILD_YEAR__
 
 <style scoped>
 .site-footer { position: relative; padding-block: clamp(6rem, 17svh, 10rem) var(--s-6); }
-.site-footer__top { display: grid; gap: var(--s-9) var(--s-7); align-items: end; }
+.site-footer__top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-9) var(--s-7); align-items: end; }
 .site-footer__logo { position: relative; width: min(100%, 92svh); }
 .site-footer__logo > span { position: absolute; inset: 0; }
 .site-footer__side { position: absolute; top: clamp(6rem, 17svh, 10rem); width: 1px; height: 1px; }
@@ -74,7 +74,7 @@ const year = __BUILD_YEAR__
 .site-footer__next :deep(.service-time__label) { display: block; }
 address { font-style: normal; }
 h2 { margin-block-end: var(--s-2); color: var(--fg-soft); font-size: var(--t-ui-s); }
-ul { list-style: none; padding: 0; columns: 2; column-gap: var(--s-6); }
+ul { list-style: none; padding: 0; columns: 4.6rem 2; column-gap: var(--s-6); } /* (one column where, in very large text, a word would not fit into half the page) */
 li { break-inside: avoid; }
 @media (max-width: 22rem) { ul { column-gap: var(--s-4); } }
 li a, address a, .site-footer__grid > div a { display: inline-block; padding-block: 0.55rem; text-decoration-color: transparent; }

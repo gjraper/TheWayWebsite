@@ -35,6 +35,10 @@ So a new service time is one change, in `church.json`: every sentence, the calen
 service" and phrases like "nine o'clock in the morning" follow (`src/lib/serviceWords.ts`). Two things do
 not: "About an hour and a half" in the first question of `visit.json`, and "a typical Sunday morning" above its
 steps, should the service ever move to the afternoon.
+A new time also belongs in the texts of [FOUND.md](FOUND.md) and everywhere they were pasted: Google, Facebook, Bing, the directories.
+
+A new address follows on every page, too, but what describes the place does not: the ways by car and by bus and the question about Spanish in `visit.json`,
+"north Austin" in `home.json` and `calendar.json`, `kind` in `site.ts`, FOUND.md, and the outside profiles again.
 The **day** is fixed in code: many sentences say "Sunday".
 
 ### Waiting for the church to confirm
@@ -52,16 +56,16 @@ Files are in `src/content/data/` unless another folder is given.
 | The service time | `church.json` | `service.start`, `service.end` (24-hour, `"09:00"`) |
 | The street address, the "Get Directions" map link | `church.json` | `address` (`mapsUrl` = the link). It leads to the church's own listing on Google Maps, never to a bare pin; until there is a listing, to the address (PLAN.md) |
 | The Facebook links | `church.json` | `links.facebook` (also where we stream), `links.facebookVideos` |
-| A page's title, the line under it, what Google shows for it | `visit`, `about`, `calendar`, `watch`, `sister-churches` `.json` | `page.title`, `page.line`, `page.description` |
+| A page's title, the line under it, what Google shows for it | `visit`, `about`, `calendar`, `watch`, `sister-churches` `.json` | `page.title`, `page.line`; for Google `page.search?` (the headline, before the church's name; without it `page.title`) and `page.description` (at most about 155 characters are shown) |
 | Home: welcome line, "The Heart of Our Community", the two ways to join, "Join Us This Sunday", what Google shows | `home.json` | `welcome`, `heart`, `gather`, `joinUs`, `description` |
 | Plan Your Visit: introduction, first Sunday step by step, what to wear, parking, kids, accessibility, questions | `visit.json` | `intro`, `online`, `firstSunday.steps[]`, `wear`, `parking`, `kids`, `accessibility?` (without it the page leaves that note out), `onlineInstead`, `questions[]` |
 | Our Beliefs, the truths ⚑ | `about.json` | `beliefs` (`opening`, `truthsIntro`, `truths[]`, `closing`). If the number of truths changes, `truthsIntro` says it in words |
 | Our Story, the pastor | `about.json` | `story` |
-| An event on the calendar (add, change, call off a date) | `events.json` | `events[]`: `id` (never rename), `title`, `date`, `start`/`end`, `repeat?`, `until?`, `exceptions?` (dates of a repeating event that are called off), `cancelled?` (the whole event is called off), `location?`, `online?` (also on Facebook Live: calendars and search engines get the link), `description?`, `category`, `draft?`. See below |
+| An event on the calendar (add, change, call off a date) | `events.json` | `events[]`: `id` (never rename), `title`, `date`, `start`/`end`, `repeat?`, `until?`, `exceptions?` (dates of a repeating event that are called off), `cancelled?` (the whole event is called off), `location?`, `online?` (also on Facebook Live: people's calendars get the link), `description?`, `category`, `draft?`. See below |
 | Sunday Worship on the calendar | `events.json` | `sunday`: `title`, `description`, `exceptions?` (Sundays without a service). See below. Time and place are the church facts |
 | Calendar page: introduction, "nothing else is planned", subscribe text | `calendar.json` | `intro`, `empty`, `subscribeHeading`, `subscribeText` |
 | Watch & Listen: "Join Us Live", "Recent Messages" | `watch.json` | `live`, `messages` |
-| The list of recent messages | `messages.json` | `messages[]`: `title`, `date`, `speaker`, `scripture?`, `url` (newest first). May be empty: the page then only leads to the videos on Facebook |
+| The list of recent messages | `messages.json` | `messages[]`: `title`, `date`, `speaker`, `scripture?`, `url` (newest first). `url` leads to a video that stays: Facebook deletes live recordings after 30 days. May be empty: the page then only leads to the videos on Facebook |
 | Sister Churches: "Growing Together", "Our Extended Community", the churches | `sister-churches.json` | `together`, `community`, `churches[]`: `name`, `service` (in their own language), `lang` (`en` or `es`), `address?`, `mapsUrl?`, `facebookUrl?` |
 | The church's name, what stands after it in the browser tab and on Google, where the calendar file is | `src/content/site.ts` | `site.name`, `site.shortName`, `site.otherNames` (only search engines read these), `site.kind`, `site.copyrightHolder` |
 | The website's own address, for shared links, search engines and calendar files | `src/content/site.ts` | `site.url`; a domain of the church's own: [DOMAIN.md](DOMAIN.md) |

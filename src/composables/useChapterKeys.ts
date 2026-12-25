@@ -3,6 +3,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { neighbours } from '@/content/chapters'
 
 const SWIPE_MIN = 60
+/** A swipe is quick (ms). A finger that rests, or slips slowly, means nothing by it. */
+const SWIPE_TIME = 700
+/** An arrow this soon (ms) after another key was meant for its neighbour: ↓ ↓ ↓ →. */
+const SLIP_TIME = 600
 
 /**
  * Move between chapters with ← / → keys and horizontal swipes on the page.
@@ -17,32 +21,41 @@ export function useChapterKeys(sheet: Ref<HTMLElement | null>) {
     if (target) router.push(target.path)
   }
 
-  // Pinch-zoomed readers pan sideways — never hijack that.
-  const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01
+  // Zoomed in, or large text has made the page wider than the window: readers push it sideways, never hijack that.
+  const zoomed = () => { const v = window.visualViewport; return !!v && (v.scale > 1.01 || document.documentElement.scrollWidth > v.width + 1) }
 
+  let otherKey = -SLIP_TIME
   function onKey(e: KeyboardEvent) {
-    if (e.repeat || zoomed()) return
+    const dir = e.key === 'ArrowRight' ? 'next' : e.key === 'ArrowLeft' ? 'prev' : null
+    if (!dir) { otherKey = e.timeStamp; return }
+    if (e.timeStamp - otherKey < SLIP_TIME || e.repeat || zoomed()) return
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
     const el = e.target as HTMLElement | null
     if (el?.closest('input, textarea, select, button, summary, [contenteditable="true"], dialog[open]')) return
-    if (e.key === 'ArrowRight') go('next')
-    else if (e.key === 'ArrowLeft') go('prev')
+    const marked = window.getSelection()
+    if (marked?.type === 'Range') return
+    // Every click leaves a text cursor. Only while somebody reads with one (F7) do the arrows move it, and then they are taken.
+    const node = marked?.focusNode, offset = marked?.focusOffset
+    setTimeout(() => { if (marked?.focusNode === node && marked?.focusOffset === offset) go(dir) })
   }
 
   let startX = 0
   let startY = 0
+  let startTime = 0
   let tracking = false
   function onTouchStart(e: TouchEvent) {
-    if (e.touches.length !== 1 || zoomed()) { tracking = false; return }
+    // (over the month table a swipe would mean another month)
+    if (e.touches.length !== 1 || zoomed() || (e.target as Element).closest('table')) { tracking = false; return }
     tracking = true
     startX = e.touches[0]!.clientX
     startY = e.touches[0]!.clientY
+    startTime = e.timeStamp
   }
   function onTouchEnd(e: TouchEvent) {
-    if (!tracking || zoomed()) { tracking = false; return }
-    tracking = false
     const t = e.changedTouches[0]
-    if (!t) return
+    const swiped = tracking && !zoomed() && e.timeStamp - startTime < SWIPE_TIME
+    tracking = false
+    if (!t || !swiped) return
     const dx = t.clientX - startX
     const dy = t.clientY - startY
     if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.8) return
