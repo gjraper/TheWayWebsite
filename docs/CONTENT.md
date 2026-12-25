@@ -57,13 +57,13 @@ Files are in `src/content/data/` unless another folder is given.
 | Plan Your Visit: introduction, first Sunday step by step, what to wear, parking, kids, accessibility, questions | `visit.json` | `intro`, `online`, `firstSunday.steps[]`, `wear`, `parking`, `kids`, `accessibility?` (without it the page leaves that note out), `onlineInstead`, `questions[]` |
 | Our Beliefs, the truths ⚑ | `about.json` | `beliefs` (`opening`, `truthsIntro`, `truths[]`, `closing`). If the number of truths changes, `truthsIntro` says it in words |
 | Our Story, the pastor | `about.json` | `story` |
-| An event on the calendar (add, change, call off a date) | `events.json` | `events[]`: `id` (never rename), `title`, `date`, `start`/`end`, `repeat?`, `until?`, `exceptions?` (dates of a repeating event that are called off), `cancelled?` (the whole event is called off), `location?`, `description?`, `category`, `draft?`. See below |
+| An event on the calendar (add, change, call off a date) | `events.json` | `events[]`: `id` (never rename), `title`, `date`, `start`/`end`, `repeat?`, `until?`, `exceptions?` (dates of a repeating event that are called off), `cancelled?` (the whole event is called off), `location?`, `online?` (also on Facebook Live: calendars and search engines get the link), `description?`, `category`, `draft?`. See below |
 | Sunday Worship on the calendar | `events.json` | `sunday`: `title`, `description`, `exceptions?` (Sundays without a service). See below. Time and place are the church facts |
 | Calendar page: introduction, "nothing else is planned", subscribe text | `calendar.json` | `intro`, `empty`, `subscribeHeading`, `subscribeText` |
 | Watch & Listen: "Join Us Live", "Recent Messages" | `watch.json` | `live`, `messages` |
 | The list of recent messages | `messages.json` | `messages[]`: `title`, `date`, `speaker`, `scripture?`, `url` (newest first). May be empty: the page then only leads to the videos on Facebook |
 | Sister Churches: "Growing Together", "Our Extended Community", the churches | `sister-churches.json` | `together`, `community`, `churches[]`: `name`, `service` (in their own language), `lang` (`en` or `es`), `address?`, `mapsUrl?`, `facebookUrl?` |
-| The church's name, where the calendar file is | `src/content/site.ts` | `site.name`, `site.shortName`, `site.copyrightHolder` |
+| The church's name, what stands after it in the browser tab and on Google, where the calendar file is | `src/content/site.ts` | `site.name`, `site.shortName`, `site.otherNames` (only search engines read these), `site.kind`, `site.copyrightHolder` |
 | The website's own address, for shared links, search engines and calendar files | `src/content/site.ts` | `site.url`; a domain of the church's own: [DOMAIN.md](DOMAIN.md) |
 | Menu, footer, "Next", "In 6 days", Motion switch, page not found | `src/content/ui.ts` | `ui` |
 | Button and link labels, short headings such as "Parking", a photo's description or caption | `src/content/pages/<page>.ts` | `plate.alt`, `plate.caption`, … |

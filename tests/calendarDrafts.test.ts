@@ -119,6 +119,7 @@ describe('Calendar page — draft and cancelled events', () => {
   })
 
   it('leaves drafts out of the Event JSON-LD, and marks a called-off date there', async () => {
+    vi.stubEnv('SSR', true) // it is only written into the finished page
     const router = makeRouter()
     const head = createServerHead()
     const app = createSSRApp(CalendarPage)
@@ -128,6 +129,7 @@ describe('Calendar page — draft and cancelled events', () => {
     await router.isReady()
     await renderToString(app)
     const { headTags } = await renderSSRHead(head)
+    vi.unstubAllEnvs()
     const m = /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(headTags)
     const data = JSON.parse(m![1]!) as { name: string; eventStatus: string }[]
     expect(data.slice(0, 3).map(e => [e.name, e.eventStatus.split('/').at(-1)])).toEqual([

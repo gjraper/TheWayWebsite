@@ -37,6 +37,15 @@ describe('the words in src/content/data', () => {
   })
 })
 
+describe('the calendar', () => {
+  it('gives an event the link to our Facebook page only when it says that it is streamed', () => {
+    const written: { id: string; online?: boolean }[] = read('events').events
+    for (const { id, online } of written) expect(events.find(e => e.id === id)!.url, id).toBe(online ? site.service.online.url : undefined)
+    expect(events.find(e => e.id === 'sunday-worship')!.url).toBe(site.service.online.url)
+    for (const e of events) expect(e).not.toHaveProperty('online')
+  })
+})
+
 describe('{tokens}', () => {
   it('are filled in all the way down; other words in braces stay', () => {
     expect(fill({ a: '{early}, {times} to {end}', b: ['{address}', { c: '{time}{time}', d: '{other} {constructor}' }], n: 3, yes: true }))

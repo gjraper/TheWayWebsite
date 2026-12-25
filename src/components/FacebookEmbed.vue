@@ -5,8 +5,11 @@ import IconFacebook from './icons/IconFacebook.vue'
 
 /**
  * Click-to-load facade for the Facebook Page Plugin. Nothing is requested from Facebook
- * until the reader presses the button (fast, private, no third-party cookies by default).
+ * until the reader presses the button (fast, private).
  * Without JavaScript only the plain link to the Facebook page is shown.
+ * `credentialless`: Chrome and Edge would send along the cookies that Facebook set when the reader was
+ * there before, and Facebook would recognize them. With it the frame starts without any. Safari and Firefox
+ * do not know the word; they keep such cookies out by themselves.
  */
 const props = defineProps<{
   /** The Facebook page to show (site.social.facebook). */
@@ -60,6 +63,7 @@ async function load() {
       :height="HEIGHT"
       loading="lazy"
       allow="encrypted-media"
+      credentialless
     />
     <div v-else class="fb-embed__facade">
       <p class="fb-embed__note">{{ note }}</p>

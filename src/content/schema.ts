@@ -205,6 +205,7 @@ export const docs: Doc[] = [
           { type: 'repeat', key: 'repeat', label: 'Repeats', optional: true },
           { type: 'date', key: 'until', label: 'Last date', optional: true }, { type: 'dates', key: 'exceptions', label: 'Dates it does not take place', optional: true, help: 'The website shows these dates as cancelled.' },
           text('location', 'Place', { max: 120, optional: true, tokens: true, help: 'Leave as {address} for the church.' }),
+          { type: 'switch', key: 'online', label: 'Also on Facebook Live', optional: true, help: 'People’s calendars and search engines then get the link to our Facebook page.' },
           long('description', 'Description', { max: 400, optional: true }),
           {
             type: 'choice', key: 'category', label: 'Kind', help: 'A “Special service” or “Worship” on one day, confirmed and with a start time, is named as the next service on every page when its turn comes. Keep its name short: about 30 letters.', options: [

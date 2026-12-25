@@ -4,6 +4,8 @@ The website of **The Way Praise and Worship**, a nondenominational church at
 11010 Georgian Dr, Austin, TX 78753. Sunday worship at 9am, in person and on
 [Facebook Live](https://www.facebook.com/thewaypraise/).
 
+**Visit it: [thewaypraise.vercel.app](https://thewaypraise.vercel.app)**
+
 The design is called **"First Light"**: the site is a Sunday morning, from the dark before dawn to
 nine o'clock. One line of ink runs on from the hand-lettered logo and leads through every page, one
 living sky stands behind them all, and pages change under broad brush strokes. It is built with

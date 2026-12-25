@@ -36,6 +36,7 @@ async function mountCalendar() {
 }
 
 async function renderServer() {
+  vi.stubEnv('SSR', true) // the data for search engines is only written into the finished page
   const router = makeRouter()
   const head = createServerHead()
   const app = createSSRApp(CalendarPage)
@@ -45,6 +46,7 @@ async function renderServer() {
   await router.isReady()
   const html = await renderToString(app)
   const { headTags } = await renderSSRHead(head)
+  vi.unstubAllEnvs()
   return { html, headTags }
 }
 
@@ -200,9 +202,11 @@ describe('Calendar page (server render + hydration)', () => {
     expect(sunday['@context']).toBe('https://schema.org')
     expect(sunday.startDate).toMatch(/^\d{4}-\d{2}-\d{2}T09:00:00-0[56]:00$/)
     expect(sunday.endDate).toMatch(/T10:30:00-0[56]:00$/)
-    expect(sunday.eventAttendanceMode).toBe('https://schema.org/OfflineEventAttendanceMode')
+    // In the building and on Facebook Live, so both are given.
+    expect(sunday.eventAttendanceMode).toBe('https://schema.org/MixedEventAttendanceMode')
     expect(sunday.eventStatus).toBe('https://schema.org/EventScheduled')
-    expect(sunday.location.address).toMatchObject({ '@type': 'PostalAddress', streetAddress: '11010 Georgian Dr', postalCode: '78753' })
+    expect(sunday.location[1]).toEqual({ '@type': 'VirtualLocation', url: site.service.online.url })
+    expect(sunday.location[0].address).toMatchObject({ '@type': 'PostalAddress', streetAddress: '11010 Georgian Dr', postalCode: '78753' })
   })
 
   it('hydrates without mismatches, then switches to the visitor’s month', async () => {

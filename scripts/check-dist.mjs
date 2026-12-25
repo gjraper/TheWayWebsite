@@ -7,8 +7,8 @@ import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import {
-  chapterPaths, countNaN, cspDirective, cspFromVercel, cspHash, elements, feedPosts, incompleteImages,
-  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, pageAssets, pageFiles, routeFile,
+  chapterPaths, countNaN, cspDirective, cspFromVercel, cspHash, elements, feedPosts, foreignLoads, incompleteImages,
+  inlineHandlers, inlineScripts, localFiles, openQuestions, openTokens, ownAddress, pageAssets, pageFiles, routeFile, sitemapAddresses,
 } from './lib/dist-html.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -123,6 +123,25 @@ const CHECKS = [
     },
   },
   {
+    name: 'Search engines get every page, and only those (sitemap.xml, robots.txt)',
+    run({ pages }) {
+      const own = pages.map(({ file, page }) => ({ file, address: ownAddress(page) }))
+      if (own.every(p => !p.address)) return { warnings: ['no page has an address of its own (site.url is empty), so there is no sitemap'] }
+      const errors = []
+      const origin = new URL(own.find(p => p.address).address).origin
+      for (const { file, address } of own) {
+        const route = file === '404.html' ? undefined : file === 'index.html' ? '/' : `/${file.slice(0, -5)}`
+        if (address !== (route && origin + route)) errors.push(`${file}: calls itself ${address ?? 'nothing'}, expected ${route ? origin + route : 'to be left out of search'}`)
+      }
+      const read = name => (existsSync(join(DIST, name)) ? readFileSync(join(DIST, name), 'utf8') : '')
+      const listed = sitemapAddresses(read('sitemap.xml')), wanted = own.flatMap(p => p.address ?? [])
+      for (const a of wanted.filter(a => !listed.includes(a))) errors.push(`sitemap.xml: ${a} is missing`)
+      for (const a of listed.filter(a => !wanted.includes(a))) errors.push(`sitemap.xml: ${a} is not a page of the site`)
+      if (!read('robots.txt').split('\n').includes(`Sitemap: ${origin}/sitemap.xml`)) errors.push('robots.txt does not name the sitemap')
+      return { errors, notes: [`${listed.length} pages at ${origin}`] }
+    },
+  },
+  {
     name: 'Every church fact is filled in ({time}, {times}, {end}, {early}, {address})',
     run({ pages }) {
       // A blog post is printed as it was typed, whatever is in it.
@@ -133,6 +152,26 @@ const CHECKS = [
     name: 'Every <img> has alt, width and height',
     run({ pages }) {
       return { errors: pages.flatMap(({ file, page }) => incompleteImages(page).map(i => `${file}: ${i.src} has no ${i.missing.join(', ')}`)) }
+    },
+  },
+  {
+    // The privacy note in the footer (content/ui.ts) promises this. Whoever adds statistics, a video, a map or a form: correct the note, then this check.
+    name: 'As the privacy note says: no cookies, no statistics, two small things kept, nothing from other companies before a button is pressed',
+    run({ pages, csp }) {
+      const errors = pages.flatMap(({ file, page }) => foreignLoads(page).map(url => `${file}: loads ${url}`))
+      // An address in the CSP may stand with or without https://. What is in quotes ('self', a hash) is none.
+      const open = (csp ?? '').split(/[;\s]+/).filter(s => !s.startsWith("'") && /[.*]|^(https?|wss?):/.test(s) && s !== 'https://www.facebook.com')
+      if (open.length) errors.push(`vercel.json: the Content-Security-Policy lets in ${open.join(', ')}`)
+      if (/set-cookie/i.test(readFileSync(join(ROOT, 'vercel.json'), 'utf8'))) errors.push('vercel.json sets a cookie')
+      const kept = []
+      for (const f of readdirSync(join(DIST, 'assets')).filter(f => f.endsWith('.js'))) {
+        const js = readFileSync(join(DIST, 'assets', f), 'utf8')
+        const word = /document\.cookie|cookieStore|sendBeacon|indexedDB|serviceWorker|caches\.open|_vercel\/(insights|speed-insights)/.exec(js)
+        if (word) errors.push(`assets/${f}: ${word[0]}`)
+        kept.push(...(js.match(/(local|session)Storage(\.setItem\([^,]{0,40}|\[[^\]]{1,40}\]\s*=(?!=)|\.(?!setItem|getItem|removeItem|clear|key|length)\w+\s*=(?!=))/g) ?? []))
+      }
+      if (kept.length !== 2) errors.push(`the scripts keep ${kept.length} things in the browser (${kept.join(' | ')}); the note says two: the Motion choice and the place on a page`)
+      return { errors }
     },
   },
   {

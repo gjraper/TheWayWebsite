@@ -4,7 +4,7 @@ How to put the website on an address of its own, such as `www.example.org` (used
 domain" everywhere below). Prices and rules were looked up on 2026-12-22.
 
 **Where things stand (2026-12-23):** the website has a free address, <https://thewaypraise.vercel.app> (Greg's choice). It is a second entry under
-**Settings → Domains** of the Vercel project **the-way-website**; the older `the-way-website.vercel.app` keeps working, and neither the project nor the
+**Settings → Domains** of the Vercel project **the-way-website**; the older `the-way-website.vercel.app` keeps working and leads to it (`redirects` in `vercel.json`), and neither the project nor the
 GitHub repository had to be renamed. A domain of the church's own is a choice, not a need: everything below is for the day the church wants one.
 
 ## In short
@@ -42,9 +42,9 @@ pages do not say how they see online giving: before adding a "Give" button, ask 
 | 4 | the same | Copy the two records Vercel shows into the domain's DNS page: an **A** record for the bare name (`@`) and a **CNAME** for `www`. Use the values on *that* page, they differ per project. Delete any other A or AAAA record the shop put on `@` or `www` ("parking" records) |
 | 5 | nobody | Wait until both show **Valid** in Vercel. The certificate is made within a few minutes after that, and renewed by itself |
 | 6 | Claude | Vercel → **Settings → Environment Variables**: `VITE_SITE_URL` = `https://www.example.org`, for Production only: it takes the place of the free address in `src/content/site.ts`. Then publish once more, so that every page carries it |
-| 7 | Claude | Add a `sitemap.xml` and its line in `robots.txt`, made at build time from the pages and the blog; check titles, previews and links on the new address |
+| 7 | Claude | Check titles, previews and links on the new address. `sitemap.xml`, `robots.txt` and the data for search engines take the new address by themselves |
 | 8 | Greg | Put the new address on Facebook, Google Maps (Business Profile), YouTube, e-mail signatures and print. Add the site to Google Search Console and hand in the sitemap |
-| 9 | Claude | Send visitors of both `vercel.app` addresses on to the new one (Vercel → Domains → Edit → Redirect to) |
+| 9 | Claude | Send visitors of both `vercel.app` addresses on to the new one: `redirects` in `vercel.json`, which already does this for the older of the two |
 
 **To see that it worked:** open the bare name and the `www` name, on a phone without Wi-Fi as well. Both must end on `https://www.…` with a padlock. Share a link
 in a message to yourself: the photo and the title appear.

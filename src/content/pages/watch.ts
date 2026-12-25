@@ -24,7 +24,7 @@ export const watch = {
   /** Click-to-load placeholder for the Facebook Page Plugin (nothing loads from Facebook until clicked). */
   facebook: {
     heading: 'From Our Facebook Page',
-    note: 'Loading this shows posts and videos from Facebook. Facebook may set cookies and collect information when it loads.',
+    note: 'These posts come straight from Facebook. When you load them, Facebook sees your device’s internet address and that you are on our website. It may set cookies, and use what it sees for ads.',
     button: 'Load Facebook posts',
     /** title attribute for the iframe once loaded. */
     iframeTitle: 'The Way Praise and Worship on Facebook',

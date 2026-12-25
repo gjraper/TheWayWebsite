@@ -4,7 +4,8 @@ import { chapters } from '@/content/chapters'
 import { home } from '@/content/pages/home'
 import { fullAddress, site } from '@/content/site'
 import { ui } from '@/content/ui'
-import { usePageMeta } from '@/composables/usePageMeta'
+import { shareImageUrl, SITE_URL, usePageMeta, useSearchData } from '@/composables/usePageMeta'
+import { churchData } from '@/lib/searchData'
 import ExternalLink from '@/components/ExternalLink.vue'
 import JoinUs from '@/components/JoinUs.vue'
 import ResponsiveImage from '@/components/ResponsiveImage.vue'
@@ -19,6 +20,7 @@ import IconFacebook from '@/components/icons/IconFacebook.vue'
 import IconPin from '@/components/icons/IconPin.vue'
 
 usePageMeta(chapters[0]!)
+if (import.meta.env.SSR) useSearchData('church', churchData(SITE_URL, { description: home.description, image: shareImageUrl }))
 const others = chapters.slice(1)
 </script>
 
@@ -27,13 +29,15 @@ const others = chapters.slice(1)
   <header class="hero" data-sky="0.1,0.3" data-tone="night">
     <div class="hero__in over">
       <h1 id="page-title" tabindex="-1" class="hero__title">
-        <span class="hero__logo">
+        <!-- The name in words, for search engines and screen readers; the rest of the heading draws it. -->
+        <span class="visually-hidden">{{ site.name }}</span>
+        <span class="hero__logo" aria-hidden="true">
           <TheLogo :label="site.shortName" written="load" />
           <span class="hero__pen" data-way="98.6,72.8 own" data-way-wait="2420" aria-hidden="true" />
           <span class="hero__pen hero__pen--out" data-way="100,69.5 own" aria-hidden="true" />
         </span>
-        <TheLettering v-if="home.title === letteringWords" class="hero__lettering" :label="home.title" />
-        <SplitText v-else class="hero__sub poster enter" :text="home.title" />
+        <TheLettering v-if="home.title === letteringWords" class="hero__lettering" :label="home.title" aria-hidden="true" />
+        <SplitText v-else class="hero__sub poster enter" :text="home.title" aria-hidden="true" />
       </h1>
       <div class="hero__facts enter-soft">
         <p class="lead">{{ site.service.timeWords }}.<br>{{ home.welcome }}</p>
@@ -120,7 +124,7 @@ const others = chapters.slice(1)
   </section>
 
   <!-- The other chapters. -->
-  <nav class="index ground ground--torn-end section" data-tone="morning" :aria-label="ui.footer.chapters">
+  <nav class="index ground ground--torn-end section" data-tone="morning" :aria-label="ui.nav.others">
     <span class="way way--h" data-way="96" data-way-s="97" aria-hidden="true" />
     <span class="way way--h2" data-way="97" aria-hidden="true" />
     <ol class="wrap index__list">
