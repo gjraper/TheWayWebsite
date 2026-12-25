@@ -49,6 +49,13 @@ async function load() {
   await nextTick()
   frame.value?.focus()
 }
+/** Only now is there something inside: with the focus given anew, Tab goes into the posts instead of past them. */
+function settle() {
+  const el = frame.value
+  if (!el || document.activeElement !== el) return
+  el.blur()
+  el.focus({ preventScroll: true })
+}
 </script>
 
 <template>
@@ -63,6 +70,7 @@ async function load() {
       :height="HEIGHT"
       loading="lazy"
       allow="encrypted-media"
+      @load="settle"
       credentialless
     />
     <div v-else class="fb-embed__facade">
@@ -83,6 +91,7 @@ async function load() {
   background: var(--bg-raised);
   color: var(--fg);
 }
+@media (forced-colors: active) { .fb-embed { border: 1px solid; } }
 .fb-embed__facade {
   position: relative;
   isolation: isolate;

@@ -14,7 +14,7 @@ const thrown = { backgroundImage: `url(${images[props.image].placeholder})` }
 
 <template>
   <div class="walk" data-scrub="0,1">
-    <h2 :id="headingId" class="poster poster--l walk__heading over" data-reveal="words"><SplitText :text="heading" /></h2>
+    <SplitText as="h2" :id="headingId" class="poster poster--l walk__heading over" data-reveal="words" :text="heading" />
     <div class="walk__pin">
       <div class="walk__screen">
         <span class="walk__light" :style="thrown" aria-hidden="true" />

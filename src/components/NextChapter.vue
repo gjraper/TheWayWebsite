@@ -38,6 +38,9 @@ const next = computed(() => neighbours(route.path).next ?? chapters[0]!)
   text-decoration: none;
   overflow-x: clip;
 }
+/* The door is larger than the screen, so nobody could see a ring around it: the words wear it. */
+.next-chapter:focus-visible { outline: none; }
+.next-chapter:focus-visible .next-chapter__in { outline: 2px solid var(--focus); outline-offset: 0.75rem; border-radius: 2px; }
 .next-chapter--ground { background: linear-gradient(var(--night) 45%, var(--night-2)); }
 .next-chapter__label { display: block; margin-block-end: var(--s-4); font-size: var(--t-l); color: var(--accent); }
 .next-chapter__title { display: block; transition: transform var(--dur-3) var(--ease-out); }
@@ -47,6 +50,7 @@ const next = computed(() => neighbours(route.path).next ?? chapters[0]!)
 .next-chapter__way--end { top: 86%; }
 /* phones: over the title to the left, down beside it, and under it to the far side */
 @media (max-width: 47.99rem) {
+  .next-chapter__label { font-weight: 700; } /* small words on the brightest part of the sky */
   .next-chapter__way--mid { left: 2.4%; top: calc(50% - 6.5rem); }
   .next-chapter__way--end { left: 2.4%; top: calc(50% + 5.5rem); }
 }

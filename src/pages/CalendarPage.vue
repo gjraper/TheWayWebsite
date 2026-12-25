@@ -20,14 +20,13 @@ import {
   formatMonth,
   formatTimeRange,
   icsPath,
-  localDate,
   monthGrid,
   parseDate,
+  todayIn,
   upcoming,
   type Occurrence,
 } from '@/lib/calendar'
-import { SITE_URL, usePageMeta, useSearchData } from '@/composables/usePageMeta'
-import { eventsData } from '@/lib/searchEvents'
+import { usePageMeta } from '@/composables/usePageMeta'
 import ChapterOpening from '@/components/ChapterOpening.vue'
 import CalendarMonthKey from '@/components/CalendarMonthKey.vue'
 import CalendarNext from '@/components/CalendarNext.vue'
@@ -45,13 +44,13 @@ usePageMeta(chapter)
 /** The legend explains the open dot only while something on the calendar is not confirmed yet. */
 const hasDrafts = events.some(e => e.draft)
 
-/** How many occurrences the Upcoming list (and the Event JSON-LD) shows. */
+/** How many occurrences the Upcoming list shows. */
 const UPCOMING_COUNT = 10
 
 /*
  * Hydration: the server renders the month of the build (__BUILD_DATE__, Central Time) and the
  * client hydrates from the same constant, so the markup matches. Only in onMounted do we switch
- * to the visitor's own date. Never call `new Date()` during setup or render.
+ * to today, which is always the day it is in Austin. Never call `new Date()` during setup or render.
  */
 const today = ref(__BUILD_DATE__)
 const start = parseDate(__BUILD_DATE__)
@@ -59,7 +58,7 @@ const view = ref({ year: start.year, month: start.month })
 const webcalHref = ref('')
 
 onMounted(() => {
-  const now = localDate()
+  const now = todayIn()
   if (now !== today.value) {
     const { year, month } = parseDate(now)
     today.value = now
@@ -111,6 +110,7 @@ const list = computed(() => {
     key: `${o.event.id}:${o.date}`,
     date: o.date,
     dateLabel: dateLabel(o.date),
+    saves: o.event.repeat ? calendarPage.upcoming.series[o.event.repeat.freq](dateParts(o.date).weekday) : dateLabel(o.date),
     ...dateParts(o.date),
     showYear: turnOfYear(o.date),
     again: seen.has(o.event.id) || (!!o.cancelled && !!o.event.repeat),
@@ -126,8 +126,6 @@ const list = computed(() => {
     description: o.cancelled || seen.has(o.event.id) ? '' : (seen.add(o.event.id), o.event.description ?? ''),
   }))
 })
-
-if (import.meta.env.SSR) useSearchData('calendar-events', eventsData(SITE_URL, events, __BUILD_DATE__, UPCOMING_COUNT))
 </script>
 
 <template>
@@ -187,22 +185,22 @@ if (import.meta.env.SSR) useSearchData('calendar-events', eventsData(SITE_URL, e
     <section class="upcoming ground" data-tone="morning" aria-labelledby="upcoming-heading">
       <div class="wrap">
         <div class="upcoming__head">
-          <h2 id="upcoming-heading" class="poster" data-reveal="words"><SplitText :text="calendarPage.upcoming.heading" /></h2>
+          <SplitText as="h2" id="upcoming-heading" class="poster" data-reveal="words" :text="calendarPage.upcoming.heading" />
           <p class="lead upcoming__intro">{{ calendarPage.intro }}</p>
           <p class="ui upcoming__where"><ExternalLink :href="site.address.mapsUrl">{{ fullAddress }}</ExternalLink></p>
         </div>
         <ol v-if="list.length" class="upcoming__list">
           <li v-for="item in list" :key="item.key" class="upcoming__item" :class="{ 'is-red': item.red, 'is-again': item.again, 'is-off': item.off }">
-            <p class="upcoming__when">
-              <time class="visually-hidden" :datetime="item.date">{{ item.dateLabel }}</time>
-              <SplitText class="upcoming__day" aria-hidden="true" data-reveal="words" :text="item.day" />
-              <span class="upcoming__date ui" aria-hidden="true">
+            <!-- for the eye; read aloud, the date belongs to the title -->
+            <p class="upcoming__when" aria-hidden="true">
+              <SplitText class="upcoming__day" data-reveal="words" :text="item.day" />
+              <span class="upcoming__date ui">
                 <span>{{ item.weekday.slice(0, 3) }}<i>{{ item.weekday.slice(3) }}</i></span><span>{{ item.month.slice(0, 3) }}<i>{{ item.month.slice(3) }}</i></span><span v-if="item.showYear">{{ item.year }}</span>
               </span>
             </p>
             <div class="upcoming__body">
-              <h3 v-if="item.off" class="heading heading--m"><s>{{ item.event.title }}</s> {{ ui.cancelled }}</h3>
-              <h3 v-else class="heading heading--m">{{ item.event.title }}</h3>
+              <h3 v-if="item.off" class="heading heading--m"><s>{{ item.event.title }}</s> {{ ui.cancelled }}<time class="visually-hidden" :datetime="item.date">, {{ item.dateLabel }}</time></h3>
+              <h3 v-else class="heading heading--m">{{ item.event.title }}<time class="visually-hidden" :datetime="item.date">, {{ item.dateLabel }}</time></h3>
               <p class="upcoming__facts ui">
                 <component :is="item.off ? 's' : 'span'">{{ item.time }}</component>
                 <span v-if="item.category" class="upcoming__category">{{ item.category }}</span>
@@ -211,7 +209,7 @@ if (import.meta.env.SSR) useSearchData('calendar-events', eventsData(SITE_URL, e
               <p v-if="item.description" class="soft upcoming__description">{{ item.description }}</p>
             </div>
             <a v-if="item.href" :href="item.href" class="link upcoming__add">
-              <IconCalendar /> {{ calendarPage.upcoming.addLabel }}<span class="visually-hidden">: {{ item.event.title }}, {{ item.dateLabel }}</span>
+              <IconCalendar /> {{ calendarPage.upcoming.addLabel }}<span class="visually-hidden">: {{ item.event.title }}, {{ item.saves }}</span>
             </a>
             <p v-else-if="!item.off" class="ui soft upcoming__draft">{{ calendarPage.upcoming.draftLabel }}</p>
           </li>
@@ -228,7 +226,7 @@ if (import.meta.env.SSR) useSearchData('calendar-events', eventsData(SITE_URL, e
 
     <section class="subscribe ground ground--torn-end" data-tone="morning" aria-labelledby="subscribe-heading">
       <div class="wrap"><div class="subscribe__in">
-        <h2 id="subscribe-heading" class="heading subscribe__heading" data-reveal="words"><SplitText :text="calendarPage.subscribe.heading" /></h2>
+        <SplitText as="h2" id="subscribe-heading" class="heading subscribe__heading" data-reveal="words" :text="calendarPage.subscribe.heading" />
         <p class="lead subscribe__text">{{ calendarPage.subscribe.text }}</p>
         <p class="actions subscribe__links">
           <a v-if="webcalHref" :href="webcalHref" class="button"><IconCalendar /> {{ calendarPage.subscribe.webcalLabel }}</a>
@@ -299,6 +297,8 @@ if (import.meta.env.SSR) useSearchData('calendar-events', eventsData(SITE_URL, e
 .month__poster { position: relative; }
 .month__title { margin-inline-start: -0.04em; }
 .month__title :deep(.w:nth-child(2)) { font-size: var(--h-s); letter-spacing: -0.02em; line-height: 1; color: var(--fg-soft); vertical-align: baseline; }
+/* "December" and "Upcoming" stay whole on the smallest phones, and in large reader font sizes */
+@media (max-width: 47.99rem) { .month__title, .upcoming__head > .poster { font-size: min(var(--x-m), 13.4vw); } .upcoming__when > .upcoming__day { font-size: min(var(--h-l), 17vw); } .is-again .upcoming__when > .upcoming__day { font-size: min(var(--h-m), 17vw); } }
 @media (max-width: 59.99rem) { .month__title :deep(.w:nth-child(2)) { display: block; margin-block-start: calc(0.35em - var(--tail)); margin-inline-start: 0.1em; } }
 .month__title--leaving { display: none; position: absolute; inset: 0 auto auto 0; }
 .month__controls { display: flex; align-items: center; gap: var(--s-3); margin-block-start: var(--s-5); }
@@ -330,7 +330,7 @@ if (import.meta.env.SSR) useSearchData('calendar-events', eventsData(SITE_URL, e
   /* The controls stand over the Sundays, the name over the week. */
   .month__bar { display: grid; grid-template-columns: var(--right) 1fr; align-items: end; padding: 0; margin-block-end: var(--s-7); }
   .month__poster { grid-area: 1 / 2; }
-  .month__title { white-space: nowrap; margin-inline-start: 0; font-size: var(--x-l); line-height: 0.88; letter-spacing: -0.045em; }
+  .month__title { margin-inline-start: 0; font-size: var(--x-l); line-height: 0.88; letter-spacing: -0.045em; }
   .month__title :deep(.w:nth-child(2)) { margin-block-start: calc(0.6em - var(--tail)); }
   .month__controls { grid-area: 1 / 1; flex-wrap: wrap; max-width: 72%; margin: 0; } /* "Today" below the arrows: beside them it would reach the line */
   .month__today { margin: 0; }

@@ -7,7 +7,7 @@
     "quote": "Your best life begins with your current life. We are here to walk that path with you, one step at a time."
   },
   "gather": {
-    "heading": "Attend in-person or join us online",
+    "heading": "Attend in person or join us online",
     "intro": "We gather every Sunday at {time} — all are welcome.",
     "inPersonTitle": "In-Person",
     "inPersonText": "Join us on {times}",
@@ -16,7 +16,7 @@
   },
   "joinUs": {
     "heading": "Join Us This Sunday",
-    "text": "We are a nondenominational church in north Austin, and we would love to have you join our community. Whether in-person or online, your presence is welcome here."
+    "text": "We are a nondenominational church in north Austin, and we would love to have you join our community. Whether in person or online, your presence is welcome here."
   },
-  "description": "The Way Praise and Worship is a nondenominational church in north Austin. Join us {times} at {address}, or online on Facebook Live."
+  "description": "The Way Praise and Worship is a nondenominational church in north Austin. {times} at {address}, or live on Facebook."
 }

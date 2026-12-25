@@ -4,23 +4,30 @@ import SplitText from '@/components/SplitText.vue'
 import ResponsiveImage from '@/components/ResponsiveImage.vue'
 import ExternalLink from '@/components/ExternalLink.vue'
 import { images } from '@/content/images'
+import { heard } from './heard'
 
 describe('SplitText', () => {
   const text = 'He leads us to live life at the razor’s edge — striving for growth.'
-  it('wraps every word but reads, copies and translates as the same sentence', () => {
+  it('wraps every word but is seen, copied and translated as the same sentence', () => {
     const w = mount(SplitText, { props: { text } })
-    expect(w.element.textContent).toBe(text)
+    expect(w.find('[aria-hidden="true"]').element.textContent).toBe(text)
     expect(w.findAll('.w')).toHaveLength(text.split(' ').length)
     expect(w.findAll('.w > span').map(s => s.attributes('style'))[2]).toContain('--i: 2')
+  })
+  it.each(['h1', 'h2', 'p', 'span'])('is read aloud once, and whole, as <%s>', (as) => {
+    const w = mount(SplitText, { props: { text, as } })
+    expect(heard(w.element)).toBe(text)
+    expect(w.attributes('aria-label')).toBe(as.startsWith('h') ? text : undefined) // only headings may have one
+    expect(w.findAll('.w').every(x => x.element.closest('[aria-hidden="true"]'))).toBe(true)
   })
   it('keeps the spaces between the words, not inside them', () => {
     const w = mount(SplitText, { props: { text: 'Plan Your Visit', as: 'p' } })
     expect(w.element.tagName).toBe('P')
-    expect(Array.from<Node>(w.element.childNodes).filter(n => n.nodeType === 3 && n.textContent === ' ')).toHaveLength(2)
+    expect(Array.from<Node>(w.find('[aria-hidden="true"]').element.childNodes).filter(n => n.nodeType === 3 && n.textContent === ' ')).toHaveLength(2)
     expect(w.findAll('.w').every(s => !/\s/.test(s.element.textContent!))).toBe(true)
   })
   it('copes with a single word', () => {
-    expect(mount(SplitText, { props: { text: 'Calendar' } }).element.textContent).toBe('Calendar')
+    expect(mount(SplitText, { props: { text: 'Calendar', as: 'h1' } }).element.textContent).toBe('Calendar')
   })
 })
 
@@ -45,6 +52,10 @@ describe('ExternalLink', () => {
     const a = mount(ExternalLink, { props: { href: 'https://example.org' }, slots: { default: 'Go' } }).find('a')
     expect(a.attributes('target')).toBe('_blank')
     expect(a.attributes('rel')).toContain('noopener')
+  })
+  it('says so, with a space that is not lost on the way to the finished page', () => {
+    const a = mount(ExternalLink, { props: { href: 'https://example.org' }, slots: { default: 'Go' } }).find('a')
+    expect(a.element.textContent).toBe('Go\u00a0(opens in a new tab)')
   })
 })
 

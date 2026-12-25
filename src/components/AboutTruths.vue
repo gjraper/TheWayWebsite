@@ -81,7 +81,7 @@ const voice = (t: string) => (t.length < 20 ? 'truth--loud' : t.length < 50 ? 't
   .has-sky[data-motion='full'] .truths__way--out { bottom: 30svh; }
   .has-sky[data-motion='full'] .truths__keep { display: block; }
   /* (What sticks only carries its picture, here and below: Safari paints whatever sticks itself anew in every frame.) */
-  .has-sky[data-motion='full'] .truths__stage { position: sticky; top: 0; z-index: 2; height: 100svh; overflow: clip; }
+  .has-sky[data-motion='full'] .truths__stage { position: sticky; top: 0; z-index: 2; height: 100svh; overflow: hidden auto; } /* (a truth taller than the screen, with a reader's own wide spacing, can be scrolled) */
   /* A bank of night behind the words, so they read against the sunrise; clear at the horizon, and under the line. */
   .has-sky[data-motion='full'] .truths__bank {
     display: block;

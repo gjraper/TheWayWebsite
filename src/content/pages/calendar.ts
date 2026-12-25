@@ -39,6 +39,8 @@ export const calendarPage = {
     empty: words.empty,
     allDayLabel: 'All day',
     addLabel: 'Add to calendar',
+    /** What that link saves of an event that repeats: all of it (read aloud after the name). `day` is a weekday. */
+    series: { weekly: (day: string) => `every ${day}`, monthly: () => 'every month' },
     /** Shown instead of "Add to calendar" on events marked draft (not yet confirmed). */
     draftLabel: 'To be confirmed',
   },

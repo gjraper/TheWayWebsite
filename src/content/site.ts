@@ -21,7 +21,7 @@ export const site = {
   /** What people call us as well: the name in our address, and the one on Facebook. Only search engines read this. Never "The Way" alone: in Austin that is another church too. */
   otherNames: ['The Way Praise', 'The Way Praise ATX'],
   /** Stands after the name in the browser tab of Home and in search results: what people look for, and where. */
-  kind: `Church in ${church.address.city}, ${church.address.region}`,
+  kind: `Church in North ${church.address.city}, ${church.address.region}`,
   /** Not shown at the moment. */
   tagline: 'A community of faith in Austin, Texas',
   description:

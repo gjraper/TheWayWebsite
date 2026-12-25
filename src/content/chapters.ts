@@ -2,7 +2,7 @@
  * The table of contents. ORDER MATTERS: it is the reading order,
  * decides page-turn direction, prev/next links and the menu.
  *
- * Title, opening line and search description of a page come from its file in data/ (the `page`
+ * Title, opening line, and title and description for search results come from its file in data/ (the `page`
  * group). vite.config.ts picks just those out (__PAGES__), so the rest of a page's words can stay in
  * that page's own chunk. Home's description is in data/home.json, the blog's words in pages/blog.ts.
  */
@@ -17,14 +17,16 @@ export interface Chapter {
   title: string
   /** Short title for the running head at the top of the page. */
   runningTitle: string
+  /** Headline in search results and name of the browser tab, when `title` says too little there. */
+  searchTitle?: string
   /** SEO meta description. */
   description: string
   epigraph?: string
 }
 
-type PageWords = { title: string; line?: string; description: string }
+type PageWords = { title: string; line?: string; search?: string; description: string }
 const pages = fill<Record<string, PageWords>>(__PAGES__)
-const say = ({ title, line, description }: PageWords) => ({ title, runningTitle: title, description, epigraph: line })
+const say = ({ title, line, search, description }: PageWords) => ({ title, runningTitle: title, searchTitle: search, description, epigraph: line })
 
 export const chapters: Chapter[] = [
   { id: 'home' as const, path: '/', title: 'The Way', runningTitle: 'Welcome', description: home.description },

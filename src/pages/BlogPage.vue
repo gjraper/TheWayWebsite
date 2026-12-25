@@ -47,7 +47,7 @@ onMounted(() => { if (latest) warm(latest.slug) })
   <section v-if="earlier.length" class="earlier ground ground--torn-end" data-tone="morning" aria-labelledby="earlier-heading">
     <span class="way way--beside" data-way="96" data-way-s="97" aria-hidden="true" />
     <div class="wrap">
-      <h2 id="earlier-heading" class="heading earlier__heading" data-reveal="words"><SplitText :text="blogWords.earlier" /></h2>
+      <SplitText as="h2" id="earlier-heading" class="heading earlier__heading" data-reveal="words" :text="blogWords.earlier" />
       <ol class="earlier__list">
         <li v-for="p in earlier" :key="p.slug" class="row" @pointerenter="warm(p.slug)" @focusin="warm(p.slug)">
           <h3 class="heading heading--m row__title"><RouterLink :to="p.to" class="row__link">{{ p.title }}</RouterLink></h3>

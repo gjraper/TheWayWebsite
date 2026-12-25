@@ -2,7 +2,8 @@
   "page": {
     "title": "Watch & Listen",
     "line": "Wherever you are this Sunday, you can worship with us.",
-    "description": "Worship with The Way Praise and Worship online. Join us live on Facebook {times}, or watch recent messages any time."
+    "search": "Church Online: {times}",
+    "description": "Watch our whole service live on Facebook, {times} Central Time, from Austin, TX. Missed a Sunday? Recent services are saved there, too."
   },
   "live": {
     "heading": "Join Us Live",

@@ -34,7 +34,7 @@ onBeforeUnmount(() => seen?.disconnect())
   <section class="sunday" data-sky="0.82,1" data-tone="morning" aria-labelledby="community-heading">
     <span class="way way--in" data-way="98.2" data-way-s="97" aria-hidden="true" />
     <div class="wrap sunday__head">
-      <h2 id="community-heading" class="heading" data-reveal="words"><SplitText :text="page.community.heading" /></h2>
+      <SplitText as="h2" id="community-heading" class="heading" data-reveal="words" :text="page.community.heading" />
       <p class="lead">{{ page.community.intro }}</p>
     </div>
 
@@ -47,7 +47,7 @@ onBeforeUnmount(() => seen?.disconnect())
             <p class="subheading" :lang="c.lang">{{ c.service }}</p>
             <p class="church__links">
               <ExternalLink v-if="c.address && c.mapsUrl" :href="c.mapsUrl" class="link"><IconPin /> {{ c.address }}</ExternalLink>
-              <ExternalLink v-if="c.facebookUrl" :href="c.facebookUrl" class="link"><IconFacebook /> {{ page.community.facebookLabel }}</ExternalLink>
+              <ExternalLink v-if="c.facebookUrl" :href="c.facebookUrl" class="link"><IconFacebook /> {{ page.community.facebookLabel }}<span class="visually-hidden" :lang="c.lang">: {{ c.name }}</span></ExternalLink>
             </p>
           </div>
         </div>
@@ -61,7 +61,7 @@ onBeforeUnmount(() => seen?.disconnect())
         <p class="house__address heading">{{ site.address.street }}</p>
         <nav class="house__hours" :class="{ 'house__hours--long': longHours }" :aria-label="page.community.timesLabel">
           <template v-for="c in congregations" :key="c.id">
-            <RouterLink v-if="c.hour" :to="{ hash: `#${c.id}` }" class="house__hour heading heading--m" :class="{ 'is-now': c.id === now }">{{ c.hour }}<span class="visually-hidden" :lang="c.lang"> {{ c.name }}</span></RouterLink>
+            <RouterLink v-if="c.hour" :to="{ hash: `#${c.id}` }" :aria-current-value="c.id === now ? 'location' : 'false'" class="house__hour heading heading--m" :class="{ 'is-now': c.id === now }">{{ c.hour }}<span class="visually-hidden" :lang="c.lang"> {{ c.name }}</span></RouterLink>
           </template>
         </nav>
       </div>
@@ -98,7 +98,7 @@ onBeforeUnmount(() => seen?.disconnect())
   margin-inline: auto;
   padding-block: var(--s-4) var(--s-5);
 }
-.house__address { margin-inline-start: -0.03em; white-space: nowrap; }
+.house__address { margin-inline-start: -0.03em; }
 .house__hours { display: flex; flex-wrap: wrap; gap: var(--s-6); }
 .house__hour {
   position: relative;
@@ -108,6 +108,7 @@ onBeforeUnmount(() => seen?.disconnect())
   min-height: var(--touch);
   color: var(--fg-soft);
   text-decoration: none;
+  white-space: nowrap;
   transition: color var(--dur-2);
 }
 .house__hour::after {
@@ -117,13 +118,14 @@ onBeforeUnmount(() => seen?.disconnect())
   /* under the p of "12pm", not through it */
   bottom: -0.26em;
   height: 0.2em;
-  background: var(--dawn);
+  background: var(--mark);
   mask: var(--brush-rule) 0 50% / 100% 100% no-repeat;
   transform: scaleX(0);
   transform-origin: 0 50%;
 }
 .house__hour:hover, .house__hour.is-now { color: var(--fg); }
 .house__hour.is-now::after { transform: none; }
+@media (forced-colors: active) { .house__hour::after { background: CanvasText; } }
 [data-motion='full'] .house__hour::after { transition: transform var(--dur-3) var(--ease-out); }
 
 @media (max-width: 47.99rem), (max-height: 38rem), (max-width: 59.99rem) and (max-height: 48rem) {
@@ -133,8 +135,9 @@ onBeforeUnmount(() => seen?.disconnect())
   .church:not(:last-child) .way--foot { top: calc(100% - 11rem); }
 }
 @media (max-width: 47.99rem) {
-  /* one line on every phone */
+  /* one line on every phone, and no word wider than the screen in large reader font sizes */
   .house__address { font-size: min(var(--h-l), 10.4vw); }
+  .church__name { font-size: min(var(--x-l), 16vw); }
 }
 @media (max-width: 26rem) { .house__hours--long { gap: var(--s-4); } }
 @media (max-width: 22rem) {
@@ -147,6 +150,7 @@ onBeforeUnmount(() => seen?.disconnect())
   .house { position: sticky; bottom: 0; }
 }
 @media (min-width: 60rem) {
+  .house__address { white-space: nowrap; }
   /* a three-line name, its facts and the address fit one laptop screen */
   .church__name { font-size: min(var(--x-l), (100svh - 19rem) / 3.1); }
   .church__facts { grid-template-columns: 1fr auto; align-items: center; }

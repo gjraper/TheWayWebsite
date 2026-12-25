@@ -18,7 +18,8 @@ export const isCalm = (): boolean => document.documentElement.dataset.motion !==
 /** Read what the inline script decided (call after mount). */
 export function syncMotion(): void { motion.value = isCalm() ? 'calm' : 'full' }
 
-export function setMotion(value: Motion): void {
+/** `own`: the reader pressed the switch. Only that is remembered (the privacy note says so). */
+export function setMotion(value: Motion, own = true): void {
   // Some scenes are much taller in full motion: keep the reader at the section they are in.
   const middle = window.innerHeight / 2
   const here = Array.from(document.querySelectorAll('main > *, main section, .site-footer'))
@@ -27,8 +28,17 @@ export function setMotion(value: Motion): void {
   document.documentElement.dataset.motion = value
   if (here) window.scrollBy({ top: here.getBoundingClientRect().top - top, behavior: 'instant' })
   motion.value = value
-  try { localStorage.setItem('tw-motion', value) } catch { /* private mode */ }
+  if (own) try { localStorage.setItem('tw-motion', value) } catch { /* private mode */ }
   listeners.forEach(cb => cb(value))
+}
+
+/** Reduce Motion is switched in the system while the page is open: the page follows, unless the reader has chosen here. */
+export function followSystem(): void {
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', (e) => {
+    let chosen: string | null = null
+    try { chosen = localStorage.getItem('tw-motion') } catch { /* private mode */ }
+    if (!chosen) setMotion(e.matches ? 'calm' : 'full', false)
+  })
 }
 
 export function onMotionChange(cb: (m: Motion) => void): () => void {

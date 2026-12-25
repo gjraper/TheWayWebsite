@@ -10,10 +10,9 @@
  *   nth -1 = last). Use `until` to stop, `exceptions` for single dates that are called
  *   off. They stay on the page, crossed out, so that nobody comes for nothing.
  * - `cancelled: true` = the whole event is called off; it stays on the page in the same way.
- * - `online: true` = also on Facebook Live: the calendar files and the data for search engines name our page there.
+ * - `online: true` = also on Facebook Live: the calendar files name our page there.
  * - `draft: true` = not confirmed yet: shown on the Calendar page, but not sent to subscribers (the
- *   .ics files) or search engines (the page's structured data). What is still open, and the question
- *   to ask, is in data/to-confirm.json.
+ *   .ics files). What is still open, and the question to ask, is in data/to-confirm.json.
  *
  * RELATIVE imports only: vite.config.ts imports this file, where the `@/` alias does not exist.
  */

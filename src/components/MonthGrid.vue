@@ -52,7 +52,7 @@ const isRedLetter = (date: string, weekday: number) =>
     <thead>
       <tr>
         <th v-for="(name, i) in weekdays.short" :key="i" scope="col" class="month-grid__weekday ui" :class="{ 'is-red': i === 0 }">
-          <abbr :title="weekdays.long[i]">{{ name }}</abbr>
+          <span aria-hidden="true">{{ name }}</span><span class="visually-hidden">{{ weekdays.long[i] }}</span>
         </th>
       </tr>
     </thead>
@@ -104,7 +104,6 @@ const isRedLetter = (date: string, weekday: number) =>
 .month-grid__col--mon { width: var(--mon); }
 
 .month-grid__weekday { padding: 0 0 var(--s-3); text-align: start; color: var(--fg-soft); }
-.month-grid__weekday abbr { text-decoration: none; }
 .month-grid__weekday.is-red { color: var(--accent); }
 .month-grid__weekday:nth-child(2), .month-grid__day:nth-child(2) { padding-inline-start: var(--spine); }
 
@@ -134,6 +133,10 @@ const isRedLetter = (date: string, weekday: number) =>
 .month-grid__day:first-child .month-grid__num { padding: 0; font-size: var(--h-m); font-weight: 580; line-height: 0.84; }
 .is-red .month-grid__num { color: var(--accent); }
 .is-outside .month-grid__num { color: var(--fg-soft); font-weight: 300; }
+@media (forced-colors: active) {
+  .is-today .month-grid__num::after, .month-grid__event:not(.is-draft, .is-off) .month-grid__dot { background: CanvasText !important; }
+  .is-draft .month-grid__dot { outline: 1.5px solid; outline-offset: -1.5px; }
+}
 /* A neighbour's Sunday is not a Sunday of this month: no great numeral. */
 .month-grid__day:first-child.is-outside .month-grid__num { padding-block-start: 0.4em; font-size: var(--t-l); line-height: 1; }
 /* A week with no day of this month keeps its place and says nothing. */
@@ -145,7 +148,7 @@ const isRedLetter = (date: string, weekday: number) =>
   inset: auto auto -0.26em -0.12em;
   width: 2.1em;
   height: 0.3em;
-  background: var(--dawn);
+  background: var(--mark);
   mask: var(--brush-rule) 0 50% / 100% 100% no-repeat;
 }
 
@@ -158,6 +161,9 @@ const isRedLetter = (date: string, weekday: number) =>
 .month-grid__event--worship, .month-grid__event--special { color: var(--accent); }
 
 @media (max-width: 47.99rem) {
+  /* seven days side by side, also in large reader font sizes */
+  .month-grid__weekday { font-size: min(var(--t-s), 4.4vw); }
+  .month-grid__num, .month-grid__day:first-child.is-outside .month-grid__num { font-size: min(var(--t-l), 6.5vw); }
   .month-grid__words {
     position: absolute;
     width: 1px; height: 1px;

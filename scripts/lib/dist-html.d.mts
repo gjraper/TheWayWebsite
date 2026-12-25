@@ -10,6 +10,7 @@ export function inlineHandlers(page: PageElement[]): Array<{ attr: string; tag: 
 export function countNaN(page: PageElement[], typed?: boolean): number
 export function incompleteImages(page: PageElement[]): Array<{ src: string; missing: string[] }>
 export function foreignLoads(page: PageElement[]): string[]
+export function otherStorage(js: string): string[]
 export function pageAssets(page: PageElement[]): { js: string[]; css: string[] }
 export function localFiles(text: string): string[]
 export function pageFiles(page: PageElement[]): string[]

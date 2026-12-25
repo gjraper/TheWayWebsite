@@ -7,9 +7,9 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "the-way-website\\.vercel\\.app" }],
-      "destination": "https://thewaypraise.vercel.app/:path*",
+      "destination": "https://thewaypraise.vercel.app/$1",
       "permanent": true
     }
   ],

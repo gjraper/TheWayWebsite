@@ -10,7 +10,7 @@ import ResponsiveImage from '@/components/ResponsiveImage.vue'
 import SplitText from '@/components/SplitText.vue'
 
 const chapter = chapters.find(c => c.id === 'about')!
-usePageMeta(chapter)
+usePageMeta(chapter, about.plate)
 </script>
 
 <template>
@@ -27,7 +27,7 @@ usePageMeta(chapter)
     <span class="way way--under" data-way="24" data-way-s="60" aria-hidden="true" />
     <span class="way way--out" data-way="13" data-way-s="97" aria-hidden="true" />
     <div class="wrap beliefs__in">
-      <h2 id="beliefs-heading" class="poster beliefs__heading" data-reveal="words"><SplitText :text="about.beliefs.heading" /></h2>
+      <SplitText as="h2" id="beliefs-heading" class="poster beliefs__heading" data-reveal="words" :text="about.beliefs.heading" />
       <p v-for="(v, i) in about.beliefs.verses" :key="i" class="heading heading--m beliefs__text" data-reveal="rise">{{ v }}</p>
     </div>
     <span class="way way--swing" data-way="14" data-way-s="97" aria-hidden="true" />
@@ -46,14 +46,14 @@ usePageMeta(chapter)
   <section id="story" class="story ground ground--torn-end" data-tone="morning" aria-labelledby="story-heading">
     <div class="wrap">
       <div class="story__open">
-        <h2 id="story-heading" class="poster" data-reveal="words"><SplitText :text="about.story.heading" /></h2>
+        <SplitText as="h2" id="story-heading" class="poster" data-reveal="words" :text="about.story.heading" />
         <p class="lead story__opening" data-reveal="rise">{{ about.story.opening }}</p>
         <span class="way way--story" data-way="13" data-way-s="2.4" aria-hidden="true" />
         <span class="way way--turn" data-way="15" data-way-s="2.4" aria-hidden="true" />
       </div>
       <blockquote class="poster red-letter story__quote" data-reveal="words"><SplitText as="p" :text="about.story.quote" /><span class="way way--quote" data-way="92" data-way-s="97" aria-hidden="true" /><span class="way way--after" data-way="94" data-way-s="97" aria-hidden="true" /></blockquote>
       <div class="story__pastor">
-        <h3 class="heading heading--m" data-reveal="words"><SplitText :text="about.story.pastorHeading" /></h3>
+        <SplitText as="h3" class="heading heading--m" data-reveal="words" :text="about.story.pastorHeading" />
         <div class="lead story__bio" data-reveal="rise"><p v-for="(p, i) in about.story.pastor" :key="i">{{ p }}</p></div>
         <span class="way way--bio" data-way="97" aria-hidden="true" />
       </div>
@@ -112,6 +112,7 @@ usePageMeta(chapter)
 @media (max-width: 47.99rem) {
   /* reading text leaves the line its margin */
   .beliefs__text, .closing__text, .story__opening, .story__bio { padding-inline-end: var(--s-4); }
+  .closing__text { font-size: min(var(--h-m), 9.4vw); } /* "nondenominational" stays whole */
 }
 @media (min-width: 48rem) and (max-width: 59.99rem) { .closing__text { padding-inline-end: 8%; } }
 

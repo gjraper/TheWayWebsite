@@ -165,3 +165,17 @@ export function foreignLoads(page) {
     return [attrs.src, attrs.href, attrs.data, attrs.poster, ...(attrs.srcset ?? '').split(',')].map(u => (u ?? '').trim()).filter(u => /^(https?:)?\/\//i.test(u))
   })
 }
+
+/**
+ * What a script keeps in the browser besides the two entries named in the privacy note: the Motion choice
+ * (localStorage, "tw-motion") and vue-router's place on a page (sessionStorage, "vue-router:scroll").
+ * It knows those two by the exact way they are written; any other mention of the storage, of cookies, of a
+ * database or of statistics is returned, whatever name it goes by afterwards.
+ */
+export function otherStorage(js) {
+  const place = /([\w$]+)\s*=\s*[`'"]vue-router:scroll[`'"]/.exec(js)?.[1]
+  const known = use => /^localStorage\.[gs]etItem\([`'"]tw-motion[`'"]/.test(use) || (place && use.startsWith(`sessionStorage[${place}]`))
+  const kept = [...js.matchAll(/\b(?:local|session)Storage\b(?=([^\n]{0,40}))/g)].map(m => m[0] + m[1]).filter(use => !known(use)) // (looked at, not taken: the next one may stand right behind)
+  const other = js.match(/document\.cookie|\bcookieStore\b|\bsendBeacon\b|\bindexedDB\b|\bserviceWorker\b|\bcaches\.open\b|_vercel\/(?:insights|speed-insights)/g) ?? []
+  return [...kept, ...other]
+}

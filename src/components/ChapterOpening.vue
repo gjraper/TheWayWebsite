@@ -17,7 +17,7 @@ withDefaults(defineProps<{ title: string; epigraph?: string; sky?: string; tall?
     <span class="opening__way opening__way--far" data-way="80" data-way-s="84" aria-hidden="true" />
     <span class="opening__way opening__way--side" data-way="91" data-way-s="98.2" aria-hidden="true" />
     <div class="opening__in over">
-      <h1 id="page-title" tabindex="-1" class="poster poster--l enter opening__title"><SplitText :text="title" /></h1>
+      <SplitText as="h1" id="page-title" tabindex="-1" class="poster poster--l enter opening__title" :text="title" />
       <p v-if="epigraph" class="lead opening__epigraph enter-soft">{{ epigraph }}</p>
       <slot />
     </div>
